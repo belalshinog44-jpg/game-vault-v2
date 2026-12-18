@@ -291,6 +291,7 @@ body.t-neon{--bg:#0a0a12;--card:#141326;--line:#2a2350;--tx:#f4f0ff;--mu:#b9aee0
 <div id="mysaves2" style="margin-top:8px"><div class="skel"></div><div class="skel" style="width:70%"></div></div></div>
 <div class="box"><h3>مين خلّص أكتر؟</h3><p class="mu">ترتيبك وترتيب أصدقائك بعدد الألعاب اللي خلصوها.</p><div id="board" class="mu">...</div></div>
 <div class="box"><h3>إحصائياتي</h3><div id="stats"></div></div>
+<div class="box"><h3>⏱ وقت اللعب</h3><div id="ptProfile" class="mu">...</div></div>
 <div class="box"><h3>أكتر أنواع بتحبها</h3><div id="genrebars"></div></div>
 <div class="box"><div class="row" style="justify-content:space-between"><span class="mu">عايز تخرج من الحساب؟</span><button class="g" id="out">خروج</button></div></div>
 </section>
@@ -307,7 +308,7 @@ body.t-neon{--bg:#0a0a12;--card:#141326;--line:#2a2350;--tx:#f4f0ff;--mu:#b9aee0
 <div class="hero">
 <img id="gbig" class="hide" alt="">
 <button class="close" id="gx">✕</button>
-<div class="htxt"><h3 id="gt" class="ltr"></h3><p id="gi"></p></div>
+<div class="htxt"><h3 id="gt" class="ltr"></h3><p id="gi"></p><p id="gptime" class="mu hide" style="margin-top:4px"></p></div>
 </div>
 <div class="row" style="margin:10px 0">
 <button id="gdone">علّم إني خلصتها</button>
@@ -352,6 +353,7 @@ body.t-neon{--bg:#0a0a12;--card:#141326;--line:#2a2350;--tx:#f4f0ff;--mu:#b9aee0
 <div class="row"><span id="uav"></span><span id="un" class="f"></span><button class="g" id="ux">✕</button></div>
 <p id="ubio" style="margin:10px 0"></p>
 <div class="bgs" id="ubadges"></div>
+<div id="uplay" class="mu" style="margin-top:8px"></div>
 <div id="uact" class="row" style="margin-top:10px"></div>
 <div class="row" style="margin-top:10px"><button class="g" id="ushare">🔗 شارك البروفايل</button></div>
 <h4 style="margin-top:12px">منشوراته</h4><div id="uposts"></div>
@@ -364,6 +366,8 @@ body.t-neon{--bg:#0a0a12;--card:#141326;--line:#2a2350;--tx:#f4f0ff;--mu:#b9aee0
 <button class="g" id="thOpen" style="width:100%;display:flex;align-items:center;justify-content:space-between"><span>🎨 الثيم</span><span id="thNow" class="mu">غامق</span></button>
 <div class="h4">حجم الخط</div>
 <div class="row"><button class="g" id="fs1">عادي</button><button class="g" id="fs2">كبير</button></div>
+<div class="h4">وقت اللعب</div>
+<button class="g" id="ptOpen" style="width:100%;display:flex;align-items:center;justify-content:space-between"><span>⏱ تتبع وقت اللعب</span><span class="mu">كمبيوتر</span></button>
 <div class="h4">موفر البيانات</div>
 <p class="mu">لما يكون شغال، صور الألعاب والبوسترات مش بتتحمل غير لما تضغط عليها. مفيد لو باقة النت محدودة.</p>
 <div class="row" style="margin-top:8px"><button class="g" id="saverBtn">تشغيل</button><span id="saverStat" class="mu"></span></div>
@@ -377,6 +381,14 @@ body.t-neon{--bg:#0a0a12;--card:#141326;--line:#2a2350;--tx:#f4f0ff;--mu:#b9aee0
 <div class="row"><h3 class="f">اختار الثيم</h3><button class="g" id="thx">✕</button></div>
 <p class="mu" style="margin-top:6px">كل الثيمات متجربة على الموبايل، والنص فيها واضح.</p>
 <div id="thlist" style="margin-top:12px"></div>
+</div></div>
+
+<div id="ptm" class="modal"><div class="box">
+<div class="row"><h3 class="f">تتبع وقت اللعب</h3><button class="g" id="ptx">✕</button></div>
+<p class="mu" style="margin-top:6px">برنامج صغير على الكمبيوتر بيعرف اللعبة لوحده من غير قايمة، يبدأ العد أول ما تفتحها، ولما تقفلها بيبعت الوقت هنا.</p>
+<div id="ptlist" style="margin-top:10px"><div class="skel"></div><div class="skel" style="width:70%"></div></div>
+<button class="g wide" id="ptNew" style="margin-top:10px">+ مفتاح جديد للكمبيوتر</button>
+<div id="ptnew" class="hide" style="margin-top:10px"></div>
 </div></div>
 
 <div id="nm" class="modal"><div class="box">
@@ -875,7 +887,7 @@ function go(t){
  else if(t==='games')renderGames();
  else if(t==='players'){renderPlayers()}
  else if(t==='chat'){renderChat()}
- else if(t==='profile'){renderProfile();renderStats();loadBoard();renderMySaves()}
+ else if(t==='profile'){renderProfile();renderStats();loadBoard();renderMySaves();renderPlaytime()}
 }
 
 /* ================= الألعاب ================= */
@@ -928,7 +940,7 @@ async function openGame(id){
  st.onclick=()=>{if(g.steamId)window.open('https://store.steampowered.com/app/'+g.steamId+'/','_blank')};
  refreshGameBtns();
  $('mysaves').innerHTML='';$('archw').classList.add('hide');$('archs').innerHTML='';
- loadSaves();loadRevs();
+ loadSaves();loadRevs();paintGamePlaytime(g);
 }
 function refreshGameBtns(){
  const g=curGame;
@@ -1509,6 +1521,7 @@ async function openUser(uid){
   if(!d.exists)return toast('اللاعب مش موجود');
   const u={uid,...d.data()};users[uid]=u;
   $('uav').innerHTML=avHtml(u);$('un').innerHTML=nameHtml(u);$('ubio').textContent=u.bio||'';
+  paintUserPlaytime(uid);
   if(uid!==me.uid){
    $('uact').innerHTML=friends.includes(uid)?'<span class="mu">صديقك</span>':reqOut.includes(uid)?'<span class="mu">الطلب اتبعت</span>':reqIn.includes(uid)?'<button class="ok" data-acc="'+uid+'">اقبل</button>':'<button data-add="'+uid+'">أضف صديق</button>';
   }
@@ -1780,6 +1793,132 @@ function normFont(v){const s=String(v||'').toLowerCase();
  return 'Tahoma'}
 function paintMe(){const b=$('me');if(!b||!me)return;const p=safePhoto(me.photo);
  b.innerHTML=(p&&!S.saver)?'<img src="'+esc(p)+'" alt="">':esc((me.username||'?')[0].toUpperCase())}
+
+/* ================= وقت اللعب (برنامج الكمبيوتر) ================= */
+const PT={ready:false,rows:[],total:0,byKey:{},totals:null};
+function fmtDur(sec){
+ sec=Math.max(0,Math.round(+sec||0));
+ if(sec<60)return 'أقل من دقيقة';
+ const h=Math.floor(sec/3600),m=Math.round((sec%3600)/60);
+ if(!h)return m+' دقيقة';
+ return h+' ساعة'+(m?' و'+m+' د':'');
+}
+function normKey(s){return String(s||'').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g,'')}
+function shortWhen(iso){const d=new Date(iso);if(!iso||isNaN(d.getTime()))return '';
+ const s=(Date.now()-d.getTime())/1000;
+ return s<90?'دلوقتي':s<3600?'من '+Math.floor(s/60)+' دقيقة':s<86400?'من '+Math.floor(s/3600)+' ساعة':'من '+Math.floor(s/86400)+' يوم'}
+function prettyGame(k){const g=GAMES.filter(x=>normKey(x.title)===k)[0];return g?g.title:k}
+async function loadPlaytime(force){
+ if(PT.ready&&!force)return PT;
+ try{
+  const r=await SB.rpc('playtime_summary',{p_user:me.uid});
+  if(r.error)throw r.error;
+  const rows=r.data||[];
+  PT.rows=rows;PT.total=rows.reduce((s,x)=>s+(+x.secs||0),0);PT.byKey={};
+  rows.forEach(x=>{const k=normKey(x.game_key||x.game);PT.byKey[k]=(PT.byKey[k]||0)+(+x.secs||0)});
+  PT.ready=true;
+ }catch(e){PT.ready=false;PT.rows=[];PT.total=0;PT.byKey={}}
+ return PT;
+}
+async function loadGameTotals(){
+ if(PT.totals)return PT.totals;
+ const t={};
+ try{const r=await SB.rpc('playtime_game_totals');
+  if(!r.error)(r.data||[]).forEach(x=>{t[normKey(x.game_key)]={secs:+x.secs||0,players:+x.players||0}});
+ }catch(e){}
+ PT.totals=t;return t;
+}
+async function renderPlaytime(){
+ const box=$('ptProfile');if(!box)return;
+ box.innerHTML=skel(2);
+ await loadPlaytime(true);
+ if(!PT.ready){box.innerHTML='<p class="mu">مش قادر أجيب وقت اللعب دلوقتي. جرّب تحديث الصفحة.</p>';return}
+ if(!PT.total){box.innerHTML='<p class="mu">لسه مفيش وقت لعب متسجل. من الإعدادات ← «تتبع وقت اللعب» تطلع مفتاح، تحطه في البرنامج على الكمبيوتر، وأول ما تلعب لعبة الوقت هيظهر هنا.</p>';return}
+ const rows=PT.rows.slice(0,6),max=rows.length?(+rows[0].secs||1):1;
+ box.innerHTML='<div class="kv" style="margin-bottom:10px">'+
+  '<div><b>'+esc(fmtDur(PT.total))+'</b><span class="mu">إجمالي وقت اللعب</span></div>'+
+  '<div><b>'+PT.rows.length+'</b><span class="mu">لعبة متسجلة</span></div></div>'+
+  rows.map(x=>{const t=+x.secs||0;
+   return '<div style="margin:8px 0"><div class="row" style="justify-content:space-between">'+
+    '<span class="ltr">'+esc(prettyGame(normKey(x.game_key||x.game)))+'</span>'+
+    '<span class="mu">'+esc(fmtDur(t))+'</span></div>'+
+    '<div class="bar"><i style="width:'+Math.max(4,Math.round(t*100/max))+'%"></i></div></div>'}).join('');
+}
+async function paintGamePlaytime(g){
+ const el=$('gptime');if(!el)return;
+ el.classList.add('hide');el.textContent='';
+ if(!g)return;
+ await loadPlaytime();
+ const mine=PT.byKey[normKey(g.title)]||0;
+ const tot=await loadGameTotals();
+ const all=tot[normKey(g.title)];
+ const bits=[];
+ if(mine)bits.push('وقت لعبك: '+fmtDur(mine));
+ if(all&&all.secs)bits.push('اللاعبين هنا: '+fmtDur(all.secs)+(all.players?' ('+all.players+' لاعب)':''));
+ if(!bits.length)return;
+ el.textContent='⏱ '+bits.join(' · ');
+ el.classList.remove('hide');
+}
+async function paintUserPlaytime(uid){
+ const el=$('uplay');if(!el)return;
+ el.textContent='';
+ if(uid===me.uid){await loadPlaytime();if(PT.total)el.textContent='⏱ وقت اللعب: '+fmtDur(PT.total);return}
+ try{
+  const r=await SB.rpc('playtime_summary',{p_user:uid});
+  const rows=(!r.error&&r.data)||[];
+  const total=rows.reduce((s,x)=>s+(+x.secs||0),0);
+  if(total)el.textContent='⏱ وقت اللعب: '+fmtDur(total);
+ }catch(e){}
+}
+function newDevToken(){
+ const a=new Uint8Array(18);
+ try{crypto.getRandomValues(a)}catch(e){for(let i=0;i<a.length;i++)a[i]=Math.floor(Math.random()*256)}
+ return 'gl_'+Array.from(a).map(x=>('0'+x.toString(16)).slice(-2)).join('');
+}
+async function paintDevices(){
+ const box=$('ptlist');if(!box)return;
+ box.innerHTML=skel(2);
+ let rows=[];
+ try{
+  const r=await SB.rpc('playtime_my_devices');
+  if(r.error){box.innerHTML='<p class="err">'+esc(errMsg(r.error))+'</p>';return}
+  rows=r.data||[];
+ }catch(e){box.innerHTML='<p class="err">'+esc(errMsg(e))+'</p>';return}
+ if(!rows.length){box.innerHTML='<p class="mu">مفيش مفتاح لسه. اضغط «مفتاح جديد للكمبيوتر» وانسخه، وحطه في البرنامج على الكمبيوتر.</p>';return}
+ box.innerHTML=rows.map(d=>
+  '<div class="li"><span class="f"><b>'+esc(d.label||'كمبيوتر')+'</b>'+
+  '<div class="mu ltr" style="font-size:.75rem;word-break:break-all">'+esc(String(d.token||'').slice(0,14))+'…</div>'+
+  '<div class="mu">'+(d.revoked?'اتقفل':'شغال')+(d.last_seen?' · آخر اتصال '+esc(shortWhen(d.last_seen)):' · لسه مجربش')+'</div></span>'+
+  '<button class="g sm" data-ptcopy="'+esc(d.token||'')+'">نسخ</button>'+
+  (d.revoked?'':'<button class="g sm" data-ptrev="'+esc(d.id)+'">إلغاء</button>')+
+  '</div>').join('');
+}
+$('ptOpen').onclick=()=>{$('ptm').classList.add('on');$('ptnew').classList.add('hide');$('ptnew').innerHTML='';paintDevices()};
+$('ptx').onclick=()=>$('ptm').classList.remove('on');
+$('ptm').onclick=e=>{
+ if(e.target===$('ptm')){$('ptm').classList.remove('on');return}
+ const c=e.target.closest('[data-ptcopy]');
+ if(c){copy(c.dataset.ptcopy);return}
+ const rv=e.target.closest('[data-ptrev]');
+ if(rv){
+  if(!confirm('تقفل المفتاح ده؟ البرنامج هيفضل شغال بس مش هيقدر يرفع وقت.'))return;
+  SB.rpc('doc_patch',{p_table:'playtime_devices',p_id:rv.dataset.ptrev,p_patch:{revoked:true}})
+   .then(r=>{if(r.error)toast(errMsg(r.error));else toast('المفتاح اتقفل');paintDevices()},e2=>toast(errMsg(e2)));
+ }
+};
+$('ptNew').onclick=async()=>{
+ const tok=newDevToken(),id=uuid();
+ const r=await SB.rpc('doc_put',{p_table:'playtime_devices',p_id:id,p_parent:me.uid,
+  p_data:{label:'كمبيوتر',token:tok,createdAt:new Date().toISOString()},p_merge:false});
+ if(r.error)return toast(errMsg(r.error));
+ const nw=$('ptnew');
+ nw.classList.remove('hide');
+ nw.innerHTML='<div class="box" style="margin:0"><div class="h4">المفتاح بتاعك</div>'+
+  '<p class="mu">انسخه وحطه في البرنامج على الكمبيوتر (أو في ملف الإعداد). تقدر تنسخه تاني من القايمة تحت في أي وقت.</p>'+
+  '<div class="ltr" style="word-break:break-all;background:var(--in);padding:10px;border-radius:10px;margin:8px 0;font-size:.85rem">'+esc(tok)+'</div>'+
+  '<button class="g wide" data-ptcopy="'+esc(tok)+'">نسخ المفتاح</button></div>';
+ paintDevices();
+};
 $('me').onclick=()=>go('profile');
 }
 
