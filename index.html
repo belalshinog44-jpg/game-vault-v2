@@ -293,6 +293,18 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 .covph{width:100%;aspect-ratio:231/87;border-radius:12px;background:linear-gradient(135deg,rgba(107,70,255,.22),rgba(0,0,0,.28));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden}
 .covph b{font-size:1.5rem;opacity:.8}
 .covph i{font-size:.62rem;font-style:normal;opacity:.55;max-width:90%;text-align:center;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ==== شارات ==== */
+.brow{display:flex;align-items:center;margin-top:8px;cursor:pointer;width:max-content;max-width:100%;overflow:hidden}
+.bchip{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;font-size:1rem;background:var(--b2);border-radius:11px;margin-inline-end:-6px;border:2px solid var(--bg);opacity:.35;filter:grayscale(1);box-sizing:border-box}
+.bchip.on{opacity:1;filter:none;background:rgba(107,70,255,.22);border-color:rgba(107,70,255,.5)}
+.bchip.more{opacity:1;filter:none;font-size:.68rem;font-weight:800;background:var(--b2);color:var(--mu)}
+.bchip.big{width:52px;height:52px;font-size:1.5rem;border-radius:16px;margin:0}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.bitem{background:var(--b2);border:1px solid var(--line);border-radius:14px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:.72rem;color:var(--tx);font-weight:600}
+.bitem .bchip{margin:0;border:0}
+.bitem.locked{opacity:.5}
+.bdet{display:flex;gap:14px;align-items:flex-start}
+.bdetx{display:flex;flex-direction:column;gap:4px;font-size:.9rem}
 </style>
 </head>
 <body>
@@ -500,6 +512,11 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 <div class="row" style="margin-top:6px"><button class="g" id="tourAgain">🎓 شوف الجولة تاني</button><button class="g" id="welAgain">▶️ شوف المقدمة</button></div>
 <div class="h4">تصفير</div>
 <button class="g" id="clrBtn">امسح الكاش المحلي</button>
+</div></div>
+
+<div id="bgm" class="modal"><div class="box">
+<div class="row"><h3 class="f" id="bgh">الشارات</h3><button class="g" id="bgx">✕</button></div>
+<div id="bgb" style="margin-top:10px"></div>
 </div></div>
 
 <div id="epm" class="modal"><div class="box">
@@ -948,7 +965,7 @@ function applyLook(){
 /* ================= أدوات ================= */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MODALS=['gm','upm','um','nm','sm','thm','dm','im','abm','cp','pd','epm'];
+const MODALS=['gm','upm','um','nm','sm','thm','dm','im','abm','cp','pd','epm','bgm'];
 function closeModals(except){
  MODALS.forEach(function(m){if(m===except)return;const el=$(m);if(el)el.classList.remove('on')});
 }
@@ -1846,7 +1863,7 @@ function paintFeed(){
  $('feed').innerHTML=FEED_DATA.posts.map(p=>compactCard(p,FEED_DATA)).join('')||'<div class="box mu">لسه مفيش منشورات. كن أول واحد!</div>';
  $('more').classList.toggle('hide',!FEED_DATA.more);
 }
-let PD_ID=null;
+let PD_ID=null,BGUID=null;
 function paintPost(){
  if(!PD_ID||!FEED_DATA)return;
  const post=FEED_DATA.posts.find(x=>x.id===PD_ID);
@@ -1960,7 +1977,12 @@ async function openUser(uid){
    const vis=act.filter(m=>uid===me.uid||m.vis==='all'||isFr);
    $('usaves').innerHTML=vis.slice(0,20).map(m=>saveRow(m,false)).join('')||'<p class="mu">مفيش ملفات حفظ متاحة</p>';
    const n=act.length;
-   $('ubadges').innerHTML=badgeHtml(n>=1,n>=10);
+   let games=0,wsh=0;
+   try{const cc=await db.collection('users/'+uid+'/completions').get();games=cc.size}catch(e){}
+   try{const ww=await db.collection('users/'+uid+'/wishlist').get();wsh=ww.size}catch(e){}
+   const c={games:games,saves:n,wish:wsh};
+   BGC[uid]=c;
+   $('ubadges').innerHTML=badgeRow(c,uid);
   }else{
    $('usaves').textContent='مش متاح';
   }
@@ -1978,16 +2000,54 @@ $('ushare').onclick=()=>{const u=location.origin+location.pathname+'?u='+viewUid
 
 /* ================= بروفايلي ================= */
 let newPhoto=null;
-function badgeHtml(hasSave,has10){
- const list=[
-  ['💾 أول ملف حفظ',!!hasSave],['🗂 10 ملفات',!!has10],
-  ['🤝 5 أصدقاء',friends.length>=5],['⭐ قائمة أمنيات',wish.size>=5],['🎮 بيلعب دلوقتي',Object.keys(stat).length>=1]
- ];
- return list.map(x=>'<span class="bg'+(x[1]?' on':'')+'">'+x[0]+'</span>').join('');
+const BADGES=[
+ {k:'games',ic:'🏆',n:'ألعاب خلّصتها',t:1,h:'علّم لعبة إنها خلصت'},
+ {k:'saves',ic:'💾',n:'ملفات الحفظ',t:1,h:'ارفع أول ملف حفظ'},
+ {k:'saves10',ic:'🗂',n:'جامع الملفات',t:10,h:'ارفع 10 ملفات حفظ'},
+ {k:'hours',ic:'⏱',n:'وقت اللعب',t:1,h:'ساعة لعب واحدة على الأقل'},
+ {k:'wish',ic:'⭐',n:'قائمة الأمنيات',t:5,h:'ضيف 5 ألعاب للأمنيات'},
+ {k:'now',ic:'🎮',n:'بيلعب دلوقتي',t:1,h:'علّم لعبة إنك بتلعبها'},
+ {k:'friends',ic:'🤝',n:'أصدقاء',t:5,h:'ضيف 5 أصدقاء'}
+];
+const BGC={};
+function myCounts(){
+ const n=idxAll().filter(m=>!m.arch).length;
+ return {games:done.size,saves:n,wish:wish.size,now:Object.keys(stat).length,
+  friends:friends.length,hours:Math.floor((PT&&PT.total?PT.total:0)/3600)};
+}
+function badgeRow(c,uid){
+ const shown=BADGES.map(b=>({b:b,v:c[b.k]})).filter(x=>x.v>=x.b.t);
+ const list=shown.length?shown:BADGES.slice(0,6).map(b=>({b:b,v:-1}));
+ const vis=list.slice(0,6),rest=list.length-vis.length;
+ return '<div class="brow" data-bgopen="'+esc(uid||'me')+'">'
+  +vis.map(x=>'<span class="bchip'+(x.v>=x.b.t?' on':'')+'" title="'+esc(x.b.n)+'">'+x.b.ic+'</span>').join('')
+  +(rest>0?'<span class="bchip more">+'+rest+'</span>':'')+'</div>';
 }
 function checkBadges(){
- const n=idxAll().filter(m=>!m.arch).length;
- $('badges').innerHTML=badgeHtml(n>=1,n>=10);
+ const c=myCounts();BGC[me.uid]=c;
+ $('badges').innerHTML=badgeRow(c,me.uid);
+}
+function openBadgeSheet(uid){
+ const c=BGC[uid]||{};BGUID=uid;
+ const isMe=uid===me.uid;
+ $('bgh').textContent=isMe?'شاراتك':'شارات '+(users[uid]&&users[uid].username||'اللاعب');
+ $('bgb').innerHTML='<div class="bgrid">'+BADGES.map(b=>{
+  const v=c[b.k],earned=(v!==undefined&&v>=b.t);
+  return '<button class="bitem'+(earned?'':' locked')+'" data-bd="'+b.k+'"><span class="bchip'+(earned?' on':'')+'">'+b.ic+'</span><span>'+esc(b.n)+'</span></button>';
+ }).join('')+'</div>';
+ showModal('bgm');
+}
+function badgeDetail(k){
+ const b=BADGES.find(x=>x.k===k);if(!b)return;
+ const c=BGC[BGUID]||{},v=c[k],known=(v!==undefined&&v!==null),earned=(known&&v>=b.t);
+ $('bgh').textContent=b.n;
+ $('bgb').innerHTML='<div class="bdet"><span class="bchip big'+(earned?' on':'')+'">'+b.ic+'</span>'
+  +'<div class="bdetx"><b>'+esc(b.n)+'</b>'
+  +'<div class="mu">'+(earned?'واخدها ✓':(known?'لسه':'مش معروف'))+'</div>'
+  +(known?'<div class="mu">عندك: '+v+' · المطلوب: '+b.t+'</div>':'')
+  +'<div class="mu">'+esc(b.h)+'</div></div></div>'
+  +'<button class="g wide" id="bgBack" style="margin-top:12px">رجوع</button>';
+ $('bgBack').onclick=()=>openBadgeSheet(BGUID);
 }
 function renderProfile(){
  const p=safePhoto(me.photo);
@@ -2143,6 +2203,11 @@ function openSettings(){
 $('thOpen').onclick=()=>{paintThemes();showModal('thm')};
 $('fab').onclick=()=>{showModal('cp');setTimeout(()=>$('pt').focus(),200)};
 $('pEdit').onclick=()=>{renderProfile();showModal('epm')};
+$('bgx').onclick=()=>$('bgm').classList.remove('on');
+$('bgm').onclick=e=>{if(e.target===$('bgm')){$('bgm').classList.remove('on');return}
+ const d=e.target.closest('[data-bd]');if(d){badgeDetail(d.dataset.bd);return}
+ const r=e.target.closest('[data-bgopen]');if(r){openBadgeSheet(r.dataset.bgopen==='me'?me.uid:r.dataset.bgopen)}
+};
 $('epx').onclick=()=>$('epm').classList.remove('on');
 $('epm').onclick=e=>{if(e.target===$('epm'))$('epm').classList.remove('on')};
 $('pSet').onclick=()=>showModal('sm');
