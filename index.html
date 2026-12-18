@@ -264,6 +264,12 @@ h1,h2,h3,h4{line-height:1.5}
 .vsc{font-weight:800;min-width:26px;text-align:center}
 .cmt{margin-top:8px;padding-inline-start:8px;border-inline-start:2px solid var(--line)}
 .ctext{white-space:pre-wrap;word-break:break-word;margin:4px 0;line-height:1.7}
+/* ==== كروت مختصرة + زرار + ==== */
+.pc{cursor:pointer}
+.pc .pav .av{width:30px;height:30px;font-size:.9rem}
+.ptitle{font-weight:700;font-size:1rem;margin:8px 0 6px;line-height:1.6;overflow-wrap:anywhere}
+.pmeta{gap:10px;flex-wrap:wrap;align-items:center}
+#fab{position:fixed;inset-inline-start:16px;bottom:78px;width:54px;height:54px;border-radius:50%;background:var(--acc,#7c5cff);color:#fff;font-size:1.7rem;line-height:1;box-shadow:0 8px 20px rgba(0,0,0,.35);z-index:40;border:0;display:flex;align-items:center;justify-content:center}
 </style>
 </head>
 <body>
@@ -297,10 +303,6 @@ h1,h2,h3,h4{line-height:1.5}
 
 <main id="main">
 <section id="p-feed">
-<div class="box"><h3>اكتب منشور</h3>
-<textarea id="pt" rows="3" maxlength="500" placeholder="بتلعب إيه؟ عايز تسأل أو تنصح؟" style="margin:8px 0"></textarea>
-<div class="row"><select id="pg" class="f"><option value="0">من غير لعبة</option></select><label class="g" style="border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600;color:var(--tx)">📎 صورة/ملف<input id="pf" type="file" class="hide" accept="image/*,.txt,.pdf,.zip,.rar,.7z,.sav,.save,.json,.ini,.cfg,.dat,.log"></label><button id="pgo">نشر</button></div>
-<p id="pfi" class="mu" style="margin-top:6px"></p></div>
 <div class="row" id="fsort" style="margin:10px 0;flex-wrap:wrap;gap:6px">
 <button class="chip on" data-fs="new">الأحدث</button>
 <button class="chip" data-fs="best">الأفضل</button>
@@ -309,6 +311,7 @@ h1,h2,h3,h4{line-height:1.5}
 <button class="chip" data-cs2="new">الأحدث</button>
 </div>
 <div id="feed"></div>
+<button id="fab" aria-label="اكتب منشور">＋</button>
 <button id="more" class="g hide" style="width:100%">شوف منشورات أقدم</button>
 </section>
 
@@ -468,6 +471,19 @@ h1,h2,h3,h4{line-height:1.5}
 <div class="row" style="margin-top:6px"><button class="g" id="tourAgain">🎓 شوف الجولة تاني</button><button class="g" id="welAgain">▶️ شوف المقدمة</button></div>
 <div class="h4">تصفير</div>
 <button class="g" id="clrBtn">امسح الكاش المحلي</button>
+</div></div>
+
+<div id="cp" class="modal"><div class="box">
+<div class="row"><h3 class="f">اكتب منشور</h3><button class="g" id="cpx">✕</button></div>
+<textarea id="pt" rows="3" maxlength="500" placeholder="بتلعب إيه؟ عايز تسأل أو تنصح؟" style="margin:8px 0"></textarea>
+<div class="row"><select id="pg" class="f"><option value="0">من غير لعبة</option></select><label class="g" style="border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600;color:var(--tx)">📎 صورة/ملف<input id="pf" type="file" class="hide" accept="image/*,.txt,.pdf,.zip,.rar,.7z,.sav,.save,.json,.ini,.cfg,.dat,.log"></label></div>
+<p id="pfi" class="mu" style="margin-top:6px"></p>
+<button id="pgo" style="width:100%;margin-top:10px">نشر</button>
+</div></div>
+
+<div id="pd" class="modal"><div class="box">
+<div class="row"><h3 class="f">المنشور</h3><button class="g" id="pdx">✕</button></div>
+<div id="pdb" style="margin-top:8px"></div>
 </div></div>
 
 <div id="abm" class="modal"><div class="box">
@@ -890,7 +906,7 @@ function applyLook(){
 /* ================= أدوات ================= */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MODALS=['gm','upm','um','nm','sm','thm','dm','im','ptm','abm'];
+const MODALS=['gm','upm','um','nm','sm','thm','dm','im','ptm','abm','cp','pd'];
 function closeModals(except){
  MODALS.forEach(function(m){if(m===except)return;const el=$(m);if(el)el.classList.remove('on')});
 }
@@ -1709,6 +1725,7 @@ $('pgo').onclick=async()=>{
   }
   $('pt').value='';att=null;$('pf').value='';$('pfi').textContent='';LS.del('draft');
   toast('اتنشر');
+  $('cp').classList.remove('on');
   loadFeed(true);
  }catch(e){toast(typeof e==='string'?wErr(e):errMsg(e))}
  btn.textContent='نشر';btn.disabled=false;
@@ -1790,11 +1807,32 @@ async function feedPage(append){
  }
  return {posts:posts,votes:votes,comments:comments,cvotes:cvotes,more:s.docs.length>=lim&&FEED_SORT!=='best'};
 }
+function compactCard(post,data){
+ const p=post.p,id=post.id;
+ const g=p.gameId?GMAP[p.gameId]:null;
+ const score=voteScore(data.votes,id);
+ const n=data.comments.filter(c=>c.parent===id).length;
+ const u=users[p.uid]||{uid:p.uid,username:p.username};
+ const first=String(p.text||'').split('\n')[0].slice(0,90);
+ return '<div class="box pc" data-open="'+id+'">'
+  +'<div class="row"><span class="pav">'+avHtml(u)+'</span><a href="#" data-u="'+esc(p.uid)+'" class="f">'+esc(p.username)+'</a><span class="mu">'+ago(p.at)+'</span></div>'
+  +'<div class="ptitle">'+esc(first||'(من غير نص)')+'</div>'
+  +'<div class="row pmeta">'+(g?'<span class="tag ltr">🎮 '+esc(g.title)+'</span>':'')+'<span class="mu">▲ '+score+'</span><span class="mu">💬 '+n+'</span>'+(p.attKind?'<span class="mu">'+(p.attKind==='image'?'🖼':'📎')+'</span>':'')+'</div></div>';
+}
 function paintFeed(){
  if(!FEED_DATA)return;
- $('feed').innerHTML=FEED_DATA.posts.map(p=>postCard(p,FEED_DATA)).join('')||'<div class="box mu">لسه مفيش منشورات. كن أول واحد!</div>';
+ $('feed').innerHTML=FEED_DATA.posts.map(p=>compactCard(p,FEED_DATA)).join('')||'<div class="box mu">لسه مفيش منشورات. كن أول واحد!</div>';
  $('more').classList.toggle('hide',!FEED_DATA.more);
 }
+let PD_ID=null;
+function paintPost(){
+ if(!PD_ID||!FEED_DATA)return;
+ const post=FEED_DATA.posts.find(x=>x.id===PD_ID);
+ if(!post){$('pdb').innerHTML='<p class="mu">المنشور اتشال.</p>';return}
+ $('pdb').innerHTML=postCard(post,FEED_DATA);
+}
+function openPost(id){PD_ID=id;paintPost();showModal('pd')}
+function refreshAll(){paintFeed();if(PD_ID&&$('pd').classList.contains('on'))paintPost()}
 async function loadFeed(reset){
  if(reset){FEED_LAST=null;$('feed').innerHTML='<div class="box"><div class="skel"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:55%"></div></div>'}
  try{
@@ -1833,12 +1871,12 @@ async function feedClick(e,after){
    if(mine===want){if(i>-1)list.splice(i,1)}
    else if(i>-1)list[i].d.v=want;
    else list.push({id:me.uid,parent:d.vote,d:{uid:me.uid,v:want}});
-   paintFeed();return;
+   refreshAll();return;
   }
   if(d.cs){const inp=e.target.parentNode.querySelector('input');const t=inp.value.trim();if(!t)return;
    const s=await db.collection('posts/'+d.cs+'/comments').add({uid:me.uid,username:me.username,text:t.slice(0,300),at:TS()});
    FEED_DATA.comments.push({id:s.id,parent:d.cs,d:{uid:me.uid,username:me.username,text:t.slice(0,300),at:new Date().toISOString()}});
-   paintFeed();return;
+   refreshAll();return;
   }
   if(d.rc){
    const host=e.target.closest('.cmt');
@@ -1852,13 +1890,13 @@ async function feedClick(e,after){
    const pid=e.target.closest('[data-p]').dataset.p;
    const s=await db.collection('posts/'+pid+'/comments').add({uid:me.uid,username:me.username,text:t.slice(0,300),pid:d.rs,at:TS()});
    FEED_DATA.comments.push({id:s.id,parent:pid,d:{uid:me.uid,username:me.username,text:t.slice(0,300),pid:d.rs,at:new Date().toISOString()}});
-   paintFeed();return;
+   refreshAll();return;
   }
   if(d.col){COLLAPSED[d.col]=!COLLAPSED[d.col];paintFeed();return}
   if(d.dc){
    const cid=d.dc.split('/')[1];
    await db.doc('posts/'+d.dc.split('/')[0]+'/comments/'+cid).delete();
-   FEED_DATA.comments=FEED_DATA.comments.filter(c=>c.id!==cid);paintFeed();return;
+   FEED_DATA.comments=FEED_DATA.comments.filter(c=>c.id!==cid);refreshAll();return;
   }
   if(d.md){return showMedia(d.md,e.target)}
   if(d.dp){
@@ -2035,6 +2073,13 @@ function openSettings(){
  $('fs1').classList.toggle('on',+S.fs!==2);$('fs2').classList.toggle('on',+S.fs===2);
 }
 $('thOpen').onclick=()=>{paintThemes();showModal('thm')};
+$('fab').onclick=()=>{showModal('cp');setTimeout(()=>$('pt').focus(),200)};
+$('cpx').onclick=()=>$('cp').classList.remove('on');
+$('cp').onclick=e=>{if(e.target===$('cp'))$('cp').classList.remove('on')};
+$('pdx').onclick=()=>{$('pd').classList.remove('on');PD_ID=null};
+$('pd').onclick=e=>{if(e.target===$('pd')){$('pd').classList.remove('on');PD_ID=null}};
+$('feed').addEventListener('click',e=>{const c=e.target.closest('[data-open]');if(c&&!e.target.closest('[data-u]'))openPost(c.dataset.open)});
+$('pdb').onclick=e=>feedClick(e,()=>loadFeed(true));
 $('abOpen').onclick=()=>showModal('abm');
 $('abx').onclick=()=>$('abm').classList.remove('on');
 $('abok').onclick=()=>$('abm').classList.remove('on');
