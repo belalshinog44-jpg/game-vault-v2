@@ -1130,6 +1130,7 @@ function paintAuth(){
 function setMode(r){regMode=r;paintAuth()}
 $('tLogin').onclick=()=>setMode(false);
 $('tReg').onclick=()=>setMode(true);
+paintAuth();
 $('aGo').onclick=async()=>{
  const pw=$('aPass').value;$('aErr').textContent='';$('aGo').disabled=true;
  try{
