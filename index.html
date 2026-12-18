@@ -354,11 +354,13 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 <p class="authsub">خزنة ألعابك وملفات حفظك، ومكان تلاقي فيه ناس تلعب معاك.</p>
 <div class="box">
 <div class="row"><button id="tLogin" class="f">دخول</button><button id="tReg" class="g f">حساب جديد</button></div>
-<input id="aUser" class="hide ltr" placeholder="اسم المستخدم (حروف وأرقام)" maxlength="20" autocomplete="username">
-<input id="aMail" class="ltr" type="email" placeholder="الإيميل" autocomplete="email">
+<input id="aUser" class="ltr" placeholder="اسم المستخدم" maxlength="20" autocomplete="username">
+<input id="aMail" class="hide ltr" type="email" placeholder="الإيميل" autocomplete="email">
 <input id="aPass" class="ltr" type="password" placeholder="الباسورد (6 حروف على الأقل)" autocomplete="current-password">
 <button id="aGo" style="width:100%">دخول</button>
 <p id="aErr" class="mu" style="color:#ff8a80"></p>
+<p class="mu" style="margin-top:10px;font-size:.82rem"><a href="#" id="aAltLink">داخل بإيميل؟</a></p>
+<p id="aForgot" class="mu hide" style="margin-top:6px;font-size:.78rem">نسيت كلمة السر؟ كلّمني وأنا أعملك واحدة جديدة.</p>
 </div></div>
 
 <div id="app" class="wrap hide">
@@ -1113,17 +1115,45 @@ function labelInputs(){
 }
 function boot(){
  labelInputs();
-function setMode(r){regMode=r;$('aUser').classList.toggle('hide',!r);$('aGo').textContent=r?'سجّل':'دخول';$('tReg').className=r?'f':'g f';$('tLogin').className=r?'g f':'f';$('aErr').textContent=''}
+let emailMode=false;
+const USER_DOMAIN='players.checkpoint.app';
+function normUser(u){return String(u||'').trim().toLowerCase().replace(/[\s._\-]+/g,'')}
+function userEmail(u){return normUser(u)+'@'+USER_DOMAIN}
+function paintAuth(){
+ $('aUser').classList.toggle('hide',emailMode);
+ $('aMail').classList.toggle('hide',!emailMode);
+ $('aGo').textContent=regMode?'سجّل':'دخول';
+ $('tReg').className=regMode?'f':'g f';
+ $('tLogin').className=regMode?'g f':'f';
+ $('aAltLink').textContent=emailMode?'داخل باسم مستخدم؟':'داخل بإيميل؟';
+ $('aForgot').classList.toggle('hide',emailMode||regMode);
+ $('aErr').textContent='';
+}
+function setMode(r){regMode=r;emailMode=false;paintAuth()}
 $('tLogin').onclick=()=>setMode(false);
 $('tReg').onclick=()=>setMode(true);
+$('aAltLink').onclick=(e)=>{e.preventDefault();emailMode=!emailMode;paintAuth();};
 $('aGo').onclick=async()=>{
- const em=$('aMail').value.trim(),pw=$('aPass').value;$('aErr').textContent='';$('aGo').disabled=true;
+ const pw=$('aPass').value;$('aErr').textContent='';$('aGo').disabled=true;
  try{
-  if(!regMode){await auth.signInWithEmailAndPassword(em,pw)}
-  else{
+  if(emailMode){
+   const em=$('aMail').value.trim();
+   if(!em)throw{message:'اكتب الإيميل'};
+   await auth.signInWithEmailAndPassword(em,pw);
+  }else if(!regMode){
    const un=$('aUser').value.trim();
-   if(!/^[A-Za-z0-9_]{3,20}$/.test(un))throw{message:'اسم المستخدم: 3 إلى 20 حرف إنجليزي أو رقم أو _'};
-   await auth.createUserWithEmailAndPassword(em,pw,un);
+   if(!un)throw{message:'اكتب اسم المستخدم'};
+   try{await auth.signInWithEmailAndPassword(userEmail(un),pw)}
+   catch(e){throw{message:'الاسم أو كلمة السر غلط'}}
+  }else{
+   const un=$('aUser').value.trim();
+   if(!/^[\u0600-\u06FFA-Za-z0-9_]{3,20}$/.test(un))throw{message:'الاسم من ٣ لـ ٢٠ حرف، حروف أو أرقام أو _ بس'};
+   if(pw.length<6)throw{message:'الباسورد ٦ حروف على الأقل'};
+   const key=normUser(un);
+   const taken=await db.doc('usernames/'+key).get().catch(()=>null);
+   if(taken&&taken.exists)throw{message:'الاسم ده محجوز، جرّب حاجة تانية'};
+   await auth.createUserWithEmailAndPassword(userEmail(un),pw,un);
+   await db.doc('usernames/'+key).set({uid:(CUR&&CUR.id)||'',username:un,at:TS()}).catch(()=>{});
   }
  }catch(e){$('aErr').textContent=errMsg(e)}
  $('aGo').disabled=false;
