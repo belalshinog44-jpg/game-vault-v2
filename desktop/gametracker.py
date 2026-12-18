@@ -1248,12 +1248,41 @@ def selftest(out_path=None):
         else:
             lines.append("SKIP autostart (ويندوز بس)")
 
-        # 11) أدوات الواجهة من غير شاشة
+        # 11) قراءة البرامج الشغالة على ويندوز نفسها
+        if os.name == "nt":
+            try:
+                p = WindowsProbe()
+                procs = p.processes()
+                fg = p.foreground()
+                ok("windows probe", "%d processes, %d steam names, foreground=%s"
+                   % (len(procs), len(p.steam_names), "yes" if fg else "no"))
+                if len(procs) < 10:
+                    bad("windows probe process count", str(len(procs)))
+                hit = classify("chrome.exe", r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                               True, p, {})
+                ok("browser is not a game") if hit is None else bad("browser is not a game", repr(hit))
+                hit = classify("explorer.exe", r"C:\Windows\explorer.exe", True, p, {})
+                ok("explorer is not a game") if hit is None else bad("explorer is not a game", repr(hit))
+                hit = classify("eldenring.exe",
+                               r"D:\SteamLibrary\steamapps\common\ELDEN RING\Game\eldenring.exe",
+                               False, p, {})
+                if hit and "elden" in hit[1]:
+                    ok("steam game detected", repr(hit))
+                else:
+                    bad("steam game detected", repr(hit))
+                hit = classify("GameLockerTracker.exe", r"C:\Tools\GameLockerTracker.exe", True, p, {})
+                ok("own app is not a game") if hit is None else bad("own app is not a game", repr(hit))
+            except Exception as e:
+                bad("windows probe", repr(e))
+        else:
+            lines.append("SKIP windows probe (ويندوز بس)")
+
+        # 12) أدوات الواجهة من غير شاشة
         ok("fmt_dur") if fmt_dur(3661) == "1 س 01 د" else bad("fmt_dur", fmt_dur(3661))
         ok("fmt_clock") if fmt_clock(3661) == "01:01:01" else bad("fmt_clock", fmt_clock(3661))
         ok("fmt_dur minutes") if fmt_dur(125) == "2 د" else bad("fmt_dur minutes", fmt_dur(125))
 
-        # 12) أداة الاكتشاف على اللينكس بترجع فاضي من غير كراش
+        # 13) أداة الاكتشاف من غير بروب بترجع فاضي من غير كراش
         ok("detect on non-windows") if detect({}, None) == {} else bad("detect on non-windows")
     except Exception as e:
         import traceback

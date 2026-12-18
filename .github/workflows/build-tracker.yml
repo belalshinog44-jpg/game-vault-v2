@@ -43,13 +43,14 @@ jobs:
         run: python desktop/make_icon.py build/app.ico
 
       - name: Build exe
-        run: >
-          python -m PyInstaller --noconfirm --clean --onefile --windowed
-          --name GameLockerTracker
-          --icon build/app.ico
-          --hidden-import pystray._win32
-          --distpath dist --workpath build --specpath build
-          desktop/gametracker.py
+        shell: bash
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed \
+            --name GameLockerTracker \
+            --icon "$(pwd)/build/app.ico" \
+            --hidden-import pystray._win32 \
+            --distpath dist --workpath build --specpath build \
+            desktop/gametracker.py
 
       - name: Smoke test the exe
         shell: bash
