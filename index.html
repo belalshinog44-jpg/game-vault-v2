@@ -486,8 +486,12 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 <button class="g" id="thOpen" style="width:100%;display:flex;align-items:center;justify-content:space-between"><span>🎨 الثيم</span><span id="thNow" class="mu">غامق</span></button>
 <div class="h4">حجم الخط</div>
 <div class="row"><button class="g" id="fs1">عادي</button><button class="g" id="fs2">كبير</button></div>
-<div class="h4">وقت اللعب</div>
-<button class="g" id="ptOpen" style="width:100%;display:flex;align-items:center;justify-content:space-between"><span>⏱ تتبع وقت اللعب</span><span class="mu">كمبيوتر</span></button>
+<div class="h4">⏱ تتبع وقت اللعب</div>
+<p class="mu" style="margin-bottom:8px">نزّل البرنامج، شغّله على الكمبيوتر، والصق المفتاح فيه.</p>
+<a class="pbtn primary" id="ptDl" href="https://github.com/belalshinog44-jpg/game-vault-v2/releases/latest/download/GameLockerTracker.exe" rel="noopener">⬇️ تحميل البرنامج (19 م.ب)</a>
+<div id="ptnew" class="hide" style="margin-top:10px"></div>
+<div id="ptlist" style="margin-top:10px"></div>
+<button class="g wide" id="ptNew" style="margin-top:10px">+ مفتاح جديد للكمبيوتر</button>
 <div class="h4">موفر البيانات</div>
 <p class="mu">الصور مش بتتحمل غير لما تضغط عليها.</p>
 <div class="row" style="margin-top:8px"><button class="g" id="saverBtn">تشغيل</button><span id="saverStat" class="mu"></span></div>
@@ -553,12 +557,7 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 <div id="thlist" style="margin-top:12px"></div>
 </div></div>
 
-<div id="ptm" class="modal"><div class="box">
-<div class="row"><h3 class="f">تتبع وقت اللعب</h3><button class="g" id="ptx">✕</button></div>
-<p class="mu" style="margin-top:6px">نزّل البرنامج، شغّله على الكمبيوتر، والصق المفتاح فيه.</p>
-<a class="pbtn primary" id="ptDl" href="https://github.com/belalshinog44-jpg/game-vault-v2/releases/latest/download/GameLockerTracker.exe" rel="noopener">⬇️ تحميل البرنامج (19 م.ب)</a>
-<div id="ptnew" class="hide" style="margin-top:10px"></div>
-<div id="ptlist" style="margin-top:10px"><div class="skel"></div><div class="skel" style="width:70%"></div></div>
+
 <button class="g wide" id="ptNew" style="margin-top:10px">+ مفتاح جديد للكمبيوتر</button>
 </div></div>
 
@@ -955,7 +954,7 @@ function applyLook(){
 /* ================= أدوات ================= */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MODALS=['gm','upm','um','nm','sm','thm','dm','im','ptm','abm','cp','pd','epm'];
+const MODALS=['gm','upm','um','nm','sm','thm','dm','im','abm','cp','pd','epm'];
 function closeModals(except){
  MODALS.forEach(function(m){if(m===except)return;const el=$(m);if(el)el.classList.remove('on')});
 }
@@ -2158,6 +2157,7 @@ function openNotifs(){
 
 /* ================= الإعدادات ================= */
 function openSettings(){
+ try{paintDevices()}catch(e){}
  showModal('sm');
  $('saverBtn').textContent=S.saver?'إيقاف':'تشغيل';
  $('saverBtn').className=S.saver?'ok':'g';
@@ -2171,8 +2171,8 @@ $('pEdit').onclick=()=>{renderProfile();showModal('epm')};
 $('epx').onclick=()=>$('epm').classList.remove('on');
 $('epm').onclick=e=>{if(e.target===$('epm'))$('epm').classList.remove('on')};
 $('pSet').onclick=()=>showModal('sm');
-$('pTime').onclick=()=>{showModal('ptm');paintDevices()};
-$('ptGo2').onclick=()=>{showModal('ptm');paintDevices()};
+$('pTime').onclick=()=>{showModal('sm');paintDevices()};
+$('ptGo2').onclick=()=>{showModal('sm');paintDevices()};
 $('ptabs').onclick=e=>{const b=e.target.closest('[data-pt]');if(!b)return;
  [...$('ptabs').querySelectorAll('[data-pt]')].forEach(x=>x.classList.toggle('on',x===b));
  ['main','stats','friends'].forEach(k=>$('pt'+k).classList.toggle('hide',k!==b.dataset.pt));
@@ -2436,10 +2436,7 @@ async function paintDevices(){
  if(pick){nw.classList.remove('hide');nw.innerHTML=keyBox(pick.token)}
  else{nw.classList.add('hide');nw.innerHTML=''}
 }
-$('ptOpen').onclick=()=>{showModal('ptm');paintDevices()};
-$('ptx').onclick=()=>$('ptm').classList.remove('on');
-$('ptm').onclick=e=>{
- if(e.target===$('ptm')){$('ptm').classList.remove('on');return}
+$('sm').addEventListener('click',e=>{
  const c=e.target.closest('[data-ptcopy]');
  if(c){copy(c.dataset.ptcopy);return}
  const rv=e.target.closest('[data-ptrev]');
@@ -2448,7 +2445,7 @@ $('ptm').onclick=e=>{
   SB.rpc('doc_patch',{p_table:'playtime_devices',p_id:rv.dataset.ptrev,p_patch:{revoked:true}})
    .then(r=>{if(r.error)toast(errMsg(r.error));else toast('المفتاح اتقفل');paintDevices()},e2=>toast(errMsg(e2)));
  }
-};
+});
 $('ptNew').onclick=async()=>{
  const tok=newDevToken(),id=uuid();
  const r=await SB.rpc('doc_put',{p_table:'playtime_devices',p_id:id,p_parent:me.uid,
