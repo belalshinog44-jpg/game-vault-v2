@@ -305,6 +305,26 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 .bitem.locked{opacity:.5}
 .bdet{display:flex;gap:14px;align-items:flex-start}
 .bdetx{display:flex;flex-direction:column;gap:4px;font-size:.9rem}
+/* ==== شارات بمستويات ==== */
+.bic{stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+.bic.lk{opacity:.55}
+.bchip{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;background:var(--b2);border-radius:11px;margin-inline-end:-6px;border:2px solid var(--bg);box-sizing:border-box;opacity:.4}
+.bchip.on{opacity:1;background:rgba(107,70,255,.16);border-color:rgba(107,70,255,.45)}
+.bchip.more{font-size:.68rem;font-weight:800;color:var(--mu);opacity:1}
+.bh{font-weight:700;font-size:.9rem;margin:2px 0 8px}
+.bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.bitem{background:var(--b2);border:1px solid var(--line);border-radius:14px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:.72rem;color:var(--tx);font-weight:600;min-height:86px;justify-content:center}
+.bitem.locked{opacity:.5}
+.bigic{display:flex;justify-content:center;margin:6px 0 10px}
+.tname{font-size:1.5rem;font-weight:800;line-height:1.3}
+.bprog{margin-top:16px}
+.bar{height:10px;border-radius:99px;background:var(--b2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:#6b46ff}
+.ladder{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.lad{background:var(--b2);border:1px solid var(--line);border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.66rem;text-align:center;opacity:.55}
+.lad.got{opacity:1;border-color:rgba(107,70,255,.45)}
+.lad b{font-size:.68rem}
+.lad span{font-size:.62rem}
 </style>
 </head>
 <body>
@@ -2003,14 +2023,22 @@ $('ushare').onclick=()=>{const u=location.origin+location.pathname+'?u='+viewUid
 
 /* ================= بروفايلي ================= */
 let newPhoto=null;
+const TIER_C=['#8b8f98','#2fb3a8','#3fbf5f','#3b82f6','#a855f7','#f59e0b'];
+const ICONS={
+ trophy:'<path d="M7 4h10v3a5 5 0 0 1-10 0V4z"/><path d="M7 5.5H4.2v1.8A3.2 3.2 0 0 0 7.4 10.5"/><path d="M17 5.5h2.8v1.8a3.2 3.2 0 0 1-3.2 3.2"/><path d="M10.4 12v3.4h3.2V12"/><path d="M7.6 19.5h8.8"/>',
+ floppy:'<path d="M5.5 4.5h10.2l3 3v12H5.5z"/><path d="M9 4.5v4.6h5.4V4.5"/><path d="M9 13.4h6v6.1H9z"/>',
+ clock:'<circle cx="12" cy="12" r="7.6"/><path d="M12 8.2V12l3 1.9"/>',
+ star:'<path d="M12 4.4l2.4 5 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z"/>',
+ pad:'<rect x="3.2" y="8" width="17.6" height="8.6" rx="4.2"/><path d="M8 10.6v3.4M6.3 12.3h3.4"/><circle cx="16.4" cy="12.3" r="1.15"/>',
+ friends:'<circle cx="9.4" cy="9" r="3"/><path d="M3.9 19.1c.6-3 2.8-4.7 5.5-4.7s4.9 1.7 5.5 4.7"/><circle cx="17.2" cy="10.2" r="2.2"/><path d="M15.6 15.1c2.1.3 3.6 1.8 4 4"/>'
+};
 const BADGES=[
- {k:'games',ic:'🏆',n:'ألعاب خلّصتها',t:1,h:'علّم لعبة إنها خلصت'},
- {k:'saves',ic:'💾',n:'ملفات الحفظ',t:1,h:'ارفع أول ملف حفظ'},
- {k:'saves10',ic:'🗂',n:'جامع الملفات',t:10,h:'ارفع 10 ملفات حفظ'},
- {k:'hours',ic:'⏱',n:'وقت اللعب',t:1,h:'ساعة لعب واحدة على الأقل'},
- {k:'wish',ic:'⭐',n:'قائمة الأمنيات',t:5,h:'ضيف 5 ألعاب للأمنيات'},
- {k:'now',ic:'🎮',n:'بيلعب دلوقتي',t:1,h:'علّم لعبة إنك بتلعبها'},
- {k:'friends',ic:'🤝',n:'أصدقاء',t:5,h:'ضيف 5 أصدقاء'}
+ {k:'games',ic:'trophy',n:'ألعاب خلّصتها',u:'لعبة',tiers:[1,5,15,40,100,250],names:['بداية','لاعب','مدمن','محترف','أسطورة','خالد'],h:'علّم ألعاب إنها خلصت من صفحة أي لعبة.'},
+ {k:'saves',ic:'floppy',n:'ملفات الحفظ',u:'ملف',tiers:[1,5,15,40,100,250],names:['أول ملف','جامع','خبير','محترف','أسطورة','خالد'],h:'ارفع ملف حفظ من صفحة اللعبة.'},
+ {k:'hours',ic:'clock',n:'وقت اللعب',u:'ساعة',tiers:[1,5,20,75,150,300],names:['مبتدئ','هاوي','مخلص','جاد','مدمن','أسطورة'],h:'سجّل وقت لعبك بالبرنامج على الكمبيوتر.'},
+ {k:'wish',ic:'star',n:'قائمة الأمنيات',u:'لعبة',tiers:[1,5,15,30,60,120],names:['بادي','حالم','طامع','شارس','مدمن','خالد'],h:'ضيف ألعاب لقائمة الأمنيات.'},
+ {k:'friends',ic:'friends',n:'أصدقاء',u:'صاحب',tiers:[1,5,10,25,50,100],names:['معارف','شلة','صحاب','دايرة','عيلة','خالد'],h:'ضيف أصحابك من تاب الأصدقاء.'},
+ {k:'now',ic:'pad',n:'بيلعب دلوقتي',u:'لعبة',tiers:[1,2,4,7,12,20],names:['شغال','نشيط','متفاعل','مدمن','أسطورة','خالد'],h:'علّم اللعبة اللي بتلعبها دلوقتي.'}
 ];
 const BGC={};
 function myCounts(){
@@ -2018,17 +2046,57 @@ function myCounts(){
  return {games:done.size,saves:n,wish:wish.size,now:Object.keys(stat).length,
   friends:friends.length,hours:Math.floor((PT&&PT.total?PT.total:0)/3600)};
 }
+function tierOf(b,v){let t=-1;(b.tiers||[]).forEach((x,i)=>{if((v||0)>=x)t=i});return t}
+function bIcon(ic,t,size){
+ const c=t<0?'#6b7280':TIER_C[Math.min(t,5)];
+ return '<svg class="bic'+(t<0?' lk':'')+'" viewBox="0 0 24 24" style="width:'+size+'px;height:'+size+'px;color:'+c+'">'+(ICONS[ic]||'')+'</svg>';
+}
 function badgeRow(c,uid){
- const shown=BADGES.map(b=>({b:b,v:c[b.k]})).filter(x=>x.v>=x.b.t);
- const list=shown.length?shown:BADGES.slice(0,6).map(b=>({b:b,v:-1}));
+ const cells=BADGES.map(b=>({b:b,v:c[b.k],t:tierOf(b,c[b.k])}));
+ const earned=cells.filter(x=>x.t>=0);
+ const list=(earned.length?earned:cells.slice(0,6));
  const vis=list.slice(0,6),rest=list.length-vis.length;
  return '<div class="brow" data-bgopen="'+esc(uid||'me')+'">'
-  +vis.map(x=>'<span class="bchip'+(x.v>=x.b.t?' on':'')+'" title="'+esc(x.b.n)+'">'+x.b.ic+'</span>').join('')
+  +vis.map(x=>'<span class="bchip'+(x.t>=0?' on':'')+'" title="'+esc(x.b.n)+'">'+bIcon(x.b.ic,x.t,19)+'</span>').join('')
   +(rest>0?'<span class="bchip more">+'+rest+'</span>':'')+'</div>';
 }
 function checkBadges(){
  const c=myCounts();BGC[me.uid]=c;
  $('badges').innerHTML=badgeRow(c,me.uid);
+}
+function openBadgeSheet(uid){
+ const c=BGC[uid]||{};BGUID=uid;
+ const isMe=uid===me.uid;
+ $('bgh').textContent=isMe?'شاراتك':'شارات '+(users[uid]&&(users[uid].display||users[uid].username)||'اللاعب');
+ const cells=BADGES.map(b=>({b:b,v:c[b.k],t:tierOf(b,c[b.k])}));
+ const earned=cells.filter(x=>x.t>=0),locked=cells.filter(x=>x.t<0);
+ const grid=list=>'<div class="bgrid">'+list.map(x=>'<button class="bitem'+(x.t>=0?'':' locked')+'" data-bd="'+x.b.k+'">'
+   +bIcon(x.b.ic,x.t,30)+'<span>'+esc(x.b.n)+'</span></button>').join('')+'</div>';
+ $('bgb').innerHTML=(earned.length?'<div class="bh">واخدها</div>'+grid(earned):'')
+  +(locked.length?'<div class="bh" style="margin-top:14px">لسه بتتفتح</div>'+grid(locked):'');
+ showModal('bgm');
+}
+function badgeDetail(k){
+ const b=BADGES.find(x=>x.k===k);if(!b)return;
+ const c=BGC[BGUID]||{},v=c[k],known=(v!==undefined&&v!==null),val=known?v:0;
+ const t=tierOf(b,val),next=(t+1<b.tiers.length)?b.tiers[t+1]:null;
+ const lo=t>=0?b.tiers[t]:0;
+ const pct=next?Math.max(0,Math.min(100,Math.round((val-lo)/(next-lo)*100))):100;
+ $('bgh').textContent=b.n;
+ $('bgb').innerHTML=
+  '<div style="text-align:center"><div class="bigic">'+bIcon(b.ic,t,64)+'</div>'
+  +'<div class="tname">'+(t>=0?esc(b.names[t]):'لسه مفتوحتش')+'</div>'
+  +'<div class="mu">'+(known?(val+' '+esc(b.u)):'مش معروف')+(t>=0?' · انت في المستوى '+(t+1)+' من '+b.tiers.length:'')+'</div></div>'
+  +'<div class="bprog"><div class="bar"><i style="width:'+pct+'%"></i></div>'
+  +'<div class="mu">'+(next?'فاضل '+(next-val)+' '+esc(b.u)+' للمستوى الجاي':'وصلت لآخر مستوى')+'</div></div>'
+  +'<p class="mu" style="margin-top:10px">'+esc(b.h)+'</p>'
+  +'<div class="ladder">'+b.tiers.map((x,i)=>{
+     const got=i<=t;
+     return '<div class="lad'+(got?' got':'')+'">'+bIcon(b.ic,got?i:-1,22)
+      +'<b>'+esc(b.names[i])+'</b><span class="mu">'+(got?'✓ ': '🔒 ')+x+' '+esc(b.u)+'</span></div>';
+   }).join('')+'</div>'
+  +'<button class="g wide" id="bgBack" style="margin-top:12px">رجوع</button>';
+ $('bgBack').onclick=()=>openBadgeSheet(BGUID);
 }
 function openBadgeSheet(uid){
  const c=BGC[uid]||{};BGUID=uid;
