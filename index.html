@@ -1664,10 +1664,6 @@ async function friendAction(e){
 }
 $('p-chat').onclick=friendAction;$('p-profile').addEventListener('click',friendAction);
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-u]');if(a){e.preventDefault();openUser(a.dataset.u)}});
-function paintBoard(rows){
- if(!rows)return;
- $('board').innerHTML=rows.map((r,i)=>'<div class="li"><span class="mu" style="width:26px">'+(i+1)+'</span>'+avHtml(r.me?me:(users[r.uid]||{}))+'<span class="f">'+(r.me?'انت':nameHtml(users[r.uid]||{username:'?'}))+'</span><span class="pill">'+r.n+' لعبة</span></div>').join('')||'<p class="mu">ضيف أصدقاء عشان يظهر الترتيب</p>';
-}
 
 /* ================= دور على جروب ================= */
 async function renderLfg(){
