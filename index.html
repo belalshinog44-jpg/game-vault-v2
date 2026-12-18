@@ -859,11 +859,17 @@ function qb(t,parent){
     else if(t==='friendships')st.ors.push('u1.eq.'+valOf(v)+',u2.eq.'+valOf(v));
     else st.filters.push(['cs',f,v]);
    }else{
-    st.filters.push([op==='=='?'eq':op==='>'?'gt':op==='<'?'lt':op==='>='?'gte':op==='<='?'lte':'eq',f,v]);
+    st.filters.push([op==='=='?'eq':op==='>'?'gt':op==='<'?'lt':op==='>='?'gte':op==='<='?'lte':op==='in'?'in':'eq',f,v]);
    }
    return api;
   },
   orderBy:function(f,d){st.order=[colOf(f),d==='desc'?false:true];return api},
+  startAfter:function(doc){
+   try{const v=doc&&doc.data?doc.data()[st.order?st.order[0]:'at']:null;
+    if(v!==null&&v!==undefined)st.filters.push([st.order&&st.order[1]?'gt':'lt',st.order?st.order[0]:'at',v]);
+   }catch(e){}
+   return api;
+  },
   limit:function(n){st.lim=n;return api},
   get:function(){return fetchRows(st).then(snap)},
   onSnapshot:function(cb,er){return listen(st,cb,er)},
@@ -1013,7 +1019,7 @@ function shareLink(text,url){const t=text+' '+url;
  if(navigator.share){navigator.share({text:text,url:url}).catch(()=>copy(t));return}
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast('الرابط اتنسخ ✅'),()=>window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank'));return}
  window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
-function safePhoto(u){u=String(u||'');return /^data:image\//i.test(u)||/^https:\/\//i.test(u)?u:''}
+function safePhoto(u){u=String(u||'');return /^data:image\/(jpeg|png|webp|gif);base64,/i.test(u)||/^https:\/\//i.test(u)?u:''}
 function b64(buf){let s='',b=new Uint8Array(buf);for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)}
 function dl(name,data){const a=document.createElement('a');a.href='data:application/octet-stream;base64,'+data;a.download=name;document.body.appendChild(a);a.click();a.remove()}
 function saveBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
@@ -1039,7 +1045,7 @@ function cover(g){
 function avHtml(u){u=u||{};const p=safePhoto(u.photo);
  if(p&&!S.saver)return '<img class="av" src="'+esc(p)+'" alt="">';
  return '<span class="av">'+esc((u.username||'?')[0].toUpperCase())+'</span>'}
-function nameHtml(u){u=u||{};return '<span class="ltr" style="color:'+esc(u.color||'#fff')+';font-family:'+fontStack(u.font)+';font-weight:'+fontWeight(u.font)+'">'+esc(u.display||u.username||'?')+'</span>'}
+function nameHtml(u){u=u||{};const cc=/^#[0-9a-f]{6}$/i.test(u.color||'')?u.color:'#fff';return '<span class="ltr" style="color:'+esc(cc)+';font-family:'+fontStack(u.font)+';font-weight:'+fontWeight(u.font)+'">'+esc(u.display||u.username||'?')+'</span>'}
 function pairId(a,b){return a<b?a+'_'+b:b+'_'+a}
 
 /* ================= الدخول ================= */
@@ -1457,7 +1463,7 @@ $('upgo').onclick=async()=>{
  const id=uuid();
  const path=me.uid+'/'+id+'/'+(f.name.replace(/[^A-Za-z0-9._-]+/g,'_').slice(-64)||'save');
  try{
-  const sha=await sha256(f);
+  const sha=f.size>8*1024*1024?'':await sha256(f);
   btn.textContent='بيرفع…';
   let b2key='';
   if(B2_SAVES&&f.size>MAX_SAVE){const up=await wUpload(f,'s',f.name,function(p){btn.textContent='بيرفع '+p+'%'});b2key=up.key}
@@ -1465,7 +1471,7 @@ $('upgo').onclick=async()=>{
   const doc={gameId:curGame.id,name:nm,size:f.size,note:desc,desc:desc,hours:hours,vis:upVis,sha:sha,path:b2key?'':path,b2Key:b2key,at:TS()};
   await db.doc('users/'+me.uid+'/saveFiles/'+id).set(doc);
   idxUpsert({id:id,owner:me.uid,gameId:curGame.id,name:nm,size:f.size,note:desc,desc:desc,hours:hours,vis:upVis,sha:sha,arch:false,b2Key:b2key||path,at:Math.floor(Date.now()/1000)});
-  const same=idxAll().filter(m=>m.gameId===curGame.id&&!m.arch&&m.name===nm&&m.id!==id);
+  const same=idxAll().filter(m=>m.gameId===curGame.id&&!m.arch&&m.name===nm&&m.id!==id).sort((a,b)=>(a.at||0)-(b.at||0));
   for(const m of same){
    await db.doc('users/'+me.uid+'/saveFiles/'+m.id).update({arch:true,archAt:TS()}).catch(()=>{});
    idxSet(m.id,{arch:true});
@@ -1526,7 +1532,6 @@ async function saveAction(d,after){
   }catch(er){toast(typeof er==='string'?wErr(er):errMsg(er))}
  }
 }
-$('gm').addEventListener('click',e=>{const d=e.target.dataset;if(d&&(d.go||d.sh||d.sha||d.dl||d.arch||d.unarch||d.del)){e.preventDefault();saveAction(d,loadSaves)}});
 
 /* تبويب ملفات الحفظ */
 function renderMySaves(){
