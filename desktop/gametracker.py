@@ -10,6 +10,7 @@ Game Locker — متتبع وقت اللعب
 وخانة مفتاح الكمبيوتر مع زرار اختبار الاتصال.
 """
 
+import calendar
 import json
 import os
 import queue
@@ -66,6 +67,7 @@ BASE = base_dir()
 CFG_PATH = os.path.join(BASE, "config.json")
 QUEUE_PATH = os.path.join(BASE, "queue.json")
 HISTORY_PATH = os.path.join(BASE, "history.json")
+ACTIVE_PATH = os.path.join(BASE, "active.json")
 LOG_PATH = os.path.join(BASE, "tracker.log")
 
 
@@ -117,6 +119,25 @@ def _save_list(path, rows, cap):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(rows[-cap:], f, ensure_ascii=False)
     os.replace(tmp, path)
+
+
+def load_active():
+    try:
+        with open(ACTIVE_PATH, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_active(active):
+    try:
+        tmp = ACTIVE_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(active, f, ensure_ascii=False)
+        os.replace(tmp, ACTIVE_PATH)
+    except (OSError, ValueError):
+        pass
 
 
 def load_queue():
@@ -212,7 +233,7 @@ battlefield.exe bf1.exe bfv.exe
 satisfactory.exe factorio.exe rimworld.exe cities.exe cities2.exe
 thesims4.exe sims4.exe sims3.exe
 totalwarhammer3.exe footballmanager.exe fm.exe mafia.exe mafiade.exe
-""".split())
+""".split()) | {"stardew valley.exe"}
 
 GAME_DIR_MARKERS = (
     "\\steamapps\\common\\",
@@ -498,10 +519,23 @@ def iso(ts):
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ts))
 
 
+def epoch_of(value):
+    """حوّل نص ISO لتاريخ بالثواني، أو None لو مش مفهوم."""
+    if not value:
+        return None
+    try:
+        txt = str(value).replace("Z", "").split(".")[0].replace("T", " ")
+        return calendar.timegm(time.strptime(txt, "%Y-%m-%d %H:%M:%S"))
+    except Exception:
+        return None
+
+
 def err_ar(code):
     code = str(code or "")
     if code in ERROR_AR:
         return ERROR_AR[code]
+    if code == "no_token":
+        return "مفيش مفتاح — الصق مفتاح الكمبيوتر الأول"
     if code == "net":
         return "مفيش نت"
     if code.startswith("http_"):
@@ -513,7 +547,7 @@ def err_ar(code):
 class Tracker(object):
     def __init__(self, cfg, on_event=None):
         self.cfg = cfg
-        self.active = {}
+        self.active = load_active()
         self.pending = {}
         self.queue = load_queue()
         self.last_send = 0.0
@@ -529,6 +563,11 @@ class Tracker(object):
             "start": float(start),
             "pid": info.get("pid"),
         }
+
+    def _persist(self, now):
+        for s in self.active.values():
+            s["last"] = now
+        save_active(self.active)
 
     def tick(self, now, games):
         merge = float(self.cfg.get("merge_seconds") or 0)
@@ -571,16 +610,19 @@ class Tracker(object):
             self.queue.append(row)
             save_queue(self.queue)
             self.on_event("queued", {"game": s["game"], "seconds": secs, "row": row})
+        self._persist(now)
         self.flush(now)
 
     def flush(self, now, force=False):
         if not self.queue:
             return
+        if not (self.cfg.get("token") or "").strip():
+            return
         wait = float(self.cfg.get("send_interval_seconds") or 30) * (2 ** self.backoff)
         if not force and now - self.last_send < min(wait, 900):
             return
         self.last_send = now
-        batch = self.queue[-50:]
+        batch = self.queue[:50]
         ok, info = upload(self.cfg, batch)
         if ok:
             sent = set(info.get("ids") or [])
@@ -596,6 +638,15 @@ class Tracker(object):
                 pass
             self.on_event("sent", {"n": int(info.get("accepted") or 0), "rows": batch})
         else:
+            code = str(info)
+            poison = code in ("rejected", "bad_rows", "bad_reply", "http_400", "http_422")
+            if poison and len(self.queue) > 1:
+                bad = self.queue.pop(0)
+                save_queue(self.queue)
+                log("dropped a row the server refuses: %r (%s)" % (bad.get("id"), code))
+                self.backoff = 0
+                self.on_event("fail", {"msg": err_ar(info) + " — صف وحش اتشال", "code": info})
+                return
             self.backoff = min(self.backoff + 1, 5)
             self.on_event("fail", {"msg": err_ar(info), "code": info})
 
@@ -603,11 +654,19 @@ class Tracker(object):
         return [{"game": s["game"], "seconds": int(now - s["start"])} for s in self.active.values()]
 
     def finish_all(self, now):
-        """عند الخروج: اقفل الجلسات الشغالة وأرفعها بأقصى محاولة."""
+        """عند الخروج: اقفل الجلسات الشغالة والمعلّقة وأرفعها بأقصى محاولة."""
+        todo = []
+        for key in list(self.pending):
+            todo.append(self.pending.pop(key))
         for key in list(self.active):
-            s = self.active.pop(key)
-            s["end"] = now
-            secs = int(round(now - s["start"]))
+            todo.append(self.active.pop(key))
+        save_active(self.active)
+        for s in todo:
+            if s.get("end"):
+                s["end"] = min(float(s["end"]), now)
+            else:
+                s["end"] = now
+            secs = int(round(float(s["end"]) - s["start"]))
             if secs < int(self.cfg.get("min_seconds") or 0):
                 continue
             self.queue.append({
@@ -645,34 +704,68 @@ def launch_target():
     return '"%s" "%s" --min' % (exe, script)
 
 
-def install_startup():
-    d = startup_dir()
-    if not d or not os.path.isdir(d):
-        return False, "فولدر البدء مش موجود"
-    body = (
-        'Set sh = CreateObject("WScript.Shell")\r\n'
-        "sh.Run %s, 0, False\r\n" % json.dumps(launch_target())
-    )
-    try:
-        with open(startup_vbs(), "w", encoding="utf-8") as f:
-            f.write(body)
-        return True, ""
-    except OSError as e:
-        return False, str(e)
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+RUN_NAME = "GameLockerTracker"
 
 
-def remove_startup():
+def _drop_old_vbs():
     try:
         p = startup_vbs()
         if os.path.exists(p):
             os.remove(p)
+    except OSError:
+        pass
+
+
+def install_startup():
+    if os.name != "nt":
+        return False, "بشتغل على ويندوز بس"
+    try:
+        import winreg
+        k = winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY)
+        try:
+            winreg.SetValueEx(k, RUN_NAME, 0, winreg.REG_SZ, launch_target())
+        finally:
+            winreg.CloseKey(k)
+        _drop_old_vbs()
         return True, ""
-    except OSError as e:
+    except Exception as e:
+        return False, str(e)
+
+
+def remove_startup():
+    _drop_old_vbs()
+    if os.name != "nt":
+        return True, ""
+    try:
+        import winreg
+        k = winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE)
+        try:
+            winreg.DeleteValue(k, RUN_NAME)
+        except FileNotFoundError:
+            pass
+        finally:
+            winreg.CloseKey(k)
+        return True, ""
+    except Exception as e:
         return False, str(e)
 
 
 def startup_installed():
-    return os.path.exists(startup_vbs())
+    if os.name != "nt":
+        return False
+    try:
+        import winreg
+        k = winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_QUERY_VALUE)
+        try:
+            winreg.QueryValueEx(k, RUN_NAME)
+            return True
+        except FileNotFoundError:
+            return False
+        finally:
+            winreg.CloseKey(k)
+    except Exception:
+        return False
 
 
 # ------------------------------------------------------------------ نسخة واحدة
@@ -984,6 +1077,10 @@ class App(object):
                 self.flash("مش عارف يقرا البرامج الشغالة — شوف اللوج", ERRC)
         self.stop_flag.clear()
         threading.Thread(target=self.loop, daemon=True).start()
+        try:
+            self.root.after(900, self.pump)
+        except Exception as e:
+            log("pump start failed %r" % (e,))
         self.tray = start_tray(self)
         if not (self.cfg.get("token") or "").strip():
             self.flash("محتاج مفتاح الكمبيوتر الأول — من إعدادات الموقع", ACCENT, 12)
@@ -993,11 +1090,17 @@ class App(object):
                 pass
 
     def loop(self):
+        last = time.time()
         while not self.stop_flag.is_set():
             try:
                 now = time.time()
+                poll = max(2, int(self.cfg.get("poll_seconds") or 5))
+                if last and now - last > poll * 3:
+                    # الجهاز كان نايم أو البرنامج اتوقف: اقفل عند آخر نبضة سليمة
+                    self.tracker.tick(last, {})
                 games = detect(self.cfg, self.probe)
                 self.tracker.tick(now, games)
+                last = now
             except Exception as e:
                 log("loop error %r" % (e,))
             self.stop_flag.wait(max(2, int(self.cfg.get("poll_seconds") or 5)))
@@ -1027,11 +1130,22 @@ class App(object):
             self.flash("%s اتقفلت بعد %s" % (data["game"], fmt_dur(data["seconds"])), MUTED, 5)
         elif kind == "sent":
             rows = data.get("rows") or []
+            seen = set(x.get("id") for x in self.history if x.get("id"))
             for r in rows:
-                self.history.append({"game": r.get("game"), "seconds": int(r.get("seconds") or 0),
-                                     "end": time.time()})
+                if r.get("id") and r.get("id") in seen:
+                    continue
+                self.history.append({"id": r.get("id"), "game": r.get("game"),
+                                     "seconds": int(r.get("seconds") or 0),
+                                     "end": epoch_of(r.get("endedAt")) or time.time()})
             save_history(self.history)
             self.flash("اترفع %d جلسة للموقع" % data.get("n", 0), OKC, 5)
+        elif kind == "queued":
+            row = data.get("row") or {}
+            if row.get("id") and not any(x.get("id") == row.get("id") for x in self.history):
+                self.history.append({"id": row.get("id"), "game": row.get("game"),
+                                     "seconds": int(row.get("seconds") or 0),
+                                     "end": epoch_of(row.get("endedAt")) or time.time()})
+                save_history(self.history)
         elif kind == "fail":
             self.flash("الرفع فشل (%s) — الجلسات محفوظة وهنعيد" % data.get("msg"), ERRC, 8)
         elif kind == "test":
@@ -1129,6 +1243,7 @@ class App(object):
             ok, info = upload(cfg, [])
             if ok:
                 self.cfg["token"] = tok
+                self.cfg["last_ok"] = iso(time.time())
                 try:
                     save_cfg(self.cfg)
                 except OSError:
