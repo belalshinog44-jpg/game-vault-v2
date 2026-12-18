@@ -450,7 +450,7 @@ body.t-neon{--bg:#0a0a12;--card:#141326;--line:#2a2350;--tx:#f4f0ff;--mu:#b9aee0
 <div class="wline"><span>🎯</span><span>علّم اللي خلصته وقيّم الألعاب اللي لعبتها.</span></div>
 <div class="wline"><span>🤝</span><span>لاقي ناس تلعب معاك، وكلّمهم على ديسكورد أو واتساب.</span></div>
 </div>
-<button class="wide" id="welGo" style="margin-top:6px">يلا بينا 👋</button>
+<button id="welGo" style="width:100%;margin-top:6px">يلا بينا 👋</button>
 </div></div>
 
 <div id="tour" aria-hidden="true"><div class="spot" id="tourSpot"></div>
@@ -888,7 +888,8 @@ $('aGo').onclick=async()=>{
  $('aGo').disabled=false;
 };
 auth.onAuthStateChanged(async u=>{
- if(!u){me=null;$('app').classList.add('hide');$('auth').classList.remove('hide');return}
+ if(!u){me=null;$('app').classList.add('hide');$('auth').classList.remove('hide');
+  $('wel').classList.remove('on');tourOn=false;$('tour').classList.remove('on');return}
  let d=null;
  for(let i=0;i<8;i++){d=await db.doc('users/'+u.uid).get().catch(()=>null);if(d&&d.exists)break;await new Promise(r=>setTimeout(r,400))}
  if(!d||!d.exists)return;
@@ -956,13 +957,13 @@ function render(){
 const WEL_KEY=()=> 'welDone_'+(me?me.uid:'x');
 const TOUR_KEY=()=> 'tourDone_'+(me?me.uid:'x');
 function maybeWelcome(){
- if(!me)return;
+ if(!me||$('app').classList.contains('hide'))return;
  if(LS.get(WEL_KEY(),0)){ if(!LS.get(TOUR_KEY(),0)) setTimeout(tourStart,600); return }
  setTimeout(()=>$('wel').classList.add('on'),450);
 }
 function closeWelcome(mark){
  $('wel').classList.remove('on');
- if(mark){LS.set(WEL_KEY(),1);LS.del('welSeen')}
+ if(mark&&me)LS.set(WEL_KEY(),1)
 }
 $('welSkip').onclick=()=>{closeWelcome(true);toast('تقدر تشوف المقدمة تاني من الإعدادات')};
 $('welGo').onclick=()=>{closeWelcome(true);setTimeout(tourStart,320)};
@@ -990,7 +991,7 @@ function tourEnd(seen){
  const st=TOUR[tourI];if(st&&st.exit)try{st.exit()}catch(e){}
  $('tour').classList.remove('on');$('tour').setAttribute('aria-hidden','true');
  document.body.classList.remove('tour-on');
- if(seen)LS.set(TOUR_KEY(),1);
+ if(seen&&me)LS.set(TOUR_KEY(),1);
 }
 function tourStep(){
  if(!tourOn)return;
