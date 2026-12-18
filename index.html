@@ -1041,6 +1041,7 @@ function closeModals(except){
 function showModal(id){
  closeModals(id);
  const el=$(id);if(!el)return;
+ if(tourOn&&!tourBusy)tourEnd(true);
  el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
  el.classList.add('on');
  const f=el.querySelector('input:not([type=file]),textarea,select,button');if(f)setTimeout(function(){try{f.focus({preventScroll:true})}catch(e){}},120);
@@ -1230,19 +1231,34 @@ function render(){
 /* ================= الترحيب والجولة ================= */
 const WEL_KEY=()=> 'welDone_'+(me?me.uid:'x');
 const TOUR_KEY=()=> 'tourDone_'+(me?me.uid:'x');
+function tourSeen(){return !!(me&&(me.tourDone||LS.get(TOUR_KEY(),0)))}
+function markTourSeen(){
+ if(!me)return;
+ LS.set(TOUR_KEY(),1);
+ if(!me.tourDone){me.tourDone=true;db.doc('users/'+me.uid).update({tourDone:true}).catch(()=>{})}
+}
+function anySheetOpen(){return !!document.querySelector('.modal.on')}
+let tourWaitN=0,tourWait=null;
+function tourStartWhenClear(){
+ if(!me||tourSeen())return;
+ if(anySheetOpen()){ if(tourWaitN++<240){clearTimeout(tourWait);tourWait=setTimeout(tourStartWhenClear,500)} return }
+ tourWaitN=0;clearTimeout(tourWait);tourStart();
+}
 function maybeWelcome(){
  if(!me||$('app').classList.contains('hide'))return;
- if(LS.get(WEL_KEY(),0)){ if(!LS.get(TOUR_KEY(),0)) setTimeout(tourStart,600); return }
- setTimeout(()=>$('wel').classList.add('on'),450);
+ if(LS.get(WEL_KEY(),0)){ if(!tourSeen()) setTimeout(tourStartWhenClear,600); return }
+ setTimeout(()=>{ if(!anySheetOpen()) $('wel').classList.add('on') },450);
 }
 function closeWelcome(mark){
  $('wel').classList.remove('on');
  if(mark&&me)LS.set(WEL_KEY(),1)
 }
-$('welSkip').onclick=()=>{closeWelcome(true);toast('تقدر تشوف المقدمة تاني من الإعدادات')};
+$('welSkip').onclick=()=>{closeWelcome(true);markTourSeen();toast('تقدر تشوف المقدمة والجولة تاني من الإعدادات')};
 $('welGo').onclick=()=>{closeWelcome(true);setTimeout(tourStart,320)};
 $('welAgain').onclick=()=>{$('sm').classList.remove('on');$('wel').classList.add('on')};
-$('tourAgain').onclick=()=>{$('sm').classList.remove('on');LS.del(TOUR_KEY());setTimeout(tourStart,250)};
+$('tourAgain').onclick=()=>{$('sm').classList.remove('on');LS.del(TOUR_KEY());
+ if(me&&me.tourDone){me.tourDone=false;db.doc('users/'+me.uid).update({tourDone:false}).catch(()=>{})}
+ setTimeout(tourStart,250)};
 
 const TOUR=[
  {sel:'#tabs [data-t="feed"]',title:'المنشورات',text:'هنا تكتب رأيك في لعبة، أو تسأل عن حاجة. جرّب تكتب أول منشور.',enter:()=>go('feed')},
@@ -1252,7 +1268,7 @@ const TOUR=[
  {sel:'#pAddContact',title:'وسيلة تواصل',text:'ضيف ديسكورد أو واتساب أو أي حاجة، عشان الناس توصلك من صفحة اللاعبين.',enter:()=>go('profile')},
  {sel:'#thOpen',title:'الثيم',text:'فيه 10 ثيمات، منهم الزجاجي والورق. اختار اللي يريحك.',enter:()=>openSettings(),exit:()=>{const x=$('sx');if(x)x.click()}}
 ];
-let tourI=0,tourOn=false,tourBusy=false;
+let tourI=0,tourOn=false,tourBusy=false,tourSeq=0;
 function tourStart(){
  if(!me)return;
  tourI=0;tourOn=true;
@@ -1261,11 +1277,11 @@ function tourStart(){
  tourStep();
 }
 function tourEnd(seen){
- tourOn=false;
+ tourOn=false;tourSeq++;clearTimeout(tourWait);tourWaitN=0;
  const st=TOUR[tourI];if(st&&st.exit)try{st.exit()}catch(e){}
  $('tour').classList.remove('on');$('tour').setAttribute('aria-hidden','true');
  document.body.classList.remove('tour-on');
- if(seen&&me)LS.set(TOUR_KEY(),1);
+ if(seen)markTourSeen();
 }
 function tourStep(){
  if(!tourOn)return;
@@ -1277,14 +1293,15 @@ function tourStep(){
  $('tPrev').style.visibility=tourI?'visible':'hidden';
  $('tNext').textContent=(tourI===TOUR.length-1)?'خلصنا':'التالي';
  tourBusy=true;
+ const my=++tourSeq;
  if(st.enter)try{st.enter()}catch(e){}
  setTimeout(()=>{tourBusy=false},420);
  setTimeout(()=>{
-  if(!tourOn)return;
+  if(!tourOn||my!==tourSeq)return;
   const el=document.querySelector(st.sel);
   if(!el){tourI++;return tourStep()}
   try{el.scrollIntoView({block:'center',inline:'center',behavior:'smooth'})}catch(e){}
-  setTimeout(()=>placeTour(el),260);
+  setTimeout(()=>{if(!tourOn||my!==tourSeq)return;placeTour(el)},260);
  },240);
 }
 function placeTour(el){
