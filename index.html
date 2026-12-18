@@ -285,6 +285,7 @@ h1,h2,h3,h4{line-height:1.5}
 .puser{color:var(--mu);font-size:.9rem;line-height:1.5;overflow-wrap:anywhere}
 .pnames .bgs{margin-top:8px}
 .pbtn{width:100%;background:var(--b2);color:var(--tx);border:1px solid var(--line);border-radius:14px;min-height:48px;font-weight:700;font-size:.98rem;margin-top:8px}
+a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
 .pbtn.primary{background:#6b46ff;color:#fff;border-color:transparent;box-shadow:0 6px 18px rgba(107,70,255,.28)}
 .prow2{display:flex;gap:10px}
 .prow2 .pbtn{flex:1;font-weight:600;font-size:.9rem}
@@ -320,7 +321,6 @@ h1,h2,h3,h4{line-height:1.5}
 <div class="brand">💾 نقطة <b>حفظ</b></div>
 <div class="hrow">
 <button class="iconbtn" id="bell" aria-label="الإشعارات">🔔<span id="nbadge" class="badge hide">0</span></button>
-<button class="iconbtn" id="setb" aria-label="الإعدادات">⚙️</button>
 </div></div></header>
 
 <main id="main">
@@ -555,10 +555,11 @@ h1,h2,h3,h4{line-height:1.5}
 
 <div id="ptm" class="modal"><div class="box">
 <div class="row"><h3 class="f">تتبع وقت اللعب</h3><button class="g" id="ptx">✕</button></div>
-<p class="mu" style="margin-top:6px">برنامج صغير على الكمبيوتر يبعت وقت لعبك هنا.</p>
+<p class="mu" style="margin-top:6px">نزّل البرنامج، شغّله على الكمبيوتر، والصق المفتاح فيه.</p>
+<a class="pbtn primary" id="ptDl" href="https://github.com/belalshinog44-jpg/game-vault-v2/releases/latest/download/GameLockerTracker.exe" rel="noopener">⬇️ تحميل البرنامج (19 م.ب)</a>
+<div id="ptnew" class="hide" style="margin-top:10px"></div>
 <div id="ptlist" style="margin-top:10px"><div class="skel"></div><div class="skel" style="width:70%"></div></div>
 <button class="g wide" id="ptNew" style="margin-top:10px">+ مفتاح جديد للكمبيوتر</button>
-<div id="ptnew" class="hide" style="margin-top:10px"></div>
 </div></div>
 
 
@@ -1054,7 +1055,6 @@ auth.onAuthStateChanged(async u=>{
 });
 $('out').onclick=()=>auth.signOut();
 $('bell').onclick=()=>openNotifs();
-$('setb').onclick=()=>openSettings();
 $('nx').onclick=()=>$('nm').classList.remove('on');
 $('sx').onclick=()=>$('sm').classList.remove('on');
 $('ix').onclick=()=>$('im').classList.remove('on');
