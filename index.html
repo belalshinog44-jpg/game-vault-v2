@@ -10,6 +10,26 @@
 <meta name="apple-mobile-web-app-title" content="نقطة حفظ">
 <meta name="application-name" content="نقطة حفظ">
 <meta name="description" content="نقطة حفظ — خزنة ألعابك وملفات حفظك">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://ffwwdpjdbbfpcbkvnblw.supabase.co" crossorigin>
+<meta name="color-scheme" content="dark light">
+<meta name="format-detection" content="telephone=no">
+<link rel="canonical" href="https://belalshinog44-jpg.github.io/game-vault-v2/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="نقطة حفظ">
+<meta property="og:title" content="نقطة حفظ — خزنة الألعاب وملفات الحفظ">
+<meta property="og:description" content="ارفع ملف حفظ لعبتك، علّم اللي خلصته، ولاقي ناس تلعب معاك. مجاني وبيشتغل على الموبايل.">
+<meta property="og:url" content="https://belalshinog44-jpg.github.io/game-vault-v2/">
+<meta property="og:image" content="https://belalshinog44-jpg.github.io/game-vault-v2/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ar_EG">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="نقطة حفظ — خزنة الألعاب وملفات الحفظ">
+<meta name="twitter:description" content="ارفع ملف حفظ لعبتك، علّم اللي خلصته، ولاقي ناس تلعب معاك. مجاني وبيشتغل على الموبايل.">
+<meta name="twitter:image" content="https://belalshinog44-jpg.github.io/game-vault-v2/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"نقطة حفظ","alternateName":"Checkpoint","url":"https://belalshinog44-jpg.github.io/game-vault-v2/","inLanguage":"ar","description":"خزنة ألعاب وملفات حفظ، ومكان تلاقي فيه ناس تلعب معاك."}</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -228,9 +248,18 @@ body.t-neon{--bg:#0a0a12;--card:#141326;--line:#2a2350;--tx:#f4f0ff;--mu:#b9aee0
 #tour .dots i.on{background:var(--p)}
 body.light #tour .tip,body.t-paper #tour .tip{background:#fffdf8;color:#241f18}
 body.light #tour .tip .tb,body.t-paper #tour .tip .tb{color:#5c5346}
+/* ==== قراءة أسهل للعربي ==== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{line-height:1.65}
+p,.mu,.note,.tb,.li{line-height:1.85}
+h1,h2,h3,h4{line-height:1.5}
+.authsub{text-align:center;margin:-4px 0 16px;line-height:1.9;color:var(--mu)}
+.skip{position:absolute;inset-inline-start:-9999px;top:8px;z-index:200;background:var(--card);color:var(--tx);padding:10px 14px;border-radius:12px;border:1px solid var(--line);font-weight:700}
+.skip:focus{inset-inline-start:8px}
 </style>
 </head>
 <body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
 <div id="netbar" class="hide">مفيش نت — بتشوف آخر حاجة محفوظة على جهازك</div>
 
 <div id="setup" class="wrap hide"><div class="box">
@@ -240,6 +269,7 @@ body.light #tour .tip .tb,body.t-paper #tour .tip .tb{color:#5c5346}
 
 <div id="auth" class="auth hide">
 <h1>💾 نقطة حفظ</h1>
+<p class="authsub">خزنة ألعابك وملفات حفظك، ومكان تلاقي فيه ناس تلعب معاك.</p>
 <div class="box">
 <div class="row"><button id="tLogin" class="f">دخول</button><button id="tReg" class="g f">حساب جديد</button></div>
 <input id="aUser" class="hide ltr" placeholder="اسم المستخدم (حروف وأرقام)" maxlength="20" autocomplete="username">
@@ -257,6 +287,7 @@ body.light #tour .tip .tb,body.t-paper #tour .tip .tb{color:#5c5346}
 <button class="iconbtn" id="setb" aria-label="الإعدادات">⚙️</button>
 </div></div></header>
 
+<main id="main">
 <section id="p-feed">
 <div class="box"><h3>اكتب منشور</h3>
 <textarea id="pt" rows="3" maxlength="500" placeholder="بتلعب إيه؟ عايز تسأل أو تنصح؟" style="margin:8px 0"></textarea>
@@ -337,6 +368,8 @@ body.light #tour .tip .tb,body.t-paper #tour .tip .tb{color:#5c5346}
 <div class="box"><div class="row" style="justify-content:space-between"><span class="mu">عايز تخرج من الحساب؟</span><button class="g" id="out">خروج</button></div></div>
 </section>
 
+</main>
+
 <nav class="nav" id="tabs">
 <button data-t="feed" class="on"><svg viewBox="0 0 24 24"><path d="M4 5.5h16M4 12h16M4 18.5h10"/></svg><span>المنشورات</span></button>
 <button data-t="games"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>الألعاب</span></button>
@@ -414,10 +447,25 @@ body.light #tour .tip .tb,body.t-paper #tour .tip .tb{color:#5c5346}
 <div class="row" style="margin-top:8px"><button class="g" id="saverBtn">تشغيل</button><span id="saverStat" class="mu"></span></div>
 <div class="h4">التطبيق على الشاشة الرئيسية</div>
 <button class="g" id="instBtn">إزاي أضيفه؟</button>
+<div class="h4">عن الموقع</div>
+<button class="g" id="abOpen" style="width:100%">ℹ️ عن الموقع والخصوصية</button>
 <div class="h4">مساعدة</div>
 <div class="row" style="margin-top:6px"><button class="g" id="tourAgain">🎓 شوف الجولة تاني</button><button class="g" id="welAgain">▶️ شوف المقدمة</button></div>
 <div class="h4">تصفير</div>
 <button class="g" id="clrBtn">امسح الكاش المحلي</button>
+</div></div>
+
+<div id="abm" class="modal"><div class="box">
+<div class="row"><h3 class="f">عن الموقع والخصوصية</h3><button class="g" id="abx">✕</button></div>
+<div class="abody" style="margin-top:10px">
+<p><b>نقطة حفظ</b> مكان ترفع فيه ملف حفظ لعبتك، تعلّم الألعاب اللي خلصتها، وتلاقي ناس تلعب معاك. مجاني بالكامل ومفيش إعلانات.</p>
+<p><b>اللي بنحفظه:</b> إيميلك واسم المستخدم، والألعاب اللي علّمتها أو قيّمتها، ووسائل التواصل اللي تحطها بنفسك، وملفات الحفظ اللي ترفعها.</p>
+<p><b>مين يشوف ملفاتك:</b> انت بس. لو خليت الملف «لأصدقائي بس» يبقى أصدقاؤك المقبولون بس هما اللي ينزّلوه، ولو خليته «لأي حد» أي حد يقدر ينزّله.</p>
+<p><b>فين البيانات:</b> الحساب والمنشورات على Supabase، وملفات الحفظ الكبيرة على Backblaze. مفيش تتبع ولا إعلانات ولا بيع بيانات.</p>
+<p><b>عايز تمسح حاجة:</b> أي ملف حفظ تمسحه من صفحة اللعبة، ولو عايز تمسح حسابك كله اطلبها من صاحب الموقع.</p>
+<p class="mu" style="margin-top:10px">آخر تحديث: ديسمبر 2026</p>
+</div>
+<button class="wide" id="abok" style="width:100%;margin-top:12px">تمام</button>
 </div></div>
 
 <div id="thm" class="modal"><div class="box">
@@ -820,7 +868,7 @@ function applyLook(){
 /* ================= أدوات ================= */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MODALS=['gm','upm','um','nm','sm','thm','dm','im','ptm'];
+const MODALS=['gm','upm','um','nm','sm','thm','dm','im','ptm','abm'];
 function closeModals(except){
  MODALS.forEach(function(m){if(m===except)return;const el=$(m);if(el)el.classList.remove('on')});
 }
@@ -878,7 +926,14 @@ function pairId(a,b){return a<b?a+'_'+b:b+'_'+a}
 if(!SB_URL||!SB_KEY){$('setup').classList.remove('hide')}
 else{$('auth').classList.remove('hide');boot()}
 
+function labelInputs(){
+ [['aUser','اسم المستخدم'],['aMail','الإيميل'],['aPass','الباسورد'],['pt','نص المنشور'],
+  ['upname','اسم ملف الحفظ'],['updesc','وصف الملف'],['uphours','ساعات اللعب'],['pBio','نبذة عنك'],
+  ['fq','اسم المستخدم للبحث'],['plq','فلتر اللاعبين'],['rt','رأيك في اللعبة'],['lfgq','فلتر باسم اللعبة']]
+  .forEach(function(x){const el=$(x[0]);if(el&&!el.getAttribute('aria-label'))el.setAttribute('aria-label',x[1])});
+}
 function boot(){
+ labelInputs();
 function setMode(r){regMode=r;$('aUser').classList.toggle('hide',!r);$('aGo').textContent=r?'سجّل':'دخول';$('tReg').className=r?'f':'g f';$('tLogin').className=r?'g f':'f';$('aErr').textContent=''}
 $('tLogin').onclick=()=>setMode(false);
 $('tReg').onclick=()=>setMode(true);
@@ -1852,6 +1907,10 @@ function openSettings(){
  $('fs1').classList.toggle('on',+S.fs!==2);$('fs2').classList.toggle('on',+S.fs===2);
 }
 $('thOpen').onclick=()=>{paintThemes();showModal('thm')};
+$('abOpen').onclick=()=>showModal('abm');
+$('abx').onclick=()=>$('abm').classList.remove('on');
+$('abok').onclick=()=>$('abm').classList.remove('on');
+$('abm').onclick=e=>{if(e.target===$('abm'))$('abm').classList.remove('on')};
 $('thx').onclick=()=>$('thm').classList.remove('on');
 $('thm').onclick=e=>{if(e.target===$('thm'))$('thm').classList.remove('on')};
 $('thlist').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;

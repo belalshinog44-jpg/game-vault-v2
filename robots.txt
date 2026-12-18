@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://belalshinog44-jpg.github.io/game-vault-v2/sitemap.xml
