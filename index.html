@@ -274,17 +274,18 @@ h1,h2,h3,h4{line-height:1.5}
 .pmeta{gap:10px;flex-wrap:wrap;align-items:center}
 #fab{position:fixed;inset-inline-start:16px;bottom:78px;width:54px;height:54px;border-radius:50%;background:var(--acc,#7c5cff);color:#fff;font-size:1.7rem;line-height:1;box-shadow:0 8px 20px rgba(0,0,0,.35);z-index:40;border:0;display:flex;align-items:center;justify-content:center}
 /* ==== بروفايل ==== */
-.phead{position:relative;margin:0 0 12px}
-.pbanner{height:104px;border-radius:16px;background:linear-gradient(135deg,var(--lk,#7c5cff),var(--card));opacity:.9}
-.pident{display:flex;gap:12px;align-items:flex-end;padding:0 6px;margin-top:-36px}
+.phead{position:relative;margin:0 0 14px}
+.pbanner{height:96px;border-radius:16px;background:linear-gradient(135deg,#6b46ff,#2b2350 70%);opacity:.95}
+.pident{display:flex;gap:12px;align-items:flex-start;padding:0 8px;margin-top:-38px;position:relative;z-index:2}
 .pavwrap{position:relative;display:inline-flex;flex:0 0 auto}
 .pavwrap .av{width:78px;height:78px;border-radius:50%;border:4px solid var(--bg);font-size:1.7rem;object-fit:cover;box-sizing:border-box}
 .pdot{position:absolute;inset-inline-end:4px;bottom:4px;width:15px;height:15px;border-radius:50%;background:#3fbf5f;border:3px solid var(--bg)}
-.pnames{padding-bottom:8px;min-width:0;flex:1}
-.pdisp{font-size:1.25rem;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+.pnames{padding-top:46px;min-width:0;flex:1}
+.pdisp{font-size:1.3rem;font-weight:800;line-height:1.4;overflow-wrap:anywhere}
 .puser{color:var(--mu);font-size:.9rem;line-height:1.5;overflow-wrap:anywhere}
+.pnames .bgs{margin-top:8px}
 .pbtn{width:100%;background:var(--b2);color:var(--tx);border:1px solid var(--line);border-radius:14px;min-height:48px;font-weight:700;font-size:.98rem;margin-top:8px}
-.pbtn.primary{background:var(--lk,#7c5cff);color:#fff;border-color:transparent}
+.pbtn.primary{background:#6b46ff;color:#fff;border-color:transparent;box-shadow:0 6px 18px rgba(107,70,255,.28)}
 .prow2{display:flex;gap:10px}
 .prow2 .pbtn{flex:1;font-weight:600;font-size:.9rem}
 .ptabs{margin:16px 0 12px}
@@ -2014,7 +2015,7 @@ function renderProfile(){
  $('pname').innerHTML=nameHtml(me);
  const bn=$('pbanner');
  if(bn){const c=/^#[0-9a-f]{6}$/i.test(me.color||'')?me.color:'#7c5cff';
-  bn.style.background='linear-gradient(135deg,'+c+' 0%,rgba(0,0,0,0) 62%),linear-gradient(90deg,var(--lk,#7c5cff),var(--card))'}
+  bn.style.background='linear-gradient(135deg,'+c+' 0%,rgba(0,0,0,0) 55%),linear-gradient(120deg,#6b46ff,#241d44 75%)'}
  $('pUser').textContent=me.username||'';
  $('pBio').value=me.bio||'';
  paintContacts(me.contacts||[]);
