@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Game Locker — متتبع وقت اللعب
+نقطة حفظ — متتبع وقت اللعب
 ==============================
 برنامج صغير على ويندوز: بيعرف اللعبة اللي فتحتها لوحده، بيبدأ العد أول ما تفتح،
 وأول ما تقفلها بيبعت جلسة واحدة بساعاتها للموقع.
@@ -22,8 +22,8 @@ import time
 import uuid
 
 APP_NAME = "GameLockerPlaytime"
-APP_TITLE = "Game Locker — وقت اللعب"
-VERSION = "2.0"
+APP_TITLE = "نقطة حفظ — وقت اللعب"
+VERSION = "2.1"
 SITE = "https://belalshinog44-jpg.github.io/game-vault-v2/"
 LOCK_PORT = 50177
 
@@ -1127,13 +1127,15 @@ class App(object):
                         font=("Segoe UI", 9, "underline"), cursor="hand2")
         link.pack(side="right")
         link.bind("<Button-1>", lambda e: self.open_site())
+        tk.Label(row, text="v" + VERSION, bg=BG, fg=MUTED,
+                 font=("Segoe UI", 8)).pack(side="right", padx=(0, 10))
 
         body = tk.Frame(outer, bg=BG)
         body.pack(side="top", fill="both", expand=True)
 
         head = tk.Frame(body, bg=BG)
         head.pack(fill="x", pady=(0, 8))
-        tk.Label(head, text="وقت اللعب", bg=BG, fg=TEXT, font=("Segoe UI", 15, "bold"),
+        tk.Label(head, text="نقطة حفظ — وقت اللعب", bg=BG, fg=TEXT, font=("Segoe UI", 15, "bold"),
                  anchor="e").pack(side="right")
         self.status_lbl = tk.Label(head, text="● لسه مجربش", bg=BG, fg=MUTED,
                                    font=("Segoe UI", 9), anchor="w")
