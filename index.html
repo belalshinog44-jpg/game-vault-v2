@@ -651,9 +651,9 @@ const SB_KEY = "sb_publishable_wgIEwaNhrXsoyaeP0nuQUw_gXSPJhB4";
 
 let GAMES=[];
 window.fillPickers=function fillPickers(){
- const pg=$('pg');if(pg){pg.innerHTML='<option value="0">من غير لعبة</option>';
+ const pg=document.getElementById('pg');if(pg){pg.innerHTML='<option value="0">من غير لعبة</option>';
   GAMES.forEach(g=>{const o=document.createElement('option');o.value=g.id;o.textContent=g.title;pg.appendChild(o)})}
- const gn=$('gen');if(gn){gn.innerHTML='<option value="">كل الأنواع</option>';
+ const gn=document.getElementById('gen');if(gn){gn.innerHTML='<option value="">كل الأنواع</option>';
   [...new Set(GAMES.map(g=>g.genre))].sort().forEach(g=>{const o=document.createElement('option');o.value=g;o.textContent=g;gn.appendChild(o)})}
 }
 function setGames(list){
