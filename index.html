@@ -33,12 +33,15 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <title>نقطة حفظ | خزنة الألعاب</title>
 <style>
 :root{--bg:#0f1020;--card:#191a30;--line:#2b2d4d;--p:#7c5cff;--ok:#2ecc71;--tx:#f2f2fa;--mu:#9a9cc0;--b2:#26284a;--in:#12132a;--ph:#222447;--chip:#33365e;--rd:#c0392b;--lk:#a9b8ff}
 body.light{--bg:#f2f4fa;--card:#fff;--line:#d9dcee;--tx:#14162a;--mu:#5d6076;--b2:#e7e9f6;--in:#f7f8fd;--ph:#dfe2f2;--chip:#e3e6f5;--lk:#3a52c8}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--tx);font-family:Tahoma,Arial,sans-serif;min-height:100vh;transition:background .2s}
+body{background:var(--bg);color:var(--tx);font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;min-height:100vh;transition:background .2s}
 body.fs2{font-size:17px}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:var(--p);color:#fff;font-weight:600;min-height:38px;white-space:nowrap}
@@ -103,7 +106,7 @@ a{color:var(--lk);text-decoration:none;font-weight:700}
 .pill{background:var(--b2);border-radius:20px;padding:2px 8px;font-size:.72rem}
 
 /* ===== طبقة الشكل الجديد ===== */
-body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+body{font-family:'IBM Plex Sans Arabic',system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;line-height:1.75;-webkit-font-smoothing:antialiased}
 .wrap{padding-bottom:78px}
 .box{border-radius:16px}
 .appbar{position:sticky;top:0;z-index:60;margin:-14px -14px 12px;padding:9px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -273,9 +276,10 @@ h1,h2,h3,h4{line-height:1.5}
 .ptitle{font-weight:700;font-size:1rem;margin:8px 0 6px;line-height:1.6;overflow-wrap:anywhere}
 .pmeta{gap:10px;flex-wrap:wrap;align-items:center}
 #fab{position:fixed;inset-inline-start:16px;bottom:78px;width:54px;height:54px;border-radius:50%;background:var(--acc,#7c5cff);color:#fff;font-size:1.7rem;line-height:1;box-shadow:0 8px 20px rgba(0,0,0,.35);z-index:40;border:0;display:flex;align-items:center;justify-content:center}
+h1,h2,h3,.pdisp,.brand,.tt,.h4{font-family:'Cairo','IBM Plex Sans Arabic',Tahoma,sans-serif}
 /* ==== بروفايل ==== */
 .phead{position:relative;margin:0 0 14px}
-.pbanner{height:96px;border-radius:16px;background:linear-gradient(135deg,#6b46ff,#2b2350 70%);opacity:.95}
+.pbanner{height:96px;border-radius:14px;background:linear-gradient(100deg,#241f33,#1b1a22 78%);border:1px solid var(--line)}
 .pident{display:flex;direction:ltr;gap:12px;align-items:flex-start;padding:0 12px;margin-top:0;position:relative;z-index:2;justify-content:flex-start}
 .pavwrap{position:relative;display:inline-flex;flex:0 0 auto;margin-top:-38px}
 .pavwrap .av{width:78px;height:78px;border-radius:50%;border:4px solid var(--bg);font-size:1.7rem;object-fit:cover;box-sizing:border-box}
@@ -286,7 +290,7 @@ h1,h2,h3,h4{line-height:1.5}
 .pbgrow{margin-top:12px;padding-inline-start:102px;direction:ltr;justify-content:flex-start}
 .pbtn{width:100%;background:var(--b2);color:var(--tx);border:1px solid var(--line);border-radius:14px;min-height:48px;font-weight:700;font-size:.98rem;margin-top:8px}
 a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
-.pbtn.primary{background:#6b46ff;color:#fff;border-color:transparent;box-shadow:0 6px 18px rgba(107,70,255,.28)}
+.pbtn.primary{background:#6b46ff;color:#fff;border-color:transparent;box-shadow:none}
 .prow2{display:flex;gap:10px}
 .prow2 .pbtn{flex:1;font-weight:600;font-size:.9rem}
 .ptabs{margin:16px 0 12px}
@@ -325,6 +329,15 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 .lad.got{opacity:1;border-color:rgba(107,70,255,.45)}
 .lad b{font-size:.68rem}
 .lad span{font-size:.62rem}
+.beta{font-family:'IBM Plex Sans Arabic',sans-serif;font-size:.58rem;font-weight:600;color:var(--mu);border:1px solid var(--line);border-radius:6px;padding:1px 5px;margin-inline-start:6px;vertical-align:middle;letter-spacing:0}
+.foot{text-align:center;color:var(--mu);font-size:.72rem;line-height:1.9;padding:26px 12px 34px}
+.foot b{color:var(--tx);font-weight:600}
+.h4{font-size:.82rem;letter-spacing:.1px}
+/* نفس التنفس مش متساوي: بعض الكروت بتاخد مساحة أكتر */
+#feed .pc{padding:14px 14px 10px}
+#feed .pc:nth-child(3n+2){padding:18px 16px 12px}
+#feed .pc:nth-child(5n){margin-block:10px}
+.box{padding:16px 14px}
 </style>
 </head>
 <body>
@@ -350,7 +363,7 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 
 <div id="app" class="wrap hide">
 <header class="appbar"><div class="in">
-<div class="brand">💾 نقطة <b>حفظ</b></div>
+<div class="brand">💾 نقطة <b>حفظ</b><span class="beta">بيتا</span></div>
 <div class="hrow">
 <button class="iconbtn" id="bell" aria-label="الإشعارات">🔔<span id="nbadge" class="badge hide">0</span></button>
 </div></div></header>
@@ -443,6 +456,7 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 </div>
 </section>
 
+<div class="foot">اتعمل بإيد واحدة في <b>المنصورة</b> · نقطة حفظ ٢٠٢٦<br>لسه بيتا، فلو لقيت حاجة مكسورة قولّي</div>
 </main>
 
 <nav class="nav" id="tabs">
@@ -495,7 +509,7 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 <div id="dm" class="modal"><div class="box dmbox">
 <div class="mh"><button class="close" id="dmx">‹</button><span id="dmav"></span><h3 id="dmname"></h3></div>
 <div id="dmmsgs" class="msgs"><p class="mu">...</p></div>
-<div class="row" style="margin-top:8px"><input id="dminput" class="f" placeholder="اكتب رسالة" maxlength="800"><button id="dmsend">إرسال</button></div>
+<div class="row" style="margin-top:8px"><input id="dminput" class="f" placeholder="اكتب رسالة" maxlength="800"><button id="dmsend">يلا</button></div>
 </div></div>
 
 <div id="um" class="modal"><div class="box">
@@ -559,7 +573,7 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 <div class="h4">وسائل التواصل</div>
 <div id="pContacts"></div>
 <button class="g" id="pAddContact" style="margin-top:8px;width:100%">+ أضف وسيلة تواصل</button>
-<button id="pSave" style="width:100%;margin-top:14px">حفظ</button>
+<button id="pSave" style="width:100%;margin-top:14px">خلاص</button>
 </div></div>
 
 <div id="cp" class="modal"><div class="box">
@@ -567,7 +581,7 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 <textarea id="pt" rows="3" maxlength="500" placeholder="بتلعب إيه؟ عايز تسأل أو تنصح؟" style="margin:8px 0"></textarea>
 <div class="row"><select id="pg" class="f"><option value="0">من غير لعبة</option></select><label class="g" style="border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600;color:var(--tx)">📎 صورة/ملف<input id="pf" type="file" class="hide" accept="image/*,.txt,.pdf,.zip,.rar,.7z,.sav,.save,.json,.ini,.cfg,.dat,.log"></label></div>
 <p id="pfi" class="mu" style="margin-top:6px"></p>
-<button id="pgo" style="width:100%;margin-top:10px">نشر</button>
+<button id="pgo" style="width:100%;margin-top:10px">انشر</button>
 </div></div>
 
 <div id="pd" class="modal"><div class="box">
@@ -1920,7 +1934,7 @@ function compactCard(post,data){
 }
 function paintFeed(){
  if(!FEED_DATA)return;
- $('feed').innerHTML=FEED_DATA.posts.map(p=>compactCard(p,FEED_DATA)).join('')||'<div class="box mu">لسه مفيش منشورات. كن أول واحد!</div>';
+ $('feed').innerHTML=FEED_DATA.posts.map(p=>compactCard(p,FEED_DATA)).join('')||'<div class="box mu">لسه مفيش حاجة هنا.<br>ارمي أول منشور وابدأ انت.</div>';
  $('more').classList.toggle('hide',!FEED_DATA.more);
 }
 let PD_ID=null,BGUID=null;
