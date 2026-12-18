@@ -83,7 +83,7 @@ jobs:
         run: |
           set -e
           TAG=tracker-v2
-          TITLE="Game Locker Tracker 2.0 - نسخة بواجهة"
+          TITLE="نقطة حفظ — متتبع وقت اللعب 2.1"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "$TITLE" --notes-file desktop/release-notes-ar.txt
           else
