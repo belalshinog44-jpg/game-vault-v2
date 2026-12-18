@@ -150,6 +150,29 @@ section{animation:gvin .18s ease}
 .modal .mh .close{background:var(--b2);color:var(--tx);min-height:32px;padding:2px 12px;border-radius:10px}
 .dmbox .mh{gap:8px;align-items:center}
 .dmbox .mh .close{font-size:1.1rem;font-weight:800}
+
+/* ==== لمس أسهل وحركة أنعم ==== */
+button,.chip,.filebtn,.tag,.sw,.fch,.nav button{transition:transform 90ms ease-out,background-color 110ms ease-out,color 110ms ease-out,border-color 110ms ease-out,box-shadow 110ms ease-out,filter 110ms ease-out}
+button:hover,.filebtn:hover,.chip:hover,.tag:hover{filter:brightness(1.14)}
+button:active,.filebtn:active,.chip:active,.nav button:active{transform:scale(.97)}
+button:focus-visible,.chip:focus-visible,.filebtn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+button,.filebtn,.chip,.nav button{min-height:44px}
+.nav button{min-height:48px}
+.skel{height:14px;border-radius:8px;background:linear-gradient(90deg,var(--b2) 25%,var(--line) 40%,var(--b2) 60%);background-size:400% 100%;animation:sk 1.3s ease-in-out infinite;margin:10px 0}
+@keyframes sk{0%{background-position:100% 0}100%{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+/* ==== ثيم الزجاج ==== */
+body.glass{--bg:#0b1020;--card:rgba(255,255,255,.09);--line:rgba(255,255,255,.20);--tx:#f7f8ff;--mu:#c9cce8;--b2:rgba(255,255,255,.14);--in:rgba(255,255,255,.07);--ph:rgba(255,255,255,.12);--chip:rgba(255,255,255,.18);--lk:#bcd0ff}
+body.glass{background:
+ radial-gradient(1100px 620px at 8% -12%,#45318f 0%,rgba(69,49,143,0) 62%),
+ radial-gradient(900px 520px at 108% 6%,#0f5a72 0%,rgba(15,90,114,0) 58%),
+ radial-gradient(800px 700px at 50% 115%,#1d1b46 0%,rgba(29,27,70,0) 60%),
+ #0b1020;background-attachment:fixed}
+body.glass .box,body.glass .modal .box,body.glass .nav,body.glass .li,body.glass .chip,body.glass .seg{
+ background:rgba(255,255,255,.09);backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);
+ border:1px solid rgba(255,255,255,.20);box-shadow:0 10px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14)}
+body.glass .nav{background:rgba(255,255,255,.10)}
+body.glass input,body.glass textarea,body.glass select{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);color:var(--tx)}
 </style>
 </head>
 <body>
@@ -204,9 +227,6 @@ section{animation:gvin .18s ease}
 <div class="seg" id="chatseg"><button data-c="dm" class="on">الشات</button><button data-c="lfg">جروبات</button></div>
 
 <div id="chatdm">
-<div class="row" style="margin-bottom:10px"><input id="fq" class="f ltr" placeholder="اسم المستخدم لإضافة صاحب"><button id="fgo">بحث</button></div>
-<div id="fres" style="margin-bottom:8px"></div>
-<div id="freqw" class="hide"><div class="h4" style="margin-top:0">طلبات صداقة</div><div id="freq" class="mu">مفيش</div></div>
 <div id="chatlist"><p class="mu">بنحمّل…</p></div>
 </div>
 
@@ -220,6 +240,14 @@ section{animation:gvin .18s ease}
 </section>
 
 
+<section id="p-players" class="hide">
+<div class="box">
+<h3>دور على لاعبين</h3>
+<p class="mu">كل لعبة واللاعبين اللي بيدوروا على حد يلعب معاهم. اضغط على الاسم تشوف بروفايله، أو كلّمه على وسيلة التواصل اللي حاططها.</p>
+<div class="row" style="margin-top:10px"><input id="plq" class="f" placeholder="فلتر باسم اللعبة أو اللاعب"></div>
+</div>
+<div id="pllist"><div class="box"><div class="skel"></div><div class="skel" style="width:70%"></div></div></div>
+</section>
 
 <section id="p-profile" class="hide">
 <div class="box"><h3>بروفايلي</h3>
@@ -236,7 +264,15 @@ section{animation:gvin .18s ease}
 <div class="fchips" id="pFonts"></div>
 <div class="h4">الصورة الشخصية</div>
 <label class="filebtn">اختار صورة<input id="pPhoto" type="file" accept="image/*" class="hide"></label>
+<div class="h4">وسائل التواصل</div>
+<p class="mu">أي وسيلة تحبها: ديسكورد، واتساب، تيليجرام، ستيم، أو أي حاجة. بتظهر لأي حد في صفحة اللاعبين عشان يوصلك.</p>
+<div id="pContacts" style="margin-top:8px"></div>
+<button class="g" id="pAddContact" style="margin-top:8px">+ أضف وسيلة تواصل</button>
 <button id="pSave" style="margin-top:14px">حفظ</button></div>
+<div class="box"><h3>أصدقائي</h3><p class="mu">دوّر باسم المستخدم وابعت طلب صداقة. أصدقاؤك هما اللي يقدروا ينزّلوا ملفات الحفظ اللي بتشاركها معاهم.</p>
+<div class="row" style="margin-top:10px"><input id="fq" class="f ltr" placeholder="اسم المستخدم لإضافة صاحب"><button id="fgo">بحث</button></div>
+<div id="fres" style="margin-top:8px"></div>
+<div id="freqw" class="hide" style="margin-top:8px"><div class="h4" style="margin-top:0">طلبات صداقة</div><div id="freq" class="mu">مفيش</div></div></div>
 <div class="box"><div class="row" style="justify-content:space-between"><h3 style="margin:0">ملفاتي <span id="mysavecount" class="mu"></span></h3><button class="g sm" id="msrld">تحديث</button></div>
 <div id="mysaves2" style="margin-top:8px"><p class="mu">بنحمّل…</p></div></div>
 <div class="box"><h3>مين خلّص أكتر؟</h3><p class="mu">ترتيبك وترتيب أصدقائك بعدد الألعاب اللي خلصوها.</p><div id="board" class="mu">...</div></div>
@@ -248,7 +284,7 @@ section{animation:gvin .18s ease}
 <nav class="nav" id="tabs">
 <button data-t="feed" class="on"><svg viewBox="0 0 24 24"><path d="M4 5.5h16M4 12h16M4 18.5h10"/></svg><span>المنشورات</span></button>
 <button data-t="games"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>الألعاب</span></button>
-<button data-t="chat"><svg viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1-4.4A8.5 8.5 0 1 1 20.5 12z"/></svg><span>الشات<span id="fbadge"></span></span></button>
+<button data-t="players"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.9 19.4c.6-3.2 3.1-5.2 6.1-5.2s5.5 2 6.1 5.2"/><circle cx="17.2" cy="9" r="2.4"/><path d="M15.9 14.4c2.6.2 4.5 2 5 4.6"/></svg><span>لاعبين<span id="fbadge"></span></span></button>
 <button data-t="profile"><span id="me" class="navav"></span><span>بروفايلي</span></button>
 </nav>
 </div>
@@ -275,8 +311,6 @@ section{animation:gvin .18s ease}
 <button id="upbtn" class="wide" style="margin:8px 0 12px">ارفع ملف حفظ</button>
 <div id="mysaves"></div>
 <div id="archw" class="hide"><div class="h4" id="archh">نسخ قديمة</div><div id="archs"></div></div>
-<h4 style="margin-top:10px">ملفات أصدقائي</h4>
-<div id="frsaves" class="mu">...</div>
 </div></div>
 
 <div id="upm" class="modal"><div class="box">
@@ -313,22 +347,14 @@ section{animation:gvin .18s ease}
 <div id="sm" class="modal"><div class="box">
 <div class="row"><h3 class="f">الإعدادات</h3><button class="g" id="sx">✕</button></div>
 <div class="h4">الشكل</div>
-<div class="row"><button class="g" id="thDark">🌙 غامق</button><button class="g" id="thLight">☀️ فاتح</button></div>
+<div class="row"><button class="g" id="thDark">🌙 غامق</button><button class="g" id="thLight">☀️ فاتح</button><button class="g" id="thGlass">🪟 زجاجي</button></div>
 <div class="h4">حجم الخط</div>
 <div class="row"><button class="g" id="fs1">عادي</button><button class="g" id="fs2">كبير</button></div>
 <div class="h4">موفر البيانات</div>
 <p class="mu">لما يكون شغال، صور الألعاب والبوسترات مش بتتحمل غير لما تضغط عليها. مفيد لو باقة النت محدودة.</p>
 <div class="row" style="margin-top:8px"><button class="g" id="saverBtn">تشغيل</button><span id="saverStat" class="mu"></span></div>
-<div class="h4">نسخة احتياطية</div>
-<p class="mu">نزّل ملف فيه كل حاجة عنك، أو رجّعها على موبايل تاني.</p>
-<div class="row" style="margin-top:8px"><button class="g" id="expb">⬇️ نزّل نسخة</button><label class="filebtn">⬆️ رجّع نسخة<input id="impf" type="file" class="hide" accept=".json,application/json"></label></div>
-<p id="imps" class="mu" style="margin-top:6px"></p>
 <div class="h4">التطبيق على الشاشة الرئيسية</div>
 <button class="g" id="instBtn">إزاي أضيفه؟</button>
-<div class="h4">فحص الصلاحيات</div>
-<p class="mu">بيتأكد إن قواعد Firebase بتسمح للموقع يكتب ويقرأ. لو حاجة ❌ يبقى محتاج تعدّل الـRules.</p>
-<button class="g" id="permBtn" style="margin-top:6px">افحص دلوقتي</button>
-<div id="permOut" class="mu" style="margin-top:8px"></div>
 <div class="h4">تصفير</div>
 <button class="g" id="clrBtn">امسح الكاش المحلي</button>
 </div></div>
@@ -650,9 +676,10 @@ function saveS(){LS.set('set',S)}
 LASTSEEN=LS.get('seenSaves',0);
 function applyLook(){
  document.body.classList.toggle('light',S.theme==='light');
+ document.body.classList.toggle('glass',S.theme==='glass');
  document.body.classList.toggle('fs2',+S.fs===2);
  const m=document.querySelector('meta[name=theme-color]');
- if(m)m.setAttribute('content',S.theme==='light'?'#f2f4fa':'#0f1020');
+ if(m)m.setAttribute('content',S.theme==='light'?'#f2f4fa':(S.theme==='glass'?'#0b1020':'#0f1020'));
 }
 (function autoSaver(){
  if(S.touched)return;
@@ -794,7 +821,7 @@ function render(){
 }
 
 /* ================= التبويبات ================= */
-const TABS=['feed','games','chat','profile'];
+const TABS=['feed','games','players','profile','chat'];
 $('tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)go(b.dataset.t)};
 function go(t){
  [...$('tabs').querySelectorAll('button')].forEach(b=>b.classList.toggle('on',b.dataset.t===t));
@@ -802,6 +829,7 @@ function go(t){
  window.scrollTo(0,0);
  if(t==='feed')loadFeed(true);
  else if(t==='games')renderGames();
+ else if(t==='players'){renderPlayers()}
  else if(t==='chat'){renderChat()}
  else if(t==='profile'){renderProfile();renderStats();loadBoard();renderMySaves()}
 }
@@ -855,7 +883,7 @@ async function openGame(id){
  st.classList.toggle('hide',!g.steamId);
  st.onclick=()=>{if(g.steamId)window.open('https://store.steampowered.com/app/'+g.steamId+'/','_blank')};
  refreshGameBtns();
- $('mysaves').innerHTML='';$('frsaves').textContent='...';$('archw').classList.add('hide');$('archs').innerHTML='';
+ $('mysaves').innerHTML='';$('archw').classList.add('hide');$('archs').innerHTML='';
  loadSaves();loadRevs();
 }
 function refreshGameBtns(){
@@ -983,15 +1011,6 @@ function loadSaves(){
    if(curGame&&curGame.id===g.id)paintMine();
   }).catch(()=>{});
  }
- const paintFr=()=>{
-  const c=frCache();
-  if(!c){$('frsaves').textContent='...';return false}
-  const out=[];
-  Object.keys(c.by).forEach(fid=>c.by[fid].filter(m=>m.gameId===g.id).forEach(m=>out.push(saveRow(m,false))));
-  $('frsaves').innerHTML=out.join('')||'مفيش ملفات من أصدقائك للعبة دي';
-  return true;
- };
- if(!paintFr())syncFriends(false).then(()=>{if(curGame&&curGame.id===g.id)paintFr()});
  markSavesSeen();
 }
 
@@ -1146,6 +1165,96 @@ $('rgo').onclick=async()=>{
 };
 $('revs').onclick=e=>{const u=e.target.dataset.u;if(u){e.preventDefault();openUser(u)}};
 
+
+/* ================= وسائل التواصل ================= */
+function paintContacts(list){
+ const box=$('pContacts');if(!box)return;
+ box.innerHTML=(list||[]).map(c=>ctRow(c.label||'',c.value||'')).join('');
+}
+function ctRow(label,value){
+ return '<div class="row ctrow" style="margin-bottom:6px"><input class="f ctlabel" maxlength="24" placeholder="ديسكورد / واتساب / أي حاجة" value="'+esc(label)+'"><input class="f ctval ltr" maxlength="60" placeholder="الاسم أو الرقم أو الرابط" value="'+esc(value)+'"><button class="rd ctdel" aria-label="امسح">✕</button></div>';
+}
+function readContacts(){
+ const out=[];
+ [...document.querySelectorAll('#pContacts .ctrow')].forEach(r=>{
+  const l=r.querySelector('.ctlabel').value.trim(),v=r.querySelector('.ctval').value.trim();
+  if(v)out.push({label:l||'تواصل',value:v});
+ });
+ return out.slice(0,6);
+}
+$('pAddContact').onclick=()=>{
+ const box=$('pContacts');
+ if(!box)return;
+ if(box.children.length>=6)return toast('الحد الأقصى 6 وسائل');
+ box.insertAdjacentHTML('beforeend',ctRow('',''));
+};
+$('pContacts').addEventListener('click',e=>{
+ const b=e.target.closest('.ctdel');if(!b)return;
+ b.closest('.ctrow').remove();
+});
+
+/* ================= صفحة اللاعبين ================= */
+function contactLinks(c){
+ const v=String(c.value||'').trim(),l=String(c.label||'').trim();
+ if(!v)return '';
+ if(/^https?:\/\//i.test(v))return '<a class="tag ltr" target="_blank" rel="noopener" href="'+esc(v)+'">'+esc(l||v)+'</a>';
+ const digits=v.replace(/[^0-9]/g,'');
+ if(digits.length>=8&&/whats|واتس|واتساب|phone|تليفون|موبايل/i.test(l+' '+v))
+  return '<a class="tag ltr" target="_blank" rel="noopener" href="https://wa.me/'+digits+'">'+esc(l)+': '+esc(v)+'</a>';
+ if(/discord/i.test(l))
+  return '<a class="tag ltr" target="_blank" rel="noopener" href="https://discord.com/users/'+encodeURIComponent(v.replace(/^@/,''))+'">'+esc(l)+': '+esc(v)+'</a>';
+ return '<button class="tag ltr" data-cp="'+esc(v)+'">'+esc(l)+': '+esc(v)+'</button>';
+}
+async function renderPlayers(){
+ const box=$('pllist');if(!box)return;
+ const f=($('plq').value||'').trim().toLowerCase();
+ box.innerHTML='<div class="box"><div class="skel"></div><div class="skel" style="width:65%"></div></div>';
+ try{
+  const r=await db.collection('gameStatus').where('state','==','lfg').limit(200).get();
+  const cut=Date.now()-6*3600*1000;
+  const rows=r.docs.map(d=>d.data()).filter(x=>x&&x.uid).filter(x=>{
+   const ts=x.at&&x.at.toMillis?x.at.toMillis():0;return !ts||ts>=cut;
+  });
+  const uids=[...new Set(rows.map(x=>x.uid))].slice(0,120);
+  const profs={};
+  if(uids.length){
+   try{const pr=await db.collection('users').where('id','in',uids).get();pr.docs.forEach(d=>{profs[d.id]=d.data()})}catch(e){}
+  }
+  const byGame={};
+  rows.forEach(x=>{
+   const title=x.gameTitle||'لعبة';
+   if(f&&!(String(title).toLowerCase().includes(f)||String(x.username||'').toLowerCase().includes(f)))return;
+   const k=String(x.gameId!=null?x.gameId:title);
+   if(!byGame[k])byGame[k]={title:title,list:[]};
+   byGame[k].list.push(x);
+  });
+  const keys=Object.keys(byGame).sort((a,b)=>byGame[b].list.length-byGame[a].list.length);
+  if(!keys.length){
+   box.innerHTML='<div class="box"><p class="mu">مفيش حد بيدور على لاعبين دلوقتي. افتح أي لعبة أونلاين واضغط «بدور على جروب» وهتظهر هنا.</p></div>';
+   return;
+  }
+  box.innerHTML=keys.map(k=>{
+   const g=byGame[k];
+   return '<div class="box"><h4 style="margin-top:0">'+esc(g.title)+' <span class="pill">'+g.list.length+' بيدور</span></h4>'+
+    g.list.map(x=>{
+     const pr=profs[x.uid]||{};
+     const cs=(pr.contacts||[]).map(contactLinks).filter(Boolean).join('');
+     return '<div class="li"><a href="#" data-u="'+esc(x.uid)+'" class="f ltr">'+esc(x.username||'لاعب')+'</a>'+
+      '<span class="mu">'+ago(x.at)+'</span>'+
+      (cs?'<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">'+cs+'</div>':'<span class="mu">لسه محطش وسيلة تواصل</span>')+
+      '</div>';
+    }).join('')+'</div>';
+  }).join('');
+ }catch(e){
+  box.innerHTML='<div class="box"><p class="mu">مقدرتش أجيب القائمة. جرّب تاني.</p></div>';
+ }
+}
+$('plq').oninput=()=>{clearTimeout(renderPlayers.t);renderPlayers.t=setTimeout(renderPlayers,350)};
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-cp]');
+ if(b){copy(b.dataset.cp);toast('اتنسخ ✅')}
+});
+
 /* ================= الأصدقاء ================= */
 $('fgo').onclick=async()=>{
  const q=$('fq').value.trim().toLowerCase();if(!q)return;
@@ -1173,16 +1282,18 @@ function renderFriends(){
  const fw=$('freqw');if(fw)fw.classList.toggle('hide',!(reqIn.length||reqOut.length));
  $('fbadge').textContent=reqIn.length?'('+reqIn.length+')':'';
 }
-$('p-chat').onclick=async e=>{
+async function friendAction(e){
  const d=e.target.dataset;if(!d)return;
  if(d.view)return openUser(d.view);
  try{
   if(d.add){await db.doc('friendships/'+pairId(me.uid,d.add)).set({users:[me.uid,d.add].sort(),from:me.uid,to:d.add,status:'pending',at:TS()});toast('الطلب اتبعت');$('fres').innerHTML=''}
   if(d.acc){await db.doc('friendships/'+pairId(me.uid,d.acc)).update({status:'accepted'});toast('بقيتوا أصدقاء');$('fres').innerHTML=''}
   if(d.rm){if(!confirm('متأكد؟'))return;await db.doc('friendships/'+pairId(me.uid,d.rm)).delete()}
-  if(d.add||d.acc||d.rm){LS.del('frSaves');await loadFriends();renderChat();loadBoard(true)}
+  if(d.add||d.acc||d.rm){LS.del('frSaves');await loadFriends();loadBoard(true)}
  }catch(er){toast(errMsg(er))}
-};
+}
+$('p-chat').onclick=friendAction;$('p-profile').addEventListener('click',friendAction);
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-u]');if(a){e.preventDefault();openUser(a.dataset.u)}});
 async function loadBoard(force){
  const c=LS.get('board',null);
  if(!force&&c&&Date.now()-c.at<600000)return paintBoard(c.rows);
@@ -1404,6 +1515,7 @@ function renderProfile(){
  $('pname').innerHTML=nameHtml(me);
  $('pUser').textContent=me.username||'';
  $('pBio').value=me.bio||'';
+ paintContacts(me.contacts||[]);
  const cur=/^#[0-9a-f]{6}$/i.test(me.color||'')?me.color:'#ffffff';
  $('pColors').innerHTML=COLORS.map(c=>'<button class="sw'+(c===cur?' on':'')+'" data-c="'+c+'" style="background:'+c+'" aria-label="'+c+'"></button>').join('');
  const fnt=normFont(me.font),un=me.username||'اسمك';
@@ -1426,6 +1538,7 @@ $('pPhoto').onchange=e=>{
 };
 $('pSave').onclick=async()=>{
  const upd={bio:$('pBio').value.slice(0,150),color:me.color||'#ffffff',font:me.font||'Tahoma'};
+ upd.contacts=readContacts();
  if(newPhoto)upd.photo=newPhoto;
  try{
   await db.doc('users/'+me.uid).update(upd);
@@ -1441,39 +1554,6 @@ $('pFonts').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;me.fon
  [...$('pFonts').children].forEach(x=>x.classList.toggle('on',x===b));
  $('pPrev').style.cssText='color:'+(me.color||'#fff')+';font-family:'+fontStack(me.font)+';font-weight:'+fontWeight(me.font);
  $('pname').innerHTML=nameHtml(me);paintMe()};
-
-/* نسخة احتياطية */
-async function exportBackup(){
- const saves=idxAll().map(m=>({gameId:m.gameId,name:m.name,size:m.size,note:m.note||'',pct:m.pct||0,ver:m.ver||'',sha:m.sha||'',at:m.at||0,arch:!!m.arch}));
- const data={app:'game-locker',v:2,at:new Date().toISOString(),
-  profile:{username:me.username,bio:me.bio||'',color:me.color||'',font:me.font||''},
-  completions:[...done],wishlist:[...wish],
-  statuses:Object.keys(stat).map(k=>({gameId:+k,state:stat[k]})),saves:saves};
- fileBlob('game-locker-backup.json',JSON.stringify(data));
- toast('النسخة نزلت');
-}
-$('expb').onclick=()=>exportBackup();
-$('impf').onchange=async e=>{
- const f=e.target.files[0];if(!f)return;
- const st=$('imps');st.textContent='بسترجع…';
- try{
-  const j=JSON.parse(await f.text());
-  if(!j||j.app!=='game-locker')throw new Error('الملف مش نسخة Game Locker');
-  const ops=[];
-  (j.completions||[]).forEach(id=>{if(!done.has(+id))ops.push(['users/'+me.uid+'/completions/'+id,{at:TS()}])});
-  (j.wishlist||[]).forEach(id=>{if(!wish.has(+id))ops.push(['users/'+me.uid+'/wishlist/'+id,{at:TS()}])});
-  (j.statuses||[]).forEach(s=>{const g=GMAP[s.gameId];if(!g||stat[g.id]===s.state)return;
-   ops.push(['gameStatus/'+me.uid+'_'+g.id,{uid:me.uid,username:me.username,gameId:g.id,gameTitle:g.title,state:s.state,at:TS()}])});
-  for(let i=0;i<ops.length;i+=400){
-   const b=db.batch();
-   ops.slice(i,i+400).forEach(o=>b.set(db.doc(o[0]),o[1]));
-   await b.commit();
-  }
-  await loadAll();render();renderProfile();
-  st.textContent='تم الاسترجاع ✅ ('+ops.length+' عنصر). ملفات الحفظ نفسها لازم ترفعها تاني.';
- }catch(er){st.textContent='فشل: '+errMsg(er)}
- e.target.value='';
-};
 
 /* ================= إحصائياتي ================= */
 async function renderStats(){
@@ -1536,6 +1616,7 @@ function openSettings(){
 }
 $('thDark').onclick=()=>{S.theme='dark';saveS();applyLook();openSettings()};
 $('thLight').onclick=()=>{S.theme='light';saveS();applyLook();openSettings()};
+$('thGlass').onclick=()=>{S.theme='glass';saveS();applyLook();openSettings()};
 $('fs1').onclick=()=>{S.fs=1;saveS();applyLook();openSettings()};
 $('fs2').onclick=()=>{S.fs=2;saveS();applyLook();openSettings()};
 $('saverBtn').onclick=()=>{
@@ -1549,27 +1630,6 @@ $('clrBtn').onclick=()=>{
  ['set','draft','recent','board','notifs','seen'].forEach(k=>LS.del(k));
  location.reload();
 };
-$('permBtn').onclick=async()=>{
- const out=$('permOut');out.textContent='بفحص…';
- const tests=[
-  ['قراءة بروفايلك','users/'+me.uid,'read'],
-  ['رفع ملفات الحفظ','users/'+me.uid+'/saveFiles/_chk','write'],
-  ['تعليم لعبة خلصتها','users/'+me.uid+'/completions/_chk','write'],
-  ['قائمة الأمنيات','users/'+me.uid+'/wishlist/_chk','write'],
-  ['التقييمات','games/1/reviews/_chk','write'],
-  ['قراءة المنشورات','posts','read']
- ];
- const res=[];
- for(const t of tests){
-  try{
-   if(t[2]==='read'){if(t[1]==='posts')await db.collection('posts').limit(1).get();else await db.doc(t[1]).get()}
-   else{await db.doc(t[1]).set({t:1});await db.doc(t[1]).delete()}
-   res.push('✅ '+t[0]);
-  }catch(e){res.push('❌ '+t[0]+' — '+errMsg(e))}
- }
- out.innerHTML=res.map(r=>'<div>'+esc(r)+'</div>').join('');
-};
-
 /* ================= الشات ================= */
 let chatSeg='dm',chatUnsub=null,chats=[],dmUid=null,dmUnsub=null;
 function dmId(u){return pairId(me.uid,u)}
