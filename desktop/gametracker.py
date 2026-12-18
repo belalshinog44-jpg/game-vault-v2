@@ -748,6 +748,11 @@ def fmt_dur(sec):
     return "%d ث" % sec
 
 
+def fmt_hm(sec):
+    sec = int(max(0, sec))
+    return "%d:%02d" % (sec // 3600, (sec % 3600) // 60)
+
+
 def fmt_clock(sec):
     sec = int(max(0, sec))
     return "%02d:%02d:%02d" % (sec // 3600, (sec % 3600) // 60, sec % 60)
@@ -778,8 +783,13 @@ class App(object):
         self.root = tk.Tk()
         self.root.title(APP_TITLE)
         self.root.configure(bg=BG)
-        self.root.geometry("440x700")
-        self.root.minsize(400, 620)
+        try:
+            sh = self.root.winfo_screenheight()
+        except Exception:
+            sh = 800
+        h = max(560, min(700, int(sh) - 90))
+        self.root.geometry("440x%d" % h)
+        self.root.minsize(400, 540)
         try:
             from PIL import ImageTk
             self._icon_img = ImageTk.PhotoImage(tray_image(64))
@@ -795,21 +805,46 @@ class App(object):
     def _card(self, parent, title):
         tk = self.tk
         outer = tk.Frame(parent, bg=PANEL, highlightbackground=BORDER, highlightthickness=1)
-        outer.pack(fill="x", pady=(0, 10))
+        outer.pack(fill="x", pady=(0, 8))
         inner = tk.Frame(outer, bg=PANEL)
-        inner.pack(fill="x", padx=14, pady=12)
+        inner.pack(fill="x", padx=14, pady=10)
         tk.Label(inner, text=title, bg=PANEL, fg=MUTED, font=("Segoe UI", 9),
                  anchor="e", justify="right").pack(fill="x")
         return inner
 
     def _build(self):
         tk = self.tk
-        root = tk.Frame(self.root, bg=BG)
-        root.pack(fill="both", expand=True, padx=16, pady=14)
+        outer = tk.Frame(self.root, bg=BG)
+        outer.pack(fill="both", expand=True, padx=16, pady=(12, 10))
 
-        # رأس الصفحة
-        head = tk.Frame(root, bg=BG)
-        head.pack(fill="x", pady=(0, 12))
+        # الشريط السفلي بيتحجز الأول عشان يفضل ظاهر مهما كان حجم الشاشة
+        foot = tk.Frame(outer, bg=BG)
+        foot.pack(side="bottom", fill="x")
+        self.msg_lbl = tk.Label(foot, text="", bg=BG, fg=MUTED, font=("Segoe UI", 9),
+                                anchor="e", justify="right", wraplength=400)
+        self.msg_lbl.pack(fill="x", pady=(8, 6))
+        row = tk.Frame(foot, bg=BG)
+        row.pack(fill="x")
+        self.close_btn = tk.Button(row, text="تصغير", command=self.on_close, bg="#20242e",
+                                   fg=TEXT, activebackground="#2a2f3b", activeforeground=TEXT,
+                                   relief="flat", font=("Segoe UI", 9), cursor="hand2",
+                                   padx=14, pady=5)
+        self.close_btn.pack(side="left")
+        self.quit_btn = tk.Button(row, text="خروج", command=self.quit_app, bg="#20242e",
+                                  fg=TEXT, activebackground="#2a2f3b", activeforeground=TEXT,
+                                  relief="flat", font=("Segoe UI", 9), cursor="hand2",
+                                  padx=14, pady=5)
+        self.quit_btn.pack(side="left", padx=(8, 0))
+        link = tk.Label(row, text="افتح الموقع", bg=BG, fg=ACCENT,
+                        font=("Segoe UI", 9, "underline"), cursor="hand2")
+        link.pack(side="right")
+        link.bind("<Button-1>", lambda e: self.open_site())
+
+        body = tk.Frame(outer, bg=BG)
+        body.pack(side="top", fill="both", expand=True)
+
+        head = tk.Frame(body, bg=BG)
+        head.pack(fill="x", pady=(0, 10))
         tk.Label(head, text="وقت اللعب", bg=BG, fg=TEXT, font=("Segoe UI", 15, "bold"),
                  anchor="e").pack(side="right")
         self.status_lbl = tk.Label(head, text="● لسه مجربش", bg=BG, fg=MUTED,
@@ -817,38 +852,45 @@ class App(object):
         self.status_lbl.pack(side="left")
 
         # اللعبة الحالية
-        c1 = self._card(root, "اللعبة اللي شغالة دلوقتي")
-        self.game_lbl = tk.Label(c1, text="مفيش لعبة مفتوحة", bg=PANEL, fg=TEXT,
-                                 font=("Segoe UI", 14, "bold"), anchor="e", justify="right")
-        self.game_lbl.pack(fill="x", pady=(6, 2))
+        c1 = self._card(body, "اللعبة اللي شغالة دلوقتي")
+        self.game_lbl = tk.Label(c1, text="مفيش لعبة مفتوحة", bg=PANEL, fg=MUTED,
+                                 font=("Segoe UI", 13, "bold"), anchor="e", justify="right")
+        self.game_lbl.pack(fill="x", pady=(4, 2))
         self.game_time_lbl = tk.Label(c1, text="", bg=PANEL, fg=ACCENT, font=("Consolas", 11),
                                       anchor="e")
         self.game_time_lbl.pack(fill="x")
 
-        # وقت النهاردة
-        c2 = self._card(root, "وقت النهاردة على الجهاز ده")
-        self.today_lbl = tk.Label(c2, text="0 د", bg=PANEL, fg=TEXT, font=("Segoe UI", 18, "bold"),
-                                  anchor="e")
-        self.today_lbl.pack(fill="x", pady=(4, 0))
+        # وقت النهاردة: كل رقم في لابل لوحده عشان العربي ما يتلخبطش مع الأرقام
+        c2 = self._card(body, "وقت النهاردة على الجهاز ده")
+        line = tk.Frame(c2, bg=PANEL)
+        line.pack(fill="x", pady=(4, 0))
+        self.today_h = tk.Label(line, text="0", bg=PANEL, fg=TEXT, font=("Segoe UI", 17, "bold"))
+        self.today_h.pack(side="right")
+        tk.Label(line, text="ساعة", bg=PANEL, fg=MUTED,
+                 font=("Segoe UI", 9)).pack(side="right", padx=(6, 10))
+        self.today_m = tk.Label(line, text="0", bg=PANEL, fg=TEXT, font=("Segoe UI", 17, "bold"))
+        self.today_m.pack(side="right")
+        tk.Label(line, text="دقيقة", bg=PANEL, fg=MUTED,
+                 font=("Segoe UI", 9)).pack(side="right", padx=(6, 0))
         self.today_sub = tk.Label(c2, text="لسه مفيش جلسات", bg=PANEL, fg=MUTED,
                                   font=("Segoe UI", 9), anchor="e")
         self.today_sub.pack(fill="x")
 
         # آخر الجلسات
-        c3 = self._card(root, "آخر الجلسات")
+        c3 = self._card(body, "آخر الجلسات")
         self.rows_box = tk.Frame(c3, bg=PANEL)
-        self.rows_box.pack(fill="x", pady=(6, 0))
+        self.rows_box.pack(fill="x", pady=(4, 0))
 
         # الإعدادات
-        c4 = self._card(root, "إعدادات")
+        c4 = self._card(body, "إعدادات")
         tk.Label(c4, text="مفتاح الكمبيوتر", bg=PANEL, fg=TEXT, font=("Segoe UI", 10),
-                 anchor="e").pack(fill="x", pady=(6, 2))
+                 anchor="e").pack(fill="x", pady=(4, 2))
         self.key_var = tk.StringVar(value=str(self.cfg.get("token") or ""))
         self.key_entry = tk.Entry(c4, textvariable=self.key_var, bg="#0c0e12", fg=TEXT,
                                   insertbackground=TEXT, relief="flat", font=("Consolas", 9),
                                   highlightbackground=BORDER, highlightthickness=1, justify="left")
-        self.key_entry.pack(fill="x", ipady=5)
-        tk.Label(c4, text="من الموقع: الإعدادات ← ⏱ تتبع وقت اللعب ← مفتاح جديد للكمبيوتر",
+        self.key_entry.pack(fill="x", ipady=4)
+        tk.Label(c4, text="من الموقع: الإعدادات ← تتبع وقت اللعب ← مفتاح جديد للكمبيوتر",
                  bg=PANEL, fg=MUTED, font=("Segoe UI", 8), anchor="e", justify="right",
                  wraplength=360).pack(fill="x", pady=(4, 8))
 
@@ -869,30 +911,7 @@ class App(object):
         tk.Checkbutton(c4, text="يفتح مع ويندوز", variable=self.auto_var, command=self.on_autostart,
                        bg=PANEL, fg=TEXT, activebackground=PANEL, activeforeground=TEXT,
                        selectcolor="#0c0e12", font=("Segoe UI", 9), anchor="e",
-                       highlightthickness=0, bd=0).pack(fill="x", pady=(8, 0))
-
-        # آخر سطر
-        foot = tk.Frame(root, bg=BG)
-        foot.pack(fill="x", side="bottom")
-        self.msg_lbl = tk.Label(foot, text="", bg=BG, fg=MUTED, font=("Segoe UI", 9),
-                                anchor="e", justify="right", wraplength=420)
-        self.msg_lbl.pack(fill="x", pady=(6, 6))
-        row = tk.Frame(foot, bg=BG)
-        row.pack(fill="x")
-        self.close_btn = tk.Button(row, text="تصغير", command=self.on_close, bg="#20242e",
-                                   fg=TEXT, activebackground="#2a2f3b", activeforeground=TEXT,
-                                   relief="flat", font=("Segoe UI", 9), cursor="hand2",
-                                   padx=14, pady=5)
-        self.close_btn.pack(side="left")
-        self.quit_btn = tk.Button(row, text="خروج", command=self.quit_app, bg="#20242e",
-                                  fg=TEXT, activebackground="#2a2f3b", activeforeground=TEXT,
-                                  relief="flat", font=("Segoe UI", 9), cursor="hand2",
-                                  padx=14, pady=5)
-        self.quit_btn.pack(side="left", padx=(8, 0))
-        link = tk.Label(row, text="افتح الموقع", bg=BG, fg=ACCENT, font=("Segoe UI", 9, "underline"),
-                        cursor="hand2")
-        link.pack(side="right")
-        link.bind("<Button-1>", lambda e: self.open_site())
+                       highlightthickness=0, bd=0).pack(fill="x", pady=(6, 0))
 
     # -- أدوات ---------------------------------------------------------
     def open_site(self):
@@ -1012,8 +1031,9 @@ class App(object):
                     cnt += 1
             except Exception:
                 pass
-        live = sum(g["seconds"] for g in run)
-        self.today_lbl.config(text=fmt_dur(tot + live))
+        total = tot + sum(g["seconds"] for g in run)
+        self.today_h.config(text=str(total // 3600))
+        self.today_m.config(text=str((total % 3600) // 60))
         self.today_sub.config(text=("%d جلسة" % cnt) if cnt else "لسه مفيش جلسات")
 
         self.paint_rows()
@@ -1031,7 +1051,7 @@ class App(object):
         tk = self.tk
         for w in self.rows_box.winfo_children():
             w.destroy()
-        rows = list(reversed(self.history[-6:]))
+        rows = list(reversed(self.history[-5:]))
         if not rows:
             tk.Label(self.rows_box, text="لسه مفيش جلسات متسجلة", bg=PANEL, fg=MUTED,
                      font=("Segoe UI", 9), anchor="e").pack(fill="x")
@@ -1041,9 +1061,9 @@ class App(object):
             r.pack(fill="x", pady=2)
             tk.Label(r, text=str(h.get("game") or ""), bg=PANEL, fg=TEXT, font=("Segoe UI", 9),
                      anchor="e").pack(side="right")
-            tk.Label(r, text="%s · %s" % (fmt_dur(int(h.get("seconds") or 0)),
-                                          fmt_when(float(h.get("end") or 0))),
-                     bg=PANEL, fg=MUTED, font=("Segoe UI", 8), anchor="w").pack(side="left")
+            tk.Label(r, text="%s  ·  %s" % (fmt_hm(int(h.get("seconds") or 0)),
+                                            fmt_when(float(h.get("end") or 0))),
+                     bg=PANEL, fg=MUTED, font=("Consolas", 8), anchor="w").pack(side="left")
 
     # -- الأزرار -------------------------------------------------------
     def on_save(self):
@@ -1281,6 +1301,7 @@ def selftest(out_path=None):
         ok("fmt_dur") if fmt_dur(3661) == "1 س 01 د" else bad("fmt_dur", fmt_dur(3661))
         ok("fmt_clock") if fmt_clock(3661) == "01:01:01" else bad("fmt_clock", fmt_clock(3661))
         ok("fmt_dur minutes") if fmt_dur(125) == "2 د" else bad("fmt_dur minutes", fmt_dur(125))
+        ok("fmt_hm") if fmt_hm(3900) == "1:05" else bad("fmt_hm", fmt_hm(3900))
 
         # 13) أداة الاكتشاف من غير بروب بترجع فاضي من غير كراش
         ok("detect on non-windows") if detect({}, None) == {} else bad("detect on non-windows")
