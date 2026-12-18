@@ -1106,7 +1106,7 @@ if(!SB_URL||!SB_KEY){$('setup').classList.remove('hide')}
 else{$('auth').classList.remove('hide');boot()}
 
 function labelInputs(){
- [['aUser','اسم المستخدم'],['aMail','الإيميل'],['aPass','الباسورد'],['pt','نص المنشور'],
+ [['aUser','اسم المستخدم'],['aPass','الباسورد'],['pt','نص المنشور'],
   ['upname','اسم ملف الحفظ'],['updesc','وصف الملف'],['uphours','ساعات اللعب'],['pBio','نبذة عنك'],
   ['fq','اسم المستخدم للبحث'],['plq','فلتر اللاعبين'],['rt','رأيك في اللعبة'],['lfgq','فلتر باسم اللعبة']]
   .forEach(function(x){const el=$(x[0]);if(el&&!el.getAttribute('aria-label'))el.setAttribute('aria-label',x[1])});
