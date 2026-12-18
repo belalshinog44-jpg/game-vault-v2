@@ -224,11 +224,48 @@ audiodg.exe fontdrvhost.exe runtimebroker.exe smartscreen.exe securityhealthsyst
 msmpeng.exe widgets.exe photos.exe music.ui.exe video.ui.exe gamebar.exe gamebarftserver.exe
 xboxgamebarwidgets.exe gameinputsvc.exe gamingservices.exe gamingservicesnet.exe
 yourphone.exe phoneexperiencehost.exe systemsettingsbroker.exe
-gamelockertracker.exe
+gamelockertracker.exe assettocorsa.exe
 """.split())
 
 IGNORE_PREFIX = ("unins", "crashreport", "crashhandler", "dxsetup", "dxwebsetup", "vcredist", "dotnet",
                  "epicwebhelper", "ue4prereq", "ue5prereq", "ue4shader", "setup", "install")
+
+# كلمات معناها إن العملية دي مش لعبة: لانشر، مثبّت، أوفيرلاي، أنتي تشيت، أداة خلفية
+IGNORE_KEYWORDS = (
+    "launcher", "install", "setup", "unins", "updat", "patch", "crashpad", "crashreport",
+    "crashhandler", "anticheat", "easyanticheat", "battleye", "beservice", "vgc", "vgk",
+    "punkbuster", "overlay", "injector", "hook", "tray", "service", "daemon", "helper",
+    "broker", "remote", "vnc", "rdp", "teamviewer", "anydesk", "ieasydesk", "parsec",
+    "moonlight", "streamlabs", "nvidia", "geforce", "radeon", "amdow", "gamebar", "xbox",
+    "webview", "terminal", "console", "powershell", "editor", "sync", "backup", "antivirus",
+    "defender", "avast", "kaspersky", "malwarebytes", "mixer", "voicemeeter", "equalizer",
+    "wallpaper", "screensaver", "recorder", "capture", "benchmark", "telemetry", "diag", "debug",
+)
+
+# مسارات أدوات مش ألعاب
+TOOL_PATH_MARKERS = (
+    "\\appdata\\local\\programs\\", "\\program files\\common files\\",
+    "\\program files (x86)\\common files\\", "\\programdata\\",
+)
+
+# لعبة واحدة بأكتر من exe أو اسم فولدر -> اسم واحد ومفتاح واحد
+GAME_ALIASES = {
+    "acs": ("Assetto Corsa", "assettocorsa"),
+    "assettocorsa": ("Assetto Corsa", "assettocorsa"),
+    "assettocorsagtlife": ("Assetto Corsa", "assettocorsa"),
+}
+
+
+def canon_game(pretty):
+    """اسم ومفتاح واحد لكل لعبة مهما اتقرت من أكتر من عملية."""
+    k = game_key(pretty)
+    if k in GAME_ALIASES:
+        return GAME_ALIASES[k]
+    return pretty, k
+
+
+def _tool_path(path_low):
+    return any(m in path_low for m in TOOL_PATH_MARKERS)
 
 KNOWN_GAME_EXE = set("""
 eldenring.exe witcher3.exe cyberpunk2077.exe gta5.exe gtav.exe gta_sa.exe rdr2.exe
@@ -450,6 +487,10 @@ def classify(exe_name, exe_path, fullscreen, probe, cfg):
     extra_ignore = set(str(x).lower() for x in (cfg.get("ignore_exe") or []))
     if name in extra_ignore:
         return None
+    base = name[:-4] if name.endswith(".exe") else name
+    for kw in IGNORE_KEYWORDS:
+        if kw in base:
+            return None
     if path_low:
         if re.match(r"^[a-z]:\\windows(\\|$)", path_low):
             return None
@@ -464,24 +505,25 @@ def classify(exe_name, exe_path, fullscreen, probe, cfg):
             if folder:
                 pretty = (probe.steam_names.get(folder.lower()) if probe else None) or folder
                 pretty = clean_name(pretty)
-                return pretty, game_key(pretty)
+                return canon_game(pretty)
     for root in (cfg.get("game_roots") or []):
         r = str(root).replace("/", "\\").lower().rstrip("\\")
         if r and r + "\\" in path_low:
             folder = _folder_after(path, path_low, r + "\\")
             if folder:
                 pretty = clean_name(folder)
-                return pretty, game_key(pretty)
+                return canon_game(pretty)
 
     # 2) ملف exe معروف إنه لعبة
     if name in KNOWN_GAME_EXE:
         pretty = clean_name(name)
-        return pretty, game_key(pretty)
+        return canon_game(pretty)
 
     # 3) برنامج ملء الشاشة في المقدمة ومش في قايمة التجاهل
-    if fullscreen:
+    if fullscreen and not _tool_path(path_low):
         pretty = clean_name(name)
-        return pretty, game_key(pretty)
+        if pretty and pretty != "لعبة":
+            return canon_game(pretty)
     return None
 
 
@@ -1799,6 +1841,21 @@ def selftest(out_path=None):
         ok("fmt_clock") if fmt_clock(3661) == "01:01:01" else bad("fmt_clock", fmt_clock(3661))
         ok("fmt_dur minutes") if fmt_dur(125) == "2 د" else bad("fmt_dur minutes", fmt_dur(125))
         ok("fmt_hm") if fmt_hm(3900) == "1:05" else bad("fmt_hm", fmt_hm(3900))
+
+        # 12ب) اللانشرات والأدوات مش ألعاب، واللعبة الواحدة اسم واحد
+        hit = classify("Assetto_Corsa_GT_Life_Launcher.exe",
+                       r"D:\Games\AC GT Life\Assetto_Corsa_GT_Life_Launcher.exe", True, None, {})
+        ok("launcher is not a game") if hit is None else bad("launcher is not a game", repr(hit))
+        hit = classify("iEasyDesk.exe", r"C:\Program Files\iEasyDesk\iEasyDesk.exe", True, None, {})
+        ok("background tool is not a game") if hit is None else bad("background tool is not a game", repr(hit))
+        hit = classify("EasyAntiCheat.exe", r"C:\Program Files (x86)\EasyAntiCheat\EasyAntiCheat.exe", True, None, {})
+        ok("anticheat is not a game") if hit is None else bad("anticheat is not a game", repr(hit))
+        hit = classify("acs.exe", r"D:\Assetto Corsa\acs.exe", True, None, {})
+        ok("one name per game", repr(hit)) if hit == ("Assetto Corsa", "assettocorsa") else bad("one name per game", repr(hit))
+        hit = classify("AssettoCorsa.exe", r"D:\Assetto Corsa\AssettoCorsa.exe", True, None, {})
+        ok("game launcher exe ignored") if hit is None else bad("game launcher exe ignored", repr(hit))
+        hit = classify("eldenring.exe", r"D:\SteamLibrary\steamapps\common\ELDEN RING\Game\eldenring.exe", False, None, {})
+        ok("real game still counted") if hit and hit[1] == "eldenring" else bad("real game still counted", repr(hit))
 
         # 13) أداة الاكتشاف من غير بروب بترجع فاضي من غير كراش
         ok("detect on non-windows") if detect({}, None) == {} else bad("detect on non-windows")
