@@ -690,6 +690,24 @@ def take_lock():
     return s
 
 
+def work_area():
+    """مساحة الشاشة المتاحة فعلاً (من غير شريط المهام) على ويندوز."""
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+        r = wintypes.RECT()
+        if ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(r), 0):
+            w = int(r.right - r.left)
+            h = int(r.bottom - r.top)
+            if w > 200 and h > 200:
+                return w, h, int(r.left), int(r.top)
+    except Exception as e:
+        log("work_area failed %r" % (e,))
+    return None
+
+
 # ------------------------------------------------------------------ الأيقونة
 def tray_image(size=64):
     from PIL import Image, ImageDraw
@@ -783,13 +801,19 @@ class App(object):
         self.root = tk.Tk()
         self.root.title(APP_TITLE)
         self.root.configure(bg=BG)
-        try:
-            sh = self.root.winfo_screenheight()
-        except Exception:
-            sh = 800
-        h = max(560, min(700, int(sh) - 90))
-        self.root.geometry("440x%d" % h)
-        self.root.minsize(400, 540)
+        wa = work_area()
+        if wa:
+            ww, wh, wx, wy = wa
+            h = max(520, min(700, wh - 30))
+            self.root.geometry("440x%d+%d+%d" % (h, wx + 40, wy + 16))
+        else:
+            try:
+                sh = self.root.winfo_screenheight()
+            except Exception:
+                sh = 800
+            h = max(520, min(700, int(sh) - 140))
+            self.root.geometry("440x%d+60+20" % h)
+        self.root.minsize(400, 520)
         try:
             from PIL import ImageTk
             self._icon_img = ImageTk.PhotoImage(tray_image(64))
@@ -805,9 +829,9 @@ class App(object):
     def _card(self, parent, title):
         tk = self.tk
         outer = tk.Frame(parent, bg=PANEL, highlightbackground=BORDER, highlightthickness=1)
-        outer.pack(fill="x", pady=(0, 8))
+        outer.pack(fill="x", pady=(0, 6))
         inner = tk.Frame(outer, bg=PANEL)
-        inner.pack(fill="x", padx=14, pady=10)
+        inner.pack(fill="x", padx=14, pady=8)
         tk.Label(inner, text=title, bg=PANEL, fg=MUTED, font=("Segoe UI", 9),
                  anchor="e", justify="right").pack(fill="x")
         return inner
@@ -844,7 +868,7 @@ class App(object):
         body.pack(side="top", fill="both", expand=True)
 
         head = tk.Frame(body, bg=BG)
-        head.pack(fill="x", pady=(0, 10))
+        head.pack(fill="x", pady=(0, 8))
         tk.Label(head, text="وقت اللعب", bg=BG, fg=TEXT, font=("Segoe UI", 15, "bold"),
                  anchor="e").pack(side="right")
         self.status_lbl = tk.Label(head, text="● لسه مجربش", bg=BG, fg=MUTED,
@@ -892,7 +916,7 @@ class App(object):
         self.key_entry.pack(fill="x", ipady=4)
         tk.Label(c4, text="من الموقع: الإعدادات ← تتبع وقت اللعب ← مفتاح جديد للكمبيوتر",
                  bg=PANEL, fg=MUTED, font=("Segoe UI", 8), anchor="e", justify="right",
-                 wraplength=360).pack(fill="x", pady=(4, 8))
+                 wraplength=360).pack(fill="x", pady=(3, 7))
 
         btns = tk.Frame(c4, bg=PANEL)
         btns.pack(fill="x")
@@ -908,10 +932,10 @@ class App(object):
         self.save_btn.pack(side="right", padx=(0, 8))
 
         self.auto_var = tk.BooleanVar(value=bool(self.cfg.get("autostart")))
-        tk.Checkbutton(c4, text="يفتح مع ويندوز", variable=self.auto_var, command=self.on_autostart,
+        tk.Checkbutton(btns, text="يفتح مع ويندوز", variable=self.auto_var, command=self.on_autostart,
                        bg=PANEL, fg=TEXT, activebackground=PANEL, activeforeground=TEXT,
-                       selectcolor="#0c0e12", font=("Segoe UI", 9), anchor="e",
-                       highlightthickness=0, bd=0).pack(fill="x", pady=(6, 0))
+                       selectcolor="#0c0e12", font=("Segoe UI", 8), anchor="w",
+                       highlightthickness=0, bd=0).pack(side="left")
 
     # -- أدوات ---------------------------------------------------------
     def open_site(self):
