@@ -35,7 +35,7 @@ DEFAULT_CFG = {
     "min_seconds": 30,          # الجلسات الأقل من كده بتترمي
     "merge_seconds": 90,        # لو اللعبة رجعت تفتح في المدة دي، تتحسب نفس الجلسة
     "send_interval_seconds": 30,  # بين كل محاولة رفع والتانية لو فشلت
-    "autostart": True,
+    "autostart": False,
     "save_dirs": {},
     "save_cap_mb": 30,
     "game_roots": [],           # فولدرات زيادة فيها ألعاب
@@ -160,7 +160,7 @@ def save_history(rows):
 
 # ------------------------------------------------------------------ أسماء الألعاب
 _NOISE = re.compile(
-    r"(?i)[\s._-]*(win64|win32|x64|x86|shipping|client|game|launcher|dx9|dx11|dx12|vulkan|"
+    r"(?i)[\s._-]*(?<![a-z0-9])(win64|win32|x64|x86|shipping|client|game|launcher|dx9|dx11|dx12|vulkan|"
     r"steam|retail|final|demo|beta|editor|server)$"
 )
 
@@ -183,6 +183,23 @@ def clean_name(raw):
 
 def game_key(name):
     return re.sub(r"[^a-z0-9\u0600-\u06ff]+", "", str(name or "").lower())[:80]
+
+
+def sess_secs(s, end):
+    """ثواني الجلسة الحقيقية: من البداية للنهاية ناقص أي فجوة اللعبة كانت مقفولة فيها."""
+    try:
+        return max(0, int(round(float(end) - float(s.get("start") or 0) - float(s.get("gap") or 0))))
+    except Exception:
+        return 0
+
+
+def _folder_after(path, path_low, marker):
+    """اسم الفولدر اللي بعد الماركر بحروفه الأصلية (مش lower)."""
+    i = path_low.find(marker)
+    if i < 0:
+        return ""
+    rest = path[i + len(marker):]
+    return rest.split("\\", 1)[0]
 
 
 # ------------------------------------------------------------------ اكتشاف الألعاب
@@ -254,6 +271,15 @@ GAME_DIR_MARKERS = (
     "\\games\\",
 )
 
+IGNORE_EXE |= set("""
+minecraftlauncher.exe wallpaper32.exe wallpaper64.exe wallpaperservice32.exe
+valorant.exe
+""".split())
+
+KNOWN_GAME_EXE |= set("""
+valorant-win64-shipping.exe
+""".split())
+
 SYSTEM_DIR_MARKERS = (
     "\\windows\\", "\\windows\\system32\\", "\\windows\\syswow64\\",
     "\\program files\\windowsapps\\", "\\programdata\\microsoft\\",
@@ -273,6 +299,21 @@ class WindowsProbe(object):
         self.w = w
         self.k32 = ctypes.WinDLL("kernel32", use_last_error=True)
         self.u32 = ctypes.WinDLL("user32", use_last_error=True)
+        try:
+            self.k32.OpenProcess.restype = w.HANDLE
+            self.k32.OpenProcess.argtypes = [w.DWORD, w.BOOL, w.DWORD]
+            self.k32.CloseHandle.restype = w.BOOL
+            self.k32.CloseHandle.argtypes = [w.HANDLE]
+            self.k32.CreateToolhelp32Snapshot.restype = w.HANDLE
+            self.k32.CreateToolhelp32Snapshot.argtypes = [w.DWORD, w.DWORD]
+            self.k32.QueryFullProcessImageNameW.restype = w.BOOL
+            self.k32.QueryFullProcessImageNameW.argtypes = [w.HANDLE, w.DWORD, w.LPWSTR, ctypes.POINTER(w.DWORD)]
+            self.u32.GetForegroundWindow.restype = w.HWND
+            self.u32.GetWindowThreadProcessId.argtypes = [w.HWND, ctypes.POINTER(w.DWORD)]
+            self.u32.GetWindowTextLengthW.argtypes = [w.HWND]
+            self.u32.GetWindowTextW.argtypes = [w.HWND, w.LPWSTR, ctypes.c_int]
+        except Exception:
+            pass
 
         class PROCESSENTRY32W(ctypes.Structure):
             _fields_ = [
@@ -298,7 +339,7 @@ class WindowsProbe(object):
     def processes(self):
         out = {}
         snap = self.k32.CreateToolhelp32Snapshot(0x00000002, 0)
-        if snap == -1 or snap == 0xFFFFFFFF:
+        if not snap or snap in (-1, 0xFFFFFFFF):
             return out
         try:
             pe = self.PE32()
@@ -410,6 +451,8 @@ def classify(exe_name, exe_path, fullscreen, probe, cfg):
     if name in extra_ignore:
         return None
     if path_low:
+        if re.match(r"^[a-z]:\\windows(\\|$)", path_low):
+            return None
         for m in SYSTEM_DIR_MARKERS:
             if m in path_low:
                 return None
@@ -417,8 +460,7 @@ def classify(exe_name, exe_path, fullscreen, probe, cfg):
     # 1) جوّه فولدر ألعاب لانشر -> اسم اللعبة نفسه
     for marker in GAME_DIR_MARKERS:
         if marker in path_low:
-            after = path_low.split(marker, 1)[1]
-            folder = after.split("\\", 1)[0]
+            folder = _folder_after(path, path_low, marker)
             if folder:
                 pretty = (probe.steam_names.get(folder.lower()) if probe else None) or folder
                 pretty = clean_name(pretty)
@@ -426,8 +468,7 @@ def classify(exe_name, exe_path, fullscreen, probe, cfg):
     for root in (cfg.get("game_roots") or []):
         r = str(root).replace("/", "\\").lower().rstrip("\\")
         if r and r + "\\" in path_low:
-            after = path_low.split(r + "\\", 1)[1]
-            folder = after.split("\\", 1)[0]
+            folder = _folder_after(path, path_low, r + "\\")
             if folder:
                 pretty = clean_name(folder)
                 return pretty, game_key(pretty)
@@ -623,7 +664,7 @@ def upload(cfg, rows):
     if not tok:
         return False, "no_token"
     url = cfg["supabase_url"].rstrip("/") + "/rest/v1/rpc/playtime_ingest"
-    headers = {"apikey": cfg["supabase_key"], "Authorization": "Bearer " + cfg["supabase_key"]}
+    headers = {"apikey": cfg["supabase_key"]}
     status, body = http_post_json(url, {"p_token": tok, "p_rows": rows}, headers)
     if status == 0:
         return False, "net"
@@ -699,12 +740,13 @@ class Tracker(object):
                 s = self.active.pop(key)
                 s["end"] = now
                 self.pending[key] = s
-                self.on_event("closed", {"game": s["game"], "seconds": int(now - s["start"])})
+                self.on_event("closed", {"game": s["game"], "seconds": sess_secs(s, now)})
         for key, info in games.items():
             if key in self.active:
                 continue
             prev = self.pending.pop(key, None)
             if prev is not None:
+                prev["gap"] = float(prev.get("gap") or 0) + max(0.0, float(now) - float(prev.get("end") or now))
                 self.active[key] = prev
                 self.on_event("resumed", {"game": prev["game"]})
             else:
@@ -716,7 +758,7 @@ class Tracker(object):
             if now - s["end"] < merge:
                 continue
             self.pending.pop(key, None)
-            secs = int(round(s["end"] - s["start"]))
+            secs = sess_secs(s, s["end"])
             if secs < int(self.cfg.get("min_seconds") or 0):
                 self.on_event("dropped", {"game": s["game"], "seconds": secs})
                 continue
@@ -772,6 +814,11 @@ class Tracker(object):
                 self.on_event("fail", {"msg": err_ar(info) + " — صف وحش اتشال", "code": info})
                 return
             self.backoff = min(self.backoff + 1, 5)
+            self.cfg["last_fail"] = iso(now)
+            try:
+                save_cfg(self.cfg)
+            except OSError:
+                pass
             self.on_event("fail", {"msg": err_ar(info), "code": info})
 
     def save_dir_for(self, game):
@@ -813,7 +860,7 @@ class Tracker(object):
         threading.Thread(target=work, daemon=True).start()
 
     def running(self, now):
-        return [{"game": s["game"], "seconds": int(now - s["start"])} for s in self.active.values()]
+        return [{"game": s["game"], "seconds": sess_secs(s, now)} for s in self.active.values()]
 
     def finish_all(self, now):
         """عند الخروج: اقفل الجلسات الشغالة والمعلّقة وأرفعها بأقصى محاولة."""
@@ -828,7 +875,7 @@ class Tracker(object):
                 s["end"] = min(float(s["end"]), now)
             else:
                 s["end"] = now
-            secs = int(round(float(s["end"]) - s["start"]))
+            secs = sess_secs(s, s["end"])
             if secs < int(self.cfg.get("min_seconds") or 0):
                 continue
             self.queue.append({
@@ -1055,6 +1102,7 @@ class App(object):
         self.probe = None
         self.stop_flag = threading.Event()
         self.tray = None
+        self.work_thread = None
         self.msg_timer = None
 
         self.root = tk.Tk()
@@ -1260,7 +1308,8 @@ class App(object):
                 log("probe failed: %r" % (e,))
                 self.flash("مش عارف يقرا البرامج الشغالة — شوف اللوج", ERRC)
         self.stop_flag.clear()
-        threading.Thread(target=self.loop, daemon=True).start()
+        self.work_thread = threading.Thread(target=self.loop, daemon=True)
+        self.work_thread.start()
         try:
             self.root.after(900, self.pump)
         except Exception as e:
@@ -1383,6 +1432,8 @@ class App(object):
         tok = (self.cfg.get("token") or "").strip()
         if not tok:
             self.status_lbl.config(fg=ERRC, text="● محتاج مفتاح")
+        elif str(self.cfg.get("last_fail") or "") > str(self.cfg.get("last_ok") or ""):
+            self.status_lbl.config(fg=ERRC, text="● آخر رفع فشل")
         elif self.cfg.get("last_ok"):
             self.status_lbl.config(fg=OKC, text="● متصل")
         else:
@@ -1390,6 +1441,10 @@ class App(object):
 
     def paint_rows(self):
         tk = self.tk
+        sig = tuple((h.get("game"), h.get("seconds"), h.get("end")) for h in self.history[-5:])
+        if sig == getattr(self, "_rows_sig", None):
+            return
+        self._rows_sig = sig
         for w in self.rows_box.winfo_children():
             w.destroy()
         rows = list(reversed(self.history[-5:]))
@@ -1536,9 +1591,26 @@ class App(object):
     def quit_app(self):
         self.stop_flag.set()
         try:
-            self.tracker.finish_all(time.time())
-        except Exception as e:
-            log("finish_all failed %r" % (e,))
+            self.root.withdraw()
+        except Exception:
+            pass
+        t = self.work_thread
+        if t is not None:
+            try:
+                t.join(6)
+            except Exception:
+                pass
+        done = threading.Event()
+
+        def work():
+            try:
+                self.tracker.finish_all(time.time())
+            except Exception as e:
+                log("finish_all failed %r" % (e,))
+            done.set()
+
+        threading.Thread(target=work, daemon=True).start()
+        done.wait(25)
         if self.tray is not None:
             try:
                 self.tray.stop()
@@ -1612,8 +1684,8 @@ def selftest(out_path=None):
         tr.tick(1035.0, g)
         tr.tick(1050.0, {})
         tr.tick(1065.0, {})
-        if len(tr.queue) == 1 and tr.queue[0]["seconds"] == 20:
-            ok("merge window", "seconds=%s" % tr.queue[0]["seconds"])
+        if len(tr.queue) == 1 and tr.queue[0]["seconds"] == 17:
+            ok("merge window", "seconds=%s (الفجوة مش محسوبة)" % tr.queue[0]["seconds"])
         else:
             bad("merge window", repr(tr.queue))
 
