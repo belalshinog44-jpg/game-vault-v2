@@ -2177,7 +2177,8 @@ function checkBadges(){
  const c=myCounts();BGC[me.uid]=c;
  $('badges').innerHTML=badgeRow(c,me.uid);
 }
-function openBadgeSheet(uid){
+async function openBadgeSheet(uid){
+ if(uid===me.uid){await loadPlaytime();checkBadges()}
  const c=BGC[uid]||{};BGUID=uid;
  const isMe=uid===me.uid;
  $('bgh').textContent=isMe?'شاراتك':'شارات '+(users[uid]&&(users[uid].display||users[uid].username)||'اللاعب');
@@ -2574,6 +2575,7 @@ async function renderPlaytime(){
  const box=$('ptProfile');if(!box)return;
  box.innerHTML=skel(2);
  await loadPlaytime(true);
+ checkBadges();
  if(!PT.ready){box.innerHTML='<p class="mu">مش قادر أجيب وقت اللعب دلوقتي. جرّب تحديث الصفحة.</p>';return}
  if(!PT.total){box.innerHTML='<p class="mu">لسه مفيش وقت متسجل.</p>';return}
  const rows=PT.rows.slice(0,6),max=rows.length?(+rows[0].secs||1):1;
