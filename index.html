@@ -2098,28 +2098,6 @@ function badgeDetail(k){
   +'<button class="g wide" id="bgBack" style="margin-top:12px">رجوع</button>';
  $('bgBack').onclick=()=>openBadgeSheet(BGUID);
 }
-function openBadgeSheet(uid){
- const c=BGC[uid]||{};BGUID=uid;
- const isMe=uid===me.uid;
- $('bgh').textContent=isMe?'شاراتك':'شارات '+(users[uid]&&users[uid].username||'اللاعب');
- $('bgb').innerHTML='<div class="bgrid">'+BADGES.map(b=>{
-  const v=c[b.k],earned=(v!==undefined&&v>=b.t);
-  return '<button class="bitem'+(earned?'':' locked')+'" data-bd="'+b.k+'"><span class="bchip'+(earned?' on':'')+'">'+b.ic+'</span><span>'+esc(b.n)+'</span></button>';
- }).join('')+'</div>';
- showModal('bgm');
-}
-function badgeDetail(k){
- const b=BADGES.find(x=>x.k===k);if(!b)return;
- const c=BGC[BGUID]||{},v=c[k],known=(v!==undefined&&v!==null),earned=(known&&v>=b.t);
- $('bgh').textContent=b.n;
- $('bgb').innerHTML='<div class="bdet"><span class="bchip big'+(earned?' on':'')+'">'+b.ic+'</span>'
-  +'<div class="bdetx"><b>'+esc(b.n)+'</b>'
-  +'<div class="mu">'+(earned?'واخدها ✓':(known?'لسه':'مش معروف'))+'</div>'
-  +(known?'<div class="mu">عندك: '+v+' · المطلوب: '+b.t+'</div>':'')
-  +'<div class="mu">'+esc(b.h)+'</div></div></div>'
-  +'<button class="g wide" id="bgBack" style="margin-top:12px">رجوع</button>';
- $('bgBack').onclick=()=>openBadgeSheet(BGUID);
-}
 function renderProfile(){
  const p=safePhoto(me.photo);
  $('pav').outerHTML=(p&&!S.saver?'<img id="pav" class="av" src="'+esc(p)+'" alt="">':'<span id="pav" class="av">'+esc((me.username||'?')[0].toUpperCase())+'</span>');
