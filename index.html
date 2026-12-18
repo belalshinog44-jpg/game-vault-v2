@@ -1807,7 +1807,23 @@ function normKey(s){return String(s||'').toLowerCase().replace(/[^a-z0-9\u0600-\
 function shortWhen(iso){const d=new Date(iso);if(!iso||isNaN(d.getTime()))return '';
  const s=(Date.now()-d.getTime())/1000;
  return s<90?'دلوقتي':s<3600?'من '+Math.floor(s/60)+' دقيقة':s<86400?'من '+Math.floor(s/3600)+' ساعة':'من '+Math.floor(s/86400)+' يوم'}
-function prettyGame(k){const g=GAMES.filter(x=>normKey(x.title)===k)[0];return g?g.title:k}
+function keyMatch(key,target){
+ if(!key||!target)return 0;
+ if(key===target)return 3;
+ if(key.indexOf(target)===0||target.indexOf(key)===0)return 2;
+ if(key.length>3&&target.length>3&&(key.indexOf(target)>=0||target.indexOf(key)>=0))return 1;
+ return 0;
+}
+function findKey(map,title){
+ const t=normKey(title);let best=null,score=0;
+ for(const k in map){const s=keyMatch(k,t);if(s>score){score=s;best=k}}
+ return score?best:null;
+}
+function prettyGame(k){
+ let best=null,score=0;
+ GAMES.forEach(g=>{const s=keyMatch(k,normKey(g.title));if(s>score){score=s;best=g.title}});
+ return best||k;
+}
 async function loadPlaytime(force){
  if(PT.ready&&!force)return PT;
  try{
@@ -1849,9 +1865,11 @@ async function paintGamePlaytime(g){
  el.classList.add('hide');el.textContent='';
  if(!g)return;
  await loadPlaytime();
- const mine=PT.byKey[normKey(g.title)]||0;
+ const mk=findKey(PT.byKey,g.title);
+ const mine=mk?(PT.byKey[mk]||0):0;
  const tot=await loadGameTotals();
- const all=tot[normKey(g.title)];
+ const tk=findKey(tot,g.title);
+ const all=tk?tot[tk]:null;
  const bits=[];
  if(mine)bits.push('وقت لعبك: '+fmtDur(mine));
  if(all&&all.secs)bits.push('اللاعبين هنا: '+fmtDur(all.secs)+(all.players?' ('+all.players+' لاعب)':''));
