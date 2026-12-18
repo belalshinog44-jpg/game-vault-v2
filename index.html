@@ -217,7 +217,7 @@ body.t-neon{--bg:#0a0a12;--card:#141326;--line:#2a2350;--tx:#f4f0ff;--mu:#b9aee0
 #tour{position:fixed;inset:0;z-index:130;display:none;pointer-events:none}
 #tour.on{display:block}
 #tour .spot{position:absolute;border-radius:14px;border:2px solid var(--p);box-shadow:0 0 0 9999px rgba(6,7,16,.74);transition:left .22s ease-out,top .22s ease-out,width .22s ease-out,height .22s ease-out}
-#tour .tip{position:absolute;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 14px 44px rgba(0,0,0,.55);pointer-events:auto;transition:left .22s ease-out,top .22s ease-out}
+#tour .tip{position:absolute;background:#1a1c33;color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 14px 44px rgba(0,0,0,.55);pointer-events:auto;transition:left .22s ease-out,top .22s ease-out}
 #tour .tip .tt{font-weight:800;margin-bottom:6px}
 #tour .tip .tb{color:var(--mu);font-size:.92rem;line-height:1.85}
 #tour .tip .tr{display:flex;gap:8px;margin-top:12px;align-items:center}
@@ -226,6 +226,8 @@ body.t-neon{--bg:#0a0a12;--card:#141326;--line:#2a2350;--tx:#f4f0ff;--mu:#b9aee0
 #tour .dots{display:flex;gap:5px;margin-inline-start:auto}
 #tour .dots i{width:6px;height:6px;border-radius:50%;background:var(--line);display:block}
 #tour .dots i.on{background:var(--p)}
+body.light #tour .tip,body.t-paper #tour .tip{background:#fffdf8;color:#241f18}
+body.light #tour .tip .tb,body.t-paper #tour .tip .tb{color:#5c5346}
 </style>
 </head>
 <body>
