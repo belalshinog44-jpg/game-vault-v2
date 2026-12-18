@@ -650,6 +650,12 @@ const SB_URL = "https://ffwwdpjdbbfpcbkvnblw.supabase.co";
 const SB_KEY = "sb_publishable_wgIEwaNhrXsoyaeP0nuQUw_gXSPJhB4";
 
 let GAMES=[];
+window.fillPickers=function fillPickers(){
+ const pg=$('pg');if(pg){pg.innerHTML='<option value="0">من غير لعبة</option>';
+  GAMES.forEach(g=>{const o=document.createElement('option');o.value=g.id;o.textContent=g.title;pg.appendChild(o)})}
+ const gn=$('gen');if(gn){gn.innerHTML='<option value="">كل الأنواع</option>';
+  [...new Set(GAMES.map(g=>g.genre))].sort().forEach(g=>{const o=document.createElement('option');o.value=g;o.textContent=g;gn.appendChild(o)})}
+}
 function setGames(list){
  GAMES=Array.isArray(list)?list:[];
  for(const k in GMAP)delete GMAP[k];
@@ -1266,12 +1272,6 @@ function go(t){
 }
 
 /* ================= الألعاب ================= */
-function fillPickers(){
- const pg=$('pg');if(pg){pg.innerHTML='<option value="0">من غير لعبة</option>';
-  GAMES.forEach(g=>{const o=document.createElement('option');o.value=g.id;o.textContent=g.title;pg.appendChild(o)})}
- const gn=$('gen');if(gn){gn.innerHTML='<option value="">كل الأنواع</option>';
-  [...new Set(GAMES.map(g=>g.genre))].sort().forEach(g=>{const o=document.createElement('option');o.value=g;o.textContent=g;gn.appendChild(o)})}
-}
 const GMAP={};
 let shown=40,FLT='all';
 ['q','gen'].forEach(i=>{$(i).oninput=()=>{shown=40;renderGames()};$(i).onchange=()=>{shown=40;renderGames()}});
