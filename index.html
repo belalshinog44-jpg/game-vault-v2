@@ -256,6 +256,14 @@ h1,h2,h3,h4{line-height:1.5}
 .authsub{text-align:center;margin:-4px 0 16px;line-height:1.9;color:var(--mu)}
 .skip{position:absolute;inset-inline-start:-9999px;top:8px;z-index:200;background:var(--card);color:var(--tx);padding:10px 14px;border-radius:12px;border:1px solid var(--line);font-weight:700}
 .skip:focus{inset-inline-start:8px}
+/* ==== تصويت وتعليقات ==== */
+.vrow{display:flex;align-items:center;gap:6px}
+.vb{background:var(--b2);color:var(--mu);border:1px solid var(--line);border-radius:10px;min-width:38px;min-height:36px;padding:0 8px;font-size:.85rem;font-weight:800;line-height:1}
+.vb.on.up{background:#2e7d32;border-color:#2e7d32;color:#fff}
+.vb.on.dn{background:#b3402f;border-color:#b3402f;color:#fff}
+.vsc{font-weight:800;min-width:26px;text-align:center}
+.cmt{margin-top:8px;padding-inline-start:8px;border-inline-start:2px solid var(--line)}
+.ctext{white-space:pre-wrap;word-break:break-word;margin:4px 0;line-height:1.7}
 </style>
 </head>
 <body>
@@ -293,6 +301,13 @@ h1,h2,h3,h4{line-height:1.5}
 <textarea id="pt" rows="3" maxlength="500" placeholder="بتلعب إيه؟ عايز تسأل أو تنصح؟" style="margin:8px 0"></textarea>
 <div class="row"><select id="pg" class="f"><option value="0">من غير لعبة</option></select><label class="g" style="border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600;color:var(--tx)">📎 صورة/ملف<input id="pf" type="file" class="hide" accept="image/*,.txt,.pdf,.zip,.rar,.7z,.sav,.save,.json,.ini,.cfg,.dat,.log"></label><button id="pgo">نشر</button></div>
 <p id="pfi" class="mu" style="margin-top:6px"></p></div>
+<div class="row" id="fsort" style="margin:10px 0;flex-wrap:wrap;gap:6px">
+<button class="chip on" data-fs="new">الأحدث</button>
+<button class="chip" data-fs="best">الأفضل</button>
+<span class="mu" style="margin-inline-start:auto">التعليقات:</span>
+<button class="chip on" data-cs2="top">الأعلى</button>
+<button class="chip" data-cs2="new">الأحدث</button>
+</div>
 <div id="feed"></div>
 <button id="more" class="g hide" style="width:100%">شوف منشورات أقدم</button>
 </section>
@@ -594,7 +609,7 @@ function authErr(e){
 }
 
 /* مسارات التطبيق -> جداول قاعدة البيانات */
-const SUB={completions:'completions',wishlist:'wishlist',saveFiles:'saves',likes:'post_likes',comments:'post_comments',media:'post_media',messages:'messages'};
+const SUB={completions:'completions',wishlist:'wishlist',saveFiles:'saves',likes:'post_likes',comments:'post_comments',media:'post_media',messages:'messages',cvotes:'comment_votes'};
 function parsePath(path){
  const s=String(path).split('/').filter(Boolean);
  if(!s.length)return null;
@@ -617,6 +632,11 @@ function parsePath(path){
   if(n===4&&SUB[c])return{t:SUB[c],parent:b,id:d};
   return null;
  }
+ if(a==='comments'&&c==='votes'){
+  if(n===3)return{t:'comment_votes',parent:b};
+  if(n===4)return{t:'comment_votes',parent:b,id:d};
+  return null;
+ }
  if(a==='chats'){
   if(n===1)return{t:'chats'};
   if(n===2)return{t:'chats',id:b};
@@ -634,13 +654,13 @@ function valOf(v){
 }
 function snap(rows){
  return{
-  docs:rows.map(r=>({id:r.id,exists:true,data:()=>fromDB(r.data||{})})),
+  docs:rows.map(r=>({id:r.id,parent:r.parent||null,exists:true,data:()=>fromDB(r.data||{})})),
   size:rows.length,empty:!rows.length,
   forEach:function(cb){this.docs.forEach(cb)}
  };
 }
 async function fetchRows(st){
- let q=SB.from(st.t).select('id,data');
+ let q=SB.from(st.t).select('id,parent,data');
  if(st.parent)q=q.eq('parent',st.parent);
  for(const f of st.filters){
   if(f[0]==='cs')q=q.filter('data->'+colOf(f[1]),'cs',JSON.stringify([valOf(f[2])]));
@@ -1691,47 +1711,153 @@ $('pgo').onclick=async()=>{
  }catch(e){toast(typeof e==='string'?wErr(e):errMsg(e))}
  btn.textContent='نشر';btn.disabled=false;
 };
-async function postCard(d){
- const p=d.data(),id=d.id;
- const [lk,cm]=await Promise.all([
-  db.collection('posts/'+id+'/likes').get().catch(()=>({docs:[],size:0})),
-  db.collection('posts/'+id+'/comments').orderBy('at').get().catch(()=>({docs:[]}))
- ]);
- const liked=lk.docs.some(x=>x.id===me.uid);
+/* ===== الخلاصة: تصويت و تعليقات متشعبة ===== */
+let FEED_SORT='new', CMT_SORT='top', FEED_DATA=null, FEED_LAST=null, COLLAPSED={};
+function voteScore(rows,key){let s=0;rows.forEach(r=>{if(r.parent===key)s+=(+r.d.v||1)});return s}
+function myVoteP(rows,key){const r=rows.find(x=>x.parent===key&&x.d.uid===me.uid);return r?(+r.d.v||1):0}
+function myVoteC(rows,key){const r=rows.find(x=>x.parent===key&&x.d.uid===me.uid);return r?(+r.d.v||1):0}
+function voteRow(kind,id,score,mine){
+ return '<div class="vrow"><button class="vb'+(mine===1?' on up':'')+'" data-vote="'+id+'" data-k="'+kind+'" data-v="1" aria-label="تصويت لأعلى">▲</button>'
+  +'<span class="vsc">'+score+'</span>'
+  +'<button class="vb'+(mine===-1?' on dn':'')+'" data-vote="'+id+'" data-k="'+kind+'" data-v="-1" aria-label="تصويت لأسفل">▼</button></div>';
+}
+function cmtTree(comments,cvotes){
+ const byParent={},score={};
+ comments.forEach(c=>{const pid=(c.d.pid||'');(byParent[pid]=byParent[pid]||[]).push(c)});
+ cvotes.forEach(v=>{score[v.parent]=(score[v.parent]||0)+(+v.d.v||1)});
+ return {byParent:byParent,score:score};
+}
+function renderThread(postId,tree,parentId,depth,out,cvotes){
+ let list=(tree.byParent[parentId]||[]).slice();
+ if(CMT_SORT==='top')list.sort((a,b)=>(tree.score[b.id]||0)-(tree.score[a.id]||0)||String(a.d.at||'').localeCompare(String(b.d.at||'')));
+ else list.sort((a,b)=>String(b.d.at||'').localeCompare(String(a.d.at||'')));
+ list.forEach(c=>{
+  const kids=(tree.byParent[c.id]||[]).length;
+  const collapsed=!!COLLAPSED[c.id];
+  const mine=c.d.uid===me.uid;
+  out.push('<div class="cmt" style="margin-inline-start:'+(Math.min(depth,3)*14)+'px">'
+   +'<div class="row"><a href="#" data-u="'+esc(c.d.uid)+'" class="f">'+esc(c.d.username||'لاعب')+'</a><span class="mu">'+ago(c.d.at)+'</span>'
+   +(kids?'<button class="g sm" data-col="'+c.id+'">'+(collapsed?'+'+kids:'−')+'</button>':'')
+   +(mine?'<button class="g sm" data-dc="'+postId+'/'+c.id+'">✕</button>':'')+'</div>'
+   +'<div class="ctext">'+esc(c.d.text)+'</div>'
+   +'<div class="row" style="gap:8px">'+voteRow('c',c.id,tree.score[c.id]||0,myVoteC(cvotes,c.id))
+   +'<button class="g sm" data-rc="'+c.id+'">رد</button></div></div>');
+  if(!collapsed&&kids&&depth<8)renderThread(postId,tree,c.id,depth+1,out,cvotes);
+ });
+ return out;
+}
+function postCard(post,data){
+ const p=post.p,id=post.id;
  const g=p.gameId?GMAP[p.gameId]:null;
+ const score=voteScore(data.votes,id), mine=myVoteP(data.votes,id);
+ const tree=cmtTree(data.comments.filter(c=>c.parent===id),data.cvotes);
+ const thread=renderThread(id,tree,'',0,[],data.cvotes);
+ const total=data.comments.filter(c=>c.parent===id).length;
  return '<div class="box" data-p="'+id+'"><div class="row"><a href="#" data-u="'+esc(p.uid)+'" class="f">'+esc(p.username)+'</a><span class="mu">'+ago(p.at)+'</span>'+(p.uid===me.uid?'<button class="rd" data-dp="'+id+'">حذف</button>':'')+'</div>'
  +(g?'<span class="tag ltr">🎮 '+esc(g.title)+'</span>':'')
  +'<p style="margin:8px 0;white-space:pre-wrap;word-break:break-word">'+esc(p.text)+'</p>'
  +(p.attKind?'<button class="g" data-md="'+id+'" data-k="'+esc(p.attKind)+'"'+(p.attKey?' data-key="'+esc(p.attKey)+'"':'')+' data-n="'+esc(p.attName||'file')+'">'+(p.attKind==='image'?'🖼 عرض الصورة':'📎 '+esc(p.attName||'ملف'))+' ('+fmt(p.attSize||0)+')</button>':'')
- +'<div class="row"><button class="'+(liked?'ok':'g')+'" data-lk="'+id+'" data-l="'+(liked?1:0)+'">👍 '+(lk.size||0)+'</button></div>'
- +'<div style="margin-top:8px">'+cm.docs.map(c=>{const x=c.data();return '<div class="li"><span class="f"><a href="#" data-u="'+esc(x.uid)+'">'+esc(x.username)+'</a>: '+esc(x.text)+'</span>'+((x.uid===me.uid||p.uid===me.uid)?'<button class="g" data-dc="'+id+'/'+c.id+'">✕</button>':'')+'</div>'}).join('')+'</div>'
- +'<div class="row" style="margin-top:6px"><input class="f" maxlength="300" placeholder="اكتب تعليق" data-ci="'+id+'"><button data-cs="'+id+'">رد</button></div></div>';
+ +'<div class="row" style="margin-top:8px">'+voteRow('p',id,score,mine)+'<span class="mu">'+(total?total+' تعليق':'')+'</span></div>'
+ +(thread.length?'<div style="margin-top:8px">'+thread.join('')+'</div>':'')
+ +'<div class="row" style="margin-top:8px"><input class="f" maxlength="300" placeholder="اكتب تعليق" data-ci="'+id+'"><button data-cs="'+id+'">رد</button></div></div>';
+}
+async function feedPage(append){
+ const lim=FEED_SORT==='best'?40:15;
+ let q=db.collection('posts').orderBy('at','desc').limit(lim);
+ if(append&&FEED_LAST)q=q.startAfter(FEED_LAST);
+ const s=await q.get();
+ if(s.docs.length)FEED_LAST=s.docs[s.docs.length-1];
+ let posts=s.docs.map(d=>({id:d.id,p:d.data()}));
+ const ids=posts.map(x=>x.id);
+ let votes=[],comments=[],cvotes=[];
+ if(ids.length){
+  const v=await db.collection('post_likes').where('parent','in',ids).limit(800).get().catch(()=>null);
+  if(v)votes=v.docs.map(d=>({id:d.id,parent:d.parent,d:d.data()}));
+  const c=await db.collection('post_comments').where('parent','in',ids).limit(600).get().catch(()=>null);
+  if(c)comments=c.docs.map(d=>({id:d.id,parent:d.parent,d:d.data()}));
+  const cids=comments.map(x=>x.id);
+  if(cids.length){
+   const cv=await db.collection('comment_votes').where('parent','in',cids).limit(800).get().catch(()=>null);
+   if(cv)cvotes=cv.docs.map(d=>({id:d.id,parent:d.parent,d:d.data()}));
+  }
+ }
+ if(FEED_SORT==='best'){
+  const sc={};votes.forEach(v=>{sc[v.parent]=(sc[v.parent]||0)+(+v.d.v||1)});
+  posts.sort((a,b)=>(sc[b.id]||0)-(sc[a.id]||0)||String(b.p.at||'').localeCompare(String(a.p.at||'')));
+  posts=posts.slice(0,15);
+ }
+ return {posts:posts,votes:votes,comments:comments,cvotes:cvotes,more:s.docs.length>=lim&&FEED_SORT!=='best'};
+}
+function paintFeed(){
+ if(!FEED_DATA)return;
+ $('feed').innerHTML=FEED_DATA.posts.map(p=>postCard(p,FEED_DATA)).join('')||'<div class="box mu">لسه مفيش منشورات. كن أول واحد!</div>';
+ $('more').classList.toggle('hide',!FEED_DATA.more);
 }
 async function loadFeed(reset){
- if(reset){feedLast=null;$('feed').innerHTML='<div class="box"><div class="skel"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:55%"></div></div>'}
+ if(reset){FEED_LAST=null;$('feed').innerHTML='<div class="box"><div class="skel"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:55%"></div></div>'}
  try{
-  let q=db.collection('posts').orderBy('at','desc').limit(15);
-  if(feedLast)q=q.startAfter(feedLast);
-  const s=await q.get();
-  if(s.docs.length)feedLast=s.docs[s.docs.length-1];
-  const cards=await Promise.all(s.docs.map(postCard));
-  if(reset)$('feed').innerHTML=cards.join('')||'<div class="box mu">لسه مفيش منشورات. كن أول واحد!</div>';
-  else $('feed').insertAdjacentHTML('beforeend',cards.join(''));
-  $('more').classList.toggle('hide',s.docs.length<15);
+  const page=await feedPage(!reset);
+  if(reset||!FEED_DATA){FEED_DATA=page}
+  else{
+   FEED_DATA.posts=FEED_DATA.posts.concat(page.posts);
+   FEED_DATA.votes=FEED_DATA.votes.concat(page.votes);
+   FEED_DATA.comments=FEED_DATA.comments.concat(page.comments);
+   FEED_DATA.cvotes=FEED_DATA.cvotes.concat(page.cvotes);
+   FEED_DATA.more=page.more;
+  }
+  paintFeed();
  }catch(e){
   if(reset)$('feed').innerHTML='<div class="box mu">'+esc(errMsg(e))+'</div>';
   else toast(errMsg(e));
  }
 }
 $('more').onclick=()=>loadFeed(false);
+$('fsort').onclick=e=>{const b=e.target.closest('[data-fs],[data-cs2]');if(!b)return;
+ if(b.dataset.fs){FEED_SORT=b.dataset.fs;[...$('fsort').querySelectorAll('[data-fs]')].forEach(x=>x.classList.toggle('on',x===b));loadFeed(true)}
+ else{CMT_SORT=b.dataset.cs2;[...$('fsort').querySelectorAll('[data-cs2]')].forEach(x=>x.classList.toggle('on',x===b));paintFeed()}
+};
 async function feedClick(e,after){
  const d=e.target.dataset;if(!d)return;
  try{
   if(d.u){e.preventDefault();return openUser(d.u)}
-  if(d.lk){const ref=db.doc('posts/'+d.lk+'/likes/'+me.uid);if(d.l==='1')await ref.delete();else await ref.set({uid:me.uid,at:TS()});after()}
+  if(d.vote){
+   const kind=d.k==='c'?'c':'p', want=+d.v||1;
+   const mine=kind==='c'?myVoteC(FEED_DATA.cvotes,d.vote):myVoteP(FEED_DATA.votes,d.vote);
+   const path=kind==='c'?('comments/'+d.vote+'/votes/'+me.uid):('posts/'+d.vote+'/likes/'+me.uid);
+   const ref=db.doc(path);
+   if(mine===want)await ref.delete();else await ref.set({uid:me.uid,v:want,at:TS()});
+   const list=kind==='c'?FEED_DATA.cvotes:FEED_DATA.votes;
+   const i=list.findIndex(x=>x.parent===d.vote&&x.d.uid===me.uid);
+   if(mine===want){if(i>-1)list.splice(i,1)}
+   else if(i>-1)list[i].d.v=want;
+   else list.push({id:me.uid,parent:d.vote,d:{uid:me.uid,v:want}});
+   paintFeed();return;
+  }
   if(d.cs){const inp=e.target.parentNode.querySelector('input');const t=inp.value.trim();if(!t)return;
-   await db.collection('posts/'+d.cs+'/comments').add({uid:me.uid,username:me.username,text:t.slice(0,300),at:TS()});after()}
-  if(d.dc){await db.doc('posts/'+d.dc.split('/')[0]+'/comments/'+d.dc.split('/')[1]).delete();after()}
+   const s=await db.collection('posts/'+d.cs+'/comments').add({uid:me.uid,username:me.username,text:t.slice(0,300),at:TS()});
+   FEED_DATA.comments.push({id:s.id,parent:d.cs,d:{uid:me.uid,username:me.username,text:t.slice(0,300),at:new Date().toISOString()}});
+   paintFeed();return;
+  }
+  if(d.rc){
+   const host=e.target.closest('.cmt');
+   if(host&&!host.querySelector('[data-ri]')){
+    host.insertAdjacentHTML('beforeend','<div class="row" style="margin-top:6px"><input class="f" maxlength="300" placeholder="رد على التعليق" data-ri="'+d.rc+'"><button data-rs="'+d.rc+'">إرسال</button></div>');
+   }
+   return;
+  }
+  if(d.rs){
+   const box=e.target.parentNode.querySelector('input');const t=box.value.trim();if(!t)return;
+   const pid=e.target.closest('[data-p]').dataset.p;
+   const s=await db.collection('posts/'+pid+'/comments').add({uid:me.uid,username:me.username,text:t.slice(0,300),pid:d.rs,at:TS()});
+   FEED_DATA.comments.push({id:s.id,parent:pid,d:{uid:me.uid,username:me.username,text:t.slice(0,300),pid:d.rs,at:new Date().toISOString()}});
+   paintFeed();return;
+  }
+  if(d.col){COLLAPSED[d.col]=!COLLAPSED[d.col];paintFeed();return}
+  if(d.dc){
+   const cid=d.dc.split('/')[1];
+   await db.doc('posts/'+d.dc.split('/')[0]+'/comments/'+cid).delete();
+   FEED_DATA.comments=FEED_DATA.comments.filter(c=>c.id!==cid);paintFeed();return;
+  }
   if(d.md){return showMedia(d.md,e.target)}
   if(d.dp){
    if(!confirm('تحذف المنشور؟'))return;
