@@ -658,10 +658,7 @@ window.fillPickers=function fillPickers(){
 }
 function setGames(list){
  GAMES=Array.isArray(list)?list:[];
- for(const k in GMAP)delete GMAP[k];
- GAMES.forEach(g=>GMAP[g.id]=g);
- try{if(typeof renderGames==='function'&&!$('p-games').classList.contains('hide'))renderGames()}catch(e){}
- try{if(typeof fillPickers==='function')fillPickers()}catch(e){}
+ try{if(typeof window.__gamesHook==='function')window.__gamesHook(GAMES)}catch(e){}
 }
 function loadGames(){
  try{const c=JSON.parse(localStorage.getItem('gamesCache')||'null');if(c&&c.list&&c.list.length)setGames(c.list)}catch(e){}
@@ -1273,6 +1270,13 @@ function go(t){
 
 /* ================= الألعاب ================= */
 const GMAP={};
+window.__gamesHook=function(list){
+ for(const k in GMAP)delete GMAP[k];
+ list.forEach(g=>GMAP[g.id]=g);
+ try{window.fillPickers()}catch(e){}
+ try{if(!$('p-games').classList.contains('hide'))renderGames()}catch(e){}
+};
+if(GAMES.length)window.__gamesHook(GAMES);
 let shown=40,FLT='all';
 ['q','gen'].forEach(i=>{$(i).oninput=()=>{shown=40;renderGames()};$(i).onchange=()=>{shown=40;renderGames()}});
 $('flt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;
