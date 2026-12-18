@@ -383,10 +383,7 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 </div>
 </div>
 <button class="pbtn primary" id="pEdit">تعديل البروفايل</button>
-<div class="prow2">
 <button class="pbtn" id="pSet">⚙️ الإعدادات</button>
-<button class="pbtn" id="pTime">⏱ وقت اللعب</button>
-</div>
 <div class="seg ptabs" id="ptabs">
 <button data-pt="main" class="on">الملف</button>
 <button data-pt="stats">إحصائياتي</button>
@@ -396,7 +393,7 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 <div id="ptmain">
 <div class="box"><div class="row" style="justify-content:space-between"><h3 style="margin:0">ملفاتي <span id="mysavecount" class="mu"></span></h3><button class="g sm" id="msrld">تحديث</button></div>
 <div id="mysaves2" style="margin-top:8px"><div class="skel"></div><div class="skel" style="width:70%"></div></div></div>
-<div class="box"><div class="row" style="justify-content:space-between"><h3 style="margin:0">⏱ وقت اللعب</h3><button class="g sm" id="ptGo2">المفتاح</button></div>
+<div class="box"><h3>⏱ وقت اللعب</h3>
 <div id="ptProfile" class="mu" style="margin-top:8px">...</div></div>
 <div class="box"><h3>أكتر أنواع بتحبها</h3><div id="genrebars" style="margin-top:8px"></div></div>
 <div class="box"><h3>مين خلّص أكتر؟</h3><div id="board" class="mu" style="margin-top:8px">...</div></div>
@@ -557,9 +554,6 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 <div id="thlist" style="margin-top:12px"></div>
 </div></div>
 
-
-<button class="g wide" id="ptNew" style="margin-top:10px">+ مفتاح جديد للكمبيوتر</button>
-</div></div>
 
 
 <div id="wel" aria-hidden="true"><button class="g wskip" id="welSkip">تخطي</button>
@@ -2171,8 +2165,6 @@ $('pEdit').onclick=()=>{renderProfile();showModal('epm')};
 $('epx').onclick=()=>$('epm').classList.remove('on');
 $('epm').onclick=e=>{if(e.target===$('epm'))$('epm').classList.remove('on')};
 $('pSet').onclick=()=>showModal('sm');
-$('pTime').onclick=()=>{showModal('sm');paintDevices()};
-$('ptGo2').onclick=()=>{showModal('sm');paintDevices()};
 $('ptabs').onclick=e=>{const b=e.target.closest('[data-pt]');if(!b)return;
  [...$('ptabs').querySelectorAll('[data-pt]')].forEach(x=>x.classList.toggle('on',x===b));
  ['main','stats','friends'].forEach(k=>$('pt'+k).classList.toggle('hide',k!==b.dataset.pt));
