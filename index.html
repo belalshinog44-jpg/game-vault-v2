@@ -818,6 +818,11 @@ function applyLook(){
 /* ================= أدوات ================= */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MODALS=['gm','upm','um','nm','sm','thm','dm','im','ptm'];
+function closeModals(except){
+ MODALS.forEach(function(m){if(m===except)return;const el=$(m);if(el)el.classList.remove('on')});
+}
+function showModal(id){closeModals(id);const el=$(id);if(el)el.classList.add('on')}
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3500)}
 function skel(n){return '<div class="skel"></div>'.repeat(n||3)}
 function fmt(n){n=+n||0;return n>1048576?(n/1048576).toFixed(1)+' MB':n>1024?(n/1024).toFixed(0)+' KB':n+' B'}
@@ -910,7 +915,7 @@ $('setb').onclick=()=>openSettings();
 $('nx').onclick=()=>$('nm').classList.remove('on');
 $('sx').onclick=()=>$('sm').classList.remove('on');
 $('ix').onclick=()=>$('im').classList.remove('on');
-$('instBtn').onclick=()=>$('im').classList.add('on');
+$('instBtn').onclick=()=>showModal('im');
 ['nm','sm','im'].forEach(id=>{$(id).onclick=e=>{if(e.target===$(id))$(id).classList.remove('on')}});
 window.addEventListener('online',()=>{netBar();toast('رجع النت ✅')});
 window.addEventListener('offline',netBar);
@@ -978,7 +983,7 @@ const TOUR=[
  {sel:'#pAddContact',title:'وسيلة تواصل',text:'ضيف ديسكورد أو واتساب أو أي حاجة، عشان الناس توصلك من صفحة اللاعبين.',enter:()=>go('profile')},
  {sel:'#thOpen',title:'الثيم',text:'فيه 10 ثيمات، منهم الزجاجي والورق. اختار اللي يريحك.',enter:()=>openSettings(),exit:()=>{const x=$('sx');if(x)x.click()}}
 ];
-let tourI=0,tourOn=false;
+let tourI=0,tourOn=false,tourBusy=false;
 function tourStart(){
  if(!me)return;
  tourI=0;tourOn=true;
@@ -1002,7 +1007,9 @@ function tourStep(){
  $('tDots').innerHTML=TOUR.map((_,i)=>'<i class="'+(i===tourI?'on':'')+'"></i>').join('');
  $('tPrev').style.visibility=tourI?'visible':'hidden';
  $('tNext').textContent=(tourI===TOUR.length-1)?'خلصنا':'التالي';
+ tourBusy=true;
  if(st.enter)try{st.enter()}catch(e){}
+ setTimeout(()=>{tourBusy=false},420);
  setTimeout(()=>{
   if(!tourOn)return;
   const el=document.querySelector(st.sel);
@@ -1033,7 +1040,10 @@ let tourRT=null;
 function tourReposition(){
  if(!tourOn)return;
  clearTimeout(tourRT);
- tourRT=setTimeout(()=>{const st=TOUR[tourI];const el=st&&document.querySelector(st.sel);if(el)placeTour(el)},80);
+ tourRT=setTimeout(()=>{
+  const st=TOUR[tourI];const el=st&&document.querySelector(st.sel);
+  if(el)placeTour(el);else tourEnd(true);
+ },80);
 }
 window.addEventListener('scroll',tourReposition,true);
 window.addEventListener('resize',tourReposition);
@@ -1047,6 +1057,8 @@ document.addEventListener('click',e=>{
 const TABS=['feed','games','players','profile','chat'];
 $('tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)go(b.dataset.t)};
 function go(t){
+ closeModals();
+ if(tourOn&&!tourBusy)tourEnd(true);
  [...$('tabs').querySelectorAll('button')].forEach(b=>b.classList.toggle('on',b.dataset.t===t));
  TABS.forEach(x=>$('p-'+x).classList.toggle('hide',x!==t));
  window.scrollTo(0,0);
@@ -1097,7 +1109,7 @@ $('gm').onclick=e=>{if(e.target===$('gm'))$('gm').classList.remove('on')};
 
 async function openGame(id){
  const g=GMAP[id];if(!g)return;
- curGame=g;$('gm').classList.add('on');
+ curGame=g;showModal('gm');
  $('gt').textContent=g.title;
  $('gi').textContent=g.genre+(g.year?' · '+g.year:'')+(g.multiplayer?' · أونلاين':'');
  const gb=$('gbig');gb.classList.add('hide');
@@ -1245,7 +1257,7 @@ function openUpload(){
  $('upfile').value='';$('upfileinfo').textContent='';$('uperr').textContent='';
  $('upgame').textContent=curGame?curGame.title:'';
  [...$('upvis').children].forEach(x=>x.classList.toggle('on',x.dataset.v===upVis));
- $('upm').classList.add('on');
+ showModal('upm');
 }
 $('upbtn').onclick=openUpload;
 $('upx').onclick=()=>$('upm').classList.remove('on');
@@ -1681,7 +1693,7 @@ $('ux').onclick=()=>$('um').classList.remove('on');
 $('um').onclick=e=>{if(e.target===$('um'))$('um').classList.remove('on')};
 async function openUser(uid){
  viewUid=uid;
- $('um').classList.add('on');
+ showModal('um');
  $('un').textContent='...';$('ubio').textContent='';$('uposts').textContent='';$('uact').innerHTML='';$('ubadges').innerHTML='';$('usaves').textContent='...';
  try{
   const d=await db.doc('users/'+uid).get();
@@ -1822,7 +1834,7 @@ function paintNotif(items){
  $('nlist').innerHTML=items.map(t=>'<div class="li">'+esc(t)+'</div>').join('')||'<p class="mu">مفيش إشعارات جديدة</p>';
 }
 function openNotifs(){
- $('nm').classList.add('on');
+ showModal('nm');
  LS.set('seen',Date.now());
  $('nbadge').classList.add('hide');
  checkNotifs(true);
@@ -1830,14 +1842,14 @@ function openNotifs(){
 
 /* ================= الإعدادات ================= */
 function openSettings(){
- $('sm').classList.add('on');
+ showModal('sm');
  $('saverBtn').textContent=S.saver?'إيقاف':'تشغيل';
  $('saverBtn').className=S.saver?'ok':'g';
  $('saverStat').textContent=(S.loaded||0)?('حمّلت '+(S.loaded)+' صورة بنفسك'):'مفيش صور اتحملت لحد دلوقتي';
  paintThemes();
  $('fs1').classList.toggle('on',+S.fs!==2);$('fs2').classList.toggle('on',+S.fs===2);
 }
-$('thOpen').onclick=()=>{paintThemes();$('thm').classList.add('on')};
+$('thOpen').onclick=()=>{paintThemes();showModal('thm')};
 $('thx').onclick=()=>$('thm').classList.remove('on');
 $('thm').onclick=e=>{if(e.target===$('thm'))$('thm').classList.remove('on')};
 $('thlist').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;
@@ -1891,7 +1903,7 @@ function openDM(uid){
  const u=users[uid]||{username:'...'};
  $('dmav').innerHTML=avHtml(u);$('dmname').innerHTML=nameHtml(u);
  $('dmmsgs').innerHTML='<p class="mu">بنحمّل…</p>';
- $('dm').classList.add('on');
+ showModal('dm');
  if(dmUnsub){dmUnsub();dmUnsub=null}
  dmUnsub=db.collection('chats/'+dmId(uid)+'/messages').orderBy('at','desc').limit(50).onSnapshot(
   s=>{
@@ -2078,7 +2090,7 @@ async function paintDevices(){
   (d.revoked?'':'<button class="g sm" data-ptrev="'+esc(d.id)+'">إلغاء</button>')+
   '</div>').join('');
 }
-$('ptOpen').onclick=()=>{$('ptm').classList.add('on');$('ptnew').classList.add('hide');$('ptnew').innerHTML='';paintDevices()};
+$('ptOpen').onclick=()=>{showModal('ptm');$('ptnew').classList.add('hide');$('ptnew').innerHTML='';paintDevices()};
 $('ptx').onclick=()=>$('ptm').classList.remove('on');
 $('ptm').onclick=e=>{
  if(e.target===$('ptm')){$('ptm').classList.remove('on');return}
