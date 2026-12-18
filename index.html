@@ -227,7 +227,7 @@ body.glass input,body.glass textarea,body.glass select{background:rgba(255,255,2
 <div class="seg" id="chatseg"><button data-c="dm" class="on">الشات</button><button data-c="lfg">جروبات</button></div>
 
 <div id="chatdm">
-<div id="chatlist"><p class="mu">بنحمّل…</p></div>
+<div id="chatlist"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
 </div>
 
 <div id="chatlfg" class="hide">
@@ -274,7 +274,7 @@ body.glass input,body.glass textarea,body.glass select{background:rgba(255,255,2
 <div id="fres" style="margin-top:8px"></div>
 <div id="freqw" class="hide" style="margin-top:8px"><div class="h4" style="margin-top:0">طلبات صداقة</div><div id="freq" class="mu">مفيش</div></div></div>
 <div class="box"><div class="row" style="justify-content:space-between"><h3 style="margin:0">ملفاتي <span id="mysavecount" class="mu"></span></h3><button class="g sm" id="msrld">تحديث</button></div>
-<div id="mysaves2" style="margin-top:8px"><p class="mu">بنحمّل…</p></div></div>
+<div id="mysaves2" style="margin-top:8px"><div class="skel"></div><div class="skel" style="width:70%"></div></div></div>
 <div class="box"><h3>مين خلّص أكتر؟</h3><p class="mu">ترتيبك وترتيب أصدقائك بعدد الألعاب اللي خلصوها.</p><div id="board" class="mu">...</div></div>
 <div class="box"><h3>إحصائياتي</h3><div id="stats"></div></div>
 <div class="box"><h3>أكتر أنواع بتحبها</h3><div id="genrebars"></div></div>
@@ -690,6 +690,7 @@ function applyLook(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3500)}
+function skel(n){return '<div class="skel"></div>'.repeat(n||3)}
 function fmt(n){n=+n||0;return n>1048576?(n/1048576).toFixed(1)+' MB':n>1024?(n/1024).toFixed(0)+' KB':n+' B'}
 const ago=t=>{if(!t||!t.toDate)return 'الآن';const s=(Date.now()-t.toDate())/1000;return s<60?'الآن':s<3600?Math.floor(s/60)+' د':s<86400?Math.floor(s/3600)+' س':Math.floor(s/86400)+' يوم'};
 function errMsg(e){const c=(e&&e.code)||'';const m=(e&&e.message)||'';
@@ -1416,7 +1417,7 @@ async function postCard(d){
  +'<div class="row" style="margin-top:6px"><input class="f" maxlength="300" placeholder="اكتب تعليق" data-ci="'+id+'"><button data-cs="'+id+'">رد</button></div></div>';
 }
 async function loadFeed(reset){
- if(reset){feedLast=null;$('feed').innerHTML='<div class="box mu">بنحمّل…</div>'}
+ if(reset){feedLast=null;$('feed').innerHTML='<div class="box"><div class="skel"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:55%"></div></div>'}
  try{
   let q=db.collection('posts').orderBy('at','desc').limit(15);
   if(feedLast)q=q.startAfter(feedLast);
