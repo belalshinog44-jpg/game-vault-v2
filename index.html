@@ -1015,7 +1015,18 @@ const MODALS=['gm','upm','um','nm','sm','thm','dm','im','abm','cp','pd','epm','b
 function closeModals(except){
  MODALS.forEach(function(m){if(m===except)return;const el=$(m);if(el)el.classList.remove('on')});
 }
-function showModal(id){closeModals(id);const el=$(id);if(el)el.classList.add('on')}
+function showModal(id){
+ closeModals(id);
+ const el=$(id);if(!el)return;
+ el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
+ el.classList.add('on');
+ const f=el.querySelector('input:not([type=file]),textarea,select,button');if(f)setTimeout(function(){try{f.focus({preventScroll:true})}catch(e){}},120);
+}
+document.addEventListener('keydown',function(e){
+ if(e.key!=='Escape')return;
+ const open=[...document.querySelectorAll('.modal.on')].pop();
+ if(open){open.classList.remove('on');e.preventDefault()}
+});
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3500)}
 function skel(n){return '<div class="skel"></div>'.repeat(n||3)}
 function fmt(n){n=+n||0;return n>1048576?(n/1048576).toFixed(1)+' MB':n>1024?(n/1024).toFixed(0)+' KB':n+' B'}
@@ -1634,12 +1645,12 @@ $('pContacts').addEventListener('click',e=>{
 function contactLinks(c){
  const v=String(c.value||'').trim(),l=String(c.label||'').trim();
  if(!v)return '';
- if(/^https?:\/\//i.test(v))return '<a class="tag ltr" target="_blank" rel="noopener" href="'+esc(v)+'">'+esc(l||v)+'</a>';
+ if(/^https?:\/\//i.test(v))return '<a class="tag ltr" target="_blank" rel="noopener" rel="noopener" href="'+esc(v)+'">'+esc(l||v)+'</a>';
  const digits=v.replace(/[^0-9]/g,'');
  if(digits.length>=8&&/whats|واتس|واتساب|phone|تليفون|موبايل/i.test(l+' '+v))
-  return '<a class="tag ltr" target="_blank" rel="noopener" href="https://wa.me/'+digits+'">'+esc(l)+': '+esc(v)+'</a>';
+  return '<a class="tag ltr" target="_blank" rel="noopener" rel="noopener" href="https://wa.me/'+digits+'">'+esc(l)+': '+esc(v)+'</a>';
  if(/discord/i.test(l))
-  return '<a class="tag ltr" target="_blank" rel="noopener" href="https://discord.com/users/'+encodeURIComponent(v.replace(/^@/,''))+'">'+esc(l)+': '+esc(v)+'</a>';
+  return '<a class="tag ltr" target="_blank" rel="noopener" rel="noopener" href="https://discord.com/users/'+encodeURIComponent(v.replace(/^@/,''))+'">'+esc(l)+': '+esc(v)+'</a>';
  return '<button class="tag ltr" data-cp="'+esc(v)+'">'+esc(l)+': '+esc(v)+'</button>';
 }
 async function renderPlayers(){
