@@ -36,6 +36,8 @@ DEFAULT_CFG = {
     "merge_seconds": 90,        # لو اللعبة رجعت تفتح في المدة دي، تتحسب نفس الجلسة
     "send_interval_seconds": 30,  # بين كل محاولة رفع والتانية لو فشلت
     "autostart": True,
+    "save_dirs": {},
+    "save_cap_mb": 50,
     "game_roots": [],           # فولدرات زيادة فيها ألعاب
     "ignore_exe": [],           # برامج زيادة تتجاهل
     "last_ok": "",
@@ -467,6 +469,126 @@ def detect(cfg, probe=None, _override=None):
     return found
 
 
+# ------------------------------------------------------------------ مجلدات الحفظ
+SAVE_ROOTS = ("Documents", "Documents/My Games", "Saved Games", "AppData/Roaming", "AppData/Local")
+
+
+def save_roots():
+    """المكانات اللي الألعاب بتحط فيها ملفات الحفظ."""
+    home = os.path.expanduser("~")
+    appdata = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+    local = os.environ.get("LOCALAPPDATA") or os.path.join(home, "AppData", "Local")
+    out = []
+    for r in (os.path.join(home, "Documents"), os.path.join(home, "Documents", "My Games"),
+              os.path.join(home, "Saved Games"), appdata, local):
+        if r and os.path.isdir(r):
+            out.append(r)
+    return out
+
+
+def _norm_name(txt):
+    return re.sub(r"[^a-z0-9]+", "", (txt or "").lower())
+
+
+def find_save_candidates(game, limit=8):
+    """يدور على فولدرات اسمها قريب من اسم اللعبة. مش بيخمّن، بيرجّع اللي لقاه بس."""
+    want = _norm_name(game)
+    if len(want) < 3:
+        return []
+    hits = []
+    for root in save_roots():
+        try:
+            for name in sorted(os.listdir(root)):
+                full = os.path.join(root, name)
+                if not os.path.isdir(full):
+                    continue
+                norm = _norm_name(name)
+                if len(norm) < 3:
+                    continue
+                if norm in want or want in norm:
+                    hits.append(full)
+                    if len(hits) >= limit:
+                        return hits
+        except OSError:
+            continue
+    return hits
+
+
+def folder_size(path, cap):
+    """حجم الفولدر، ويقف عند الحد ويرجّع None لو عدّاه."""
+    total = 0
+    for base, _dirs, files in os.walk(path):
+        for f in files:
+            try:
+                total += os.path.getsize(os.path.join(base, f))
+            except OSError:
+                continue
+            if total > cap:
+                return None
+    return total
+
+
+def zip_folder(path, dest, cap):
+    """يضغط الفولدر في ملف zip. يرجّع (مسار, حجم) أو (None, سبب)."""
+    import zipfile
+    if not os.path.isdir(path):
+        return None, "الفولدر مش موجود"
+    size = folder_size(path, cap)
+    if size is None:
+        return None, "كبير"
+    try:
+        tmp = dest + ".part"
+        skip = set(os.path.abspath(x) for x in (dest, tmp))
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+            for base, _dirs, files in os.walk(path):
+                for f in files:
+                    full = os.path.join(base, f)
+                    if os.path.abspath(full) in skip:
+                        continue
+                    rel = os.path.relpath(full, path)
+                    try:
+                        z.write(full, rel)
+                    except OSError:
+                        continue
+        os.replace(tmp, dest)
+        return dest, os.path.getsize(dest)
+    except (OSError, RuntimeError) as e:
+        log("zip failed %r" % (e,))
+        return None, "خطأ في الضغط"
+
+
+def upload_save(cfg, zip_path, name, game):
+    """يرفع ملف الحفظ لحسابه على الموقع. يرجّع (ok, تفاصيل)."""
+    tok = (cfg.get("token") or "").strip()
+    if not tok:
+        return False, "no_token"
+    base = (cfg.get("worker_url") or cfg["supabase_url"].rstrip("/") + "/functions/v1/save-files").rstrip("/")
+    size = os.path.getsize(zip_path)
+    headers = {"Authorization": "Bearer " + tok, "X-Device-Token": tok}
+    ok, info = http_post_json(base + "/sign-upload",
+                             {"name": name, "size": size, "type": "application/zip", "game": game},
+                             headers, timeout=25)
+    if not ok:
+        return False, str(info)
+    url = info.get("url") if isinstance(info, dict) else None
+    key = info.get("key") if isinstance(info, dict) else None
+    if not url:
+        return False, "no_url"
+    import urllib.error
+    import urllib.request
+    try:
+        with open(zip_path, "rb") as f:
+            data = f.read()
+        req = urllib.request.Request(url, data=data, method="PUT")
+        req.add_header("Content-Type", "application/zip")
+        with urllib.request.urlopen(req, timeout=60) as r:
+            if r.status >= 300:
+                return False, "put_%s" % r.status
+    except Exception as e:
+        return False, "net %r" % (e,)
+    return True, {"key": key, "size": size}
+
+
 # ------------------------------------------------------------------ الرفع للموقع
 def http_post_json(url, payload, headers, timeout=20):
     import urllib.error
@@ -610,6 +732,7 @@ class Tracker(object):
             self.queue.append(row)
             save_queue(self.queue)
             self.on_event("queued", {"game": s["game"], "seconds": secs, "row": row})
+            self.maybe_save_upload(s["game"])
         self._persist(now)
         self.flush(now)
 
@@ -649,6 +772,44 @@ class Tracker(object):
                 return
             self.backoff = min(self.backoff + 1, 5)
             self.on_event("fail", {"msg": err_ar(info), "code": info})
+
+    def save_dir_for(self, game):
+        dirs = self.cfg.get("save_dirs") or {}
+        for k, v in dirs.items():
+            if _norm_name(k) == _norm_name(game) or k == game:
+                return v
+        return ""
+
+    def maybe_save_upload(self, game):
+        """بعد ما الجلسة تقفل: اضغط مجلد الحفظ وارفعه، لو اللعبة ليها مجلد ومفيش لعبة شغالة."""
+        path = self.save_dir_for(game)
+        if not path:
+            return
+        if self.active:
+            self.on_event("save_skip", {"game": game, "why": "في لعبة شغالة"})
+            return
+        cap = int(self.cfg.get("save_cap_mb") or 50) * 1024 * 1024
+
+        def work():
+            stamp = time.strftime("%Y-%m-%d %H-%M")
+            tmp = os.path.join(BASE, "upload.zip")
+            zp, info = zip_folder(path, tmp, cap)
+            if not zp:
+                self.on_event("save_fail", {"game": game,
+                                            "msg": "المجلد أكبر من %d ميجا" % (cap // 1048576)
+                                            if info == "كبير" else info})
+                return
+            ok, res = upload_save(self.cfg, zp, "%s - %s.zip" % (game, stamp), game)
+            try:
+                os.remove(zp)
+            except OSError:
+                pass
+            if ok:
+                self.on_event("save_ok", {"game": game, "size": res.get("size") if isinstance(res, dict) else 0})
+            else:
+                self.on_event("save_fail", {"game": game, "msg": str(res)})
+
+        threading.Thread(target=work, daemon=True).start()
 
     def running(self, now):
         return [{"game": s["game"], "seconds": int(now - s["start"])} for s in self.active.values()]
@@ -986,6 +1147,26 @@ class App(object):
                                       anchor="e")
         self.game_time_lbl.pack(fill="x")
 
+        # مجلد الحفظ بتاع اللعبة اللي شغالة
+        c1b = self._card(body, "ملف الحفظ بتاع اللعبة")
+        self.sdir_lbl = tk.Label(c1b, text="مش متحدد", bg=PANEL, fg=MUTED,
+                                 font=("Segoe UI", 9), anchor="e", justify="right",
+                                 wraplength=360)
+        self.sdir_lbl.pack(fill="x", pady=(2, 6))
+        srow = tk.Frame(c1b, bg=PANEL)
+        srow.pack(fill="x")
+        self.sdir_btn = tk.Button(srow, text="اختار فولدر", command=self.on_pick_savedir,
+                                  bg="#20242e", fg=TEXT, relief="flat",
+                                  font=("Segoe UI", 9), cursor="hand2", padx=10, pady=4)
+        self.sdir_btn.pack(side="right")
+        self.sfind_btn = tk.Button(srow, text="دوّر لوحدك", command=self.on_find_savedir,
+                                   bg="#20242e", fg=TEXT, relief="flat",
+                                   font=("Segoe UI", 9), cursor="hand2", padx=10, pady=4)
+        self.sfind_btn.pack(side="right", padx=(0, 6))
+        self.sdir_note = tk.Label(c1b, text="", bg=PANEL, fg=MUTED, font=("Segoe UI", 8),
+                                  anchor="e", justify="right", wraplength=360)
+        self.sdir_note.pack(fill="x", pady=(4, 0))
+
         # وقت النهاردة: كل رقم في لابل لوحده عشان العربي ما يتلخبطش مع الأرقام
         c2 = self._card(body, "وقت النهاردة على الجهاز ده")
         line = tk.Frame(c2, bg=PANEL)
@@ -1146,6 +1327,12 @@ class App(object):
                                      "seconds": int(row.get("seconds") or 0),
                                      "end": epoch_of(row.get("endedAt")) or time.time()})
                 save_history(self.history)
+        elif kind == "save_ok":
+            self.flash("ملف حفظ %s اترفع (%s)" % (data.get("game"), fmt(int(data.get("size") or 0))), OKC, 6)
+        elif kind == "save_fail":
+            self.flash("ملف الحفظ مرفعش: " + str(data.get("msg") or ""), ERRC, 8)
+        elif kind == "save_skip":
+            self.flash("سيبته المرة دي: " + str(data.get("why") or ""), MUTED, 6)
         elif kind == "fail":
             self.flash("الرفع فشل (%s) — الجلسات محفوظة وهنعيد" % data.get("msg"), ERRC, 8)
         elif kind == "test":
@@ -1167,6 +1354,10 @@ class App(object):
             self.game_lbl.config(text="مفيش لعبة مفتوحة", fg=MUTED)
             self.game_time_lbl.config(text="")
         self.paint_status()
+        try:
+            self.paint_savedir()
+        except Exception as e:
+            log("paint_savedir %r" % (e,))
 
         today = time.strftime("%Y-%m-%d")
         tot = 0
@@ -1254,6 +1445,69 @@ class App(object):
             self.ui_call(lambda: self.test_btn.config(state="normal", text="اختبار الاتصال"))
 
         threading.Thread(target=work, daemon=True).start()
+
+    def current_game_name(self):
+        for s in self.tracker.active.values():
+            return s.get("game") or ""
+        for s in self.tracker.pending.values():
+            return s.get("game") or ""
+        return ""
+
+    def paint_savedir(self):
+        game = self.current_game_name()
+        if not hasattr(self, "sdir_lbl"):
+            return
+        if not game:
+            self.sdir_lbl.config(text="مش متحدد · افتح لعبة الأول", fg=MUTED)
+            return
+        path = self.tracker.save_dir_for(game)
+        if path:
+            self.sdir_lbl.config(text=path, fg=TEXT)
+        else:
+            self.sdir_lbl.config(text="مش متحدد لـ " + game, fg=MUTED)
+
+    def on_pick_savedir(self):
+        from tkinter import filedialog
+        game = self.current_game_name()
+        if not game:
+            self.flash("افتح لعبة الأول، وبعدين اختار فولدر الحفظ", ERRC, 8)
+            return
+        path = filedialog.askdirectory(title="فولدر حفظ " + game)
+        if not path:
+            return
+        dirs = self.cfg.get("save_dirs") or {}
+        dirs[game] = path
+        self.cfg["save_dirs"] = dirs
+        try:
+            save_cfg(self.cfg)
+        except OSError as e:
+            self.flash("مش قادر يحفظ: %s" % e, ERRC, 8)
+            return
+        self.paint_savedir()
+        self.flash("اتحفظ: هرفع مجلد " + game + " بعد كل جلسة", OKC, 8)
+
+    def on_find_savedir(self):
+        game = self.current_game_name()
+        if not game:
+            self.flash("افتح لعبة الأول عشان أدور على فولدرها", ERRC, 8)
+            return
+        hits = find_save_candidates(game)
+        if not hits:
+            self.flash("ملقتش فولدر باسم " + game + " · اختاره بإيدك", MUTED, 10)
+            return
+        if len(hits) == 1:
+            dirs = self.cfg.get("save_dirs") or {}
+            dirs[game] = hits[0]
+            self.cfg["save_dirs"] = dirs
+            try:
+                save_cfg(self.cfg)
+            except OSError:
+                pass
+            self.paint_savedir()
+            self.flash("لقيت فولدر " + game + " · اتحفظ", OKC, 8)
+            return
+        self.sdir_note.config(text="\n".join(hits[:5]))
+        self.flash("لقيت %d فولدرز · اختار واحد بإيدك" % len(hits), MUTED, 10)
 
     def on_autostart(self):
         want = bool(self.auto_var.get())
@@ -1368,6 +1622,35 @@ def selftest(out_path=None):
         # 6) الطابور بيتحفظ على الديسك
         save_queue(tr.queue)
         ok("queue persist") if len(load_queue()) == 1 else bad("queue persist")
+
+        # 6b) مجلدات الحفظ: الحجم، الضغط، الحد، وربط اللعبة بالفولدر
+        try:
+            import tempfile
+            import zipfile
+            sd = tempfile.mkdtemp(prefix="saves-")
+            os.makedirs(os.path.join(sd, "sub"))
+            with open(os.path.join(sd, "slot1.sav"), "wb") as f:
+                f.write(b"x" * 4096)
+            with open(os.path.join(sd, "sub", "slot2.sav"), "wb") as f:
+                f.write(b"y" * 2048)
+            total = folder_size(sd, 10 * 1024 * 1024)
+            ok("save folder size") if total == 6144 else bad("save folder size", str(total))
+            zp = os.path.join(sd, "out.zip")
+            made, info = zip_folder(sd, zp, 10 * 1024 * 1024)
+            if made and os.path.getsize(made) > 0:
+                with zipfile.ZipFile(made) as z:
+                    names = sorted(z.namelist())
+                ok("save zip") if names == ["slot1.sav", "sub/slot2.sav"] else bad("save zip", str(names))
+            else:
+                bad("save zip", str(info))
+            capped, why = zip_folder(sd, os.path.join(sd, "big.zip"), 1024)
+            ok("save cap") if capped is None and why == "كبير" else bad("save cap", str(why))
+            t2 = Tracker(dict(cfg, save_dirs={"Elden Ring": sd}))
+            ok("save dir match") if t2.save_dir_for("eldenring") == sd else bad("save dir match")
+            ok("save dir none") if t2.save_dir_for("FIFA 23") == "" else bad("save dir none")
+            ok("find saves safe") if isinstance(find_save_candidates("zzzznotagame"), list) else bad("find saves safe")
+        except Exception as e:
+            bad("save folders", repr(e))
 
         # 7) الرفع بمفتاح غلط -> الموقع يرفض
         bad_cfg = dict(cfg)
