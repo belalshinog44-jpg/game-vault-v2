@@ -273,6 +273,21 @@ h1,h2,h3,h4{line-height:1.5}
 .ptitle{font-weight:700;font-size:1rem;margin:8px 0 6px;line-height:1.6;overflow-wrap:anywhere}
 .pmeta{gap:10px;flex-wrap:wrap;align-items:center}
 #fab{position:fixed;inset-inline-start:16px;bottom:78px;width:54px;height:54px;border-radius:50%;background:var(--acc,#7c5cff);color:#fff;font-size:1.7rem;line-height:1;box-shadow:0 8px 20px rgba(0,0,0,.35);z-index:40;border:0;display:flex;align-items:center;justify-content:center}
+/* ==== بروفايل ==== */
+.phead{position:relative;margin:0 0 12px}
+.pbanner{height:104px;border-radius:16px;background:linear-gradient(135deg,var(--lk,#7c5cff),var(--card));opacity:.9}
+.pident{display:flex;gap:12px;align-items:flex-end;padding:0 6px;margin-top:-36px}
+.pavwrap{position:relative;display:inline-flex;flex:0 0 auto}
+.pavwrap .av{width:78px;height:78px;border-radius:50%;border:4px solid var(--bg);font-size:1.7rem;object-fit:cover;box-sizing:border-box}
+.pdot{position:absolute;inset-inline-end:4px;bottom:4px;width:15px;height:15px;border-radius:50%;background:#3fbf5f;border:3px solid var(--bg)}
+.pnames{padding-bottom:8px;min-width:0;flex:1}
+.pdisp{font-size:1.25rem;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+.puser{color:var(--mu);font-size:.9rem;line-height:1.5;overflow-wrap:anywhere}
+.pbtn{width:100%;background:var(--b2);color:var(--tx);border:1px solid var(--line);border-radius:14px;min-height:48px;font-weight:700;font-size:.98rem;margin-top:8px}
+.pbtn.primary{background:var(--lk,#7c5cff);color:#fff;border-color:transparent}
+.prow2{display:flex;gap:10px}
+.prow2 .pbtn{flex:1;font-weight:600;font-size:.9rem}
+.ptabs{margin:16px 0 12px}
 </style>
 </head>
 <body>
@@ -354,36 +369,45 @@ h1,h2,h3,h4{line-height:1.5}
 </section>
 
 <section id="p-profile" class="hide">
-<div class="box"><h3>بروفايلي</h3>
-<div class="row" style="margin:10px 0"><span id="pav" class="av"></span><span id="pname" style="font-size:1.1rem"></span></div>
-<div class="bgs" id="badges"></div>
-<div class="row" style="margin-top:10px"><button class="g" id="sharep">🔗 شارك بروفايلي</button></div>
-<div class="mu" style="margin-top:10px">اسم المستخدم: <span id="pUser" class="ltr"></span></div>
-<div class="h4">نبذة عنك (150 حرف)</div>
-<textarea id="pBio" rows="2" maxlength="150"></textarea>
-<div class="h4">لون اسمك</div>
-<div class="swatches" id="pColors"></div>
-<div class="h4">شكل اسمك</div>
-<div class="pv"><span id="pPrev"></span><span class="mu">معاينة</span></div>
-<div class="fchips" id="pFonts"></div>
-<div class="h4">الصورة الشخصية</div>
-<label class="filebtn">اختار صورة<input id="pPhoto" type="file" accept="image/*" class="hide"></label>
-<div class="h4">وسائل التواصل</div>
-<p class="mu">بتظهر لأي حد في صفحة اللاعبين.</p>
-<div id="pContacts" style="margin-top:8px"></div>
-<button class="g" id="pAddContact" style="margin-top:8px">+ أضف وسيلة تواصل</button>
-<button id="pSave" style="margin-top:14px">حفظ</button></div>
-<div class="box"><h3>أصدقائي</h3><p class="mu">أصدقاؤك هما اللي ينزّلوا ملفات الحفظ.</p>
-<div class="row" style="margin-top:10px"><input id="fq" class="f ltr" placeholder="اسم المستخدم لإضافة صاحب"><button id="fgo">بحث</button></div>
-<div id="fres" style="margin-top:8px"></div>
-<div id="freqw" class="hide" style="margin-top:8px"><div class="h4" style="margin-top:0">طلبات صداقة</div><div id="freq" class="mu">مفيش</div></div></div>
+<div class="phead">
+<div class="pbanner" id="pbanner"></div>
+<div class="pident">
+<span class="pavwrap"><span id="pav" class="av"></span><i class="pdot" aria-hidden="true"></i></span>
+<div class="pnames"><div class="pdisp" id="pname"></div>
+<div class="puser"><span id="pUser" class="ltr"></span></div>
+<div class="bgs" id="badges"></div></div>
+</div>
+</div>
+<button class="pbtn primary" id="pEdit">تعديل البروفايل</button>
+<div class="prow2">
+<button class="pbtn" id="pSet">⚙️ الإعدادات</button>
+<button class="pbtn" id="pTime">⏱ وقت اللعب</button>
+</div>
+<div class="seg ptabs" id="ptabs">
+<button data-pt="main" class="on">الملف</button>
+<button data-pt="stats">إحصائياتي</button>
+<button data-pt="friends">أصدقائي</button>
+</div>
+
+<div id="ptmain">
 <div class="box"><div class="row" style="justify-content:space-between"><h3 style="margin:0">ملفاتي <span id="mysavecount" class="mu"></span></h3><button class="g sm" id="msrld">تحديث</button></div>
 <div id="mysaves2" style="margin-top:8px"><div class="skel"></div><div class="skel" style="width:70%"></div></div></div>
-<div class="box"><h3>مين خلّص أكتر؟</h3><p class="mu">بعدد الألعاب اللي خلصتها.</p><div id="board" class="mu">...</div></div>
-<div class="box"><h3>إحصائياتي</h3><div id="stats"></div></div>
-<div class="box"><h3>⏱ وقت اللعب</h3><div id="ptProfile" class="mu">...</div></div>
-<div class="box"><h3>أكتر أنواع بتحبها</h3><div id="genrebars"></div></div>
+<div class="box"><div class="row" style="justify-content:space-between"><h3 style="margin:0">⏱ وقت اللعب</h3><button class="g sm" id="ptGo2">المفتاح</button></div>
+<div id="ptProfile" class="mu" style="margin-top:8px">...</div></div>
+<div class="box"><h3>أكتر أنواع بتحبها</h3><div id="genrebars" style="margin-top:8px"></div></div>
+<div class="box"><h3>مين خلّص أكتر؟</h3><div id="board" class="mu" style="margin-top:8px">...</div></div>
+<div class="box"><button class="g" id="sharep" style="width:100%">🔗 شارك بروفايلي</button></div>
 <div class="box"><div class="row" style="justify-content:space-between"><span class="mu">عايز تخرج من الحساب؟</span><button class="g" id="out">خروج</button></div></div>
+</div>
+
+<div id="ptstats" class="hide"><div class="box"><h3>إحصائياتي</h3><div id="stats" style="margin-top:8px"></div></div></div>
+
+<div id="ptfriends" class="hide">
+<div class="box"><h3>أصدقائي</h3>
+<div class="row" style="margin-top:10px"><input id="fq" class="f ltr" placeholder="اسم المستخدم"><button id="fgo">بحث</button></div>
+<div id="fres" style="margin-top:8px"></div>
+<div id="freqw" class="hide" style="margin-top:8px"><div class="h4" style="margin-top:0">طلبات صداقة</div><div id="freq" class="mu">مفيش</div></div></div>
+</div>
 </section>
 
 </main>
@@ -471,6 +495,23 @@ h1,h2,h3,h4{line-height:1.5}
 <div class="row" style="margin-top:6px"><button class="g" id="tourAgain">🎓 شوف الجولة تاني</button><button class="g" id="welAgain">▶️ شوف المقدمة</button></div>
 <div class="h4">تصفير</div>
 <button class="g" id="clrBtn">امسح الكاش المحلي</button>
+</div></div>
+
+<div id="epm" class="modal"><div class="box">
+<div class="row"><h3 class="f">تعديل البروفايل</h3><button class="g" id="epx">✕</button></div>
+<div class="h4">الصورة الشخصية</div>
+<label class="filebtn">اختار صورة<input id="pPhoto" type="file" accept="image/*" class="hide"></label>
+<div class="h4">نبذة عنك (150 حرف)</div>
+<textarea id="pBio" rows="2" maxlength="150"></textarea>
+<div class="h4">لون اسمك</div>
+<div class="swatches" id="pColors"></div>
+<div class="h4">شكل اسمك</div>
+<div class="pv"><span id="pPrev"></span><span class="mu">معاينة</span></div>
+<div class="fchips" id="pFonts"></div>
+<div class="h4">وسائل التواصل</div>
+<div id="pContacts"></div>
+<button class="g" id="pAddContact" style="margin-top:8px;width:100%">+ أضف وسيلة تواصل</button>
+<button id="pSave" style="width:100%;margin-top:14px">حفظ</button>
 </div></div>
 
 <div id="cp" class="modal"><div class="box">
@@ -906,7 +947,7 @@ function applyLook(){
 /* ================= أدوات ================= */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MODALS=['gm','upm','um','nm','sm','thm','dm','im','ptm','abm','cp','pd'];
+const MODALS=['gm','upm','um','nm','sm','thm','dm','im','ptm','abm','cp','pd','epm'];
 function closeModals(except){
  MODALS.forEach(function(m){if(m===except)return;const el=$(m);if(el)el.classList.remove('on')});
 }
@@ -1971,6 +2012,9 @@ function renderProfile(){
  const p=safePhoto(me.photo);
  $('pav').outerHTML=(p&&!S.saver?'<img id="pav" class="av" src="'+esc(p)+'" alt="">':'<span id="pav" class="av">'+esc((me.username||'?')[0].toUpperCase())+'</span>');
  $('pname').innerHTML=nameHtml(me);
+ const bn=$('pbanner');
+ if(bn){const c=/^#[0-9a-f]{6}$/i.test(me.color||'')?me.color:'#7c5cff';
+  bn.style.background='linear-gradient(135deg,'+c+' 0%,rgba(0,0,0,0) 62%),linear-gradient(90deg,var(--lk,#7c5cff),var(--card))'}
  $('pUser').textContent=me.username||'';
  $('pBio').value=me.bio||'';
  paintContacts(me.contacts||[]);
@@ -2001,7 +2045,7 @@ $('pSave').onclick=async()=>{
  try{
   await db.doc('users/'+me.uid).update(upd);
   Object.assign(me,upd);newPhoto=null;
-  toast('اتحفظ');paintMe();renderProfile();
+  toast('اتحفظ');paintMe();renderProfile();$('epm').classList.remove('on');
  }catch(e){toast(errMsg(e))}
 };
 $('sharep').onclick=()=>{const u=location.origin+location.pathname+'?u='+me.uid;shareLink('شوف بروفايلي على نقطة حفظ:',u)};
@@ -2073,6 +2117,16 @@ function openSettings(){
 }
 $('thOpen').onclick=()=>{paintThemes();showModal('thm')};
 $('fab').onclick=()=>{showModal('cp');setTimeout(()=>$('pt').focus(),200)};
+$('pEdit').onclick=()=>{renderProfile();showModal('epm')};
+$('epx').onclick=()=>$('epm').classList.remove('on');
+$('epm').onclick=e=>{if(e.target===$('epm'))$('epm').classList.remove('on')};
+$('pSet').onclick=()=>showModal('sm');
+$('pTime').onclick=()=>{showModal('ptm');paintDevices()};
+$('ptGo2').onclick=()=>{showModal('ptm');paintDevices()};
+$('ptabs').onclick=e=>{const b=e.target.closest('[data-pt]');if(!b)return;
+ [...$('ptabs').querySelectorAll('[data-pt]')].forEach(x=>x.classList.toggle('on',x===b));
+ ['main','stats','friends'].forEach(k=>$('pt'+k).classList.toggle('hide',k!==b.dataset.pt));
+};
 $('cpx').onclick=()=>$('cp').classList.remove('on');
 $('cp').onclick=e=>{if(e.target===$('cp'))$('cp').classList.remove('on')};
 $('pdx').onclick=()=>{$('pd').classList.remove('on');PD_ID=null};
