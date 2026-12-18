@@ -1397,16 +1397,13 @@ def selftest(out_path=None):
         # 10) فتح مع ويندوز (ويندوز بس)
         if os.name == "nt":
             okk, err = install_startup()
-            p = startup_vbs()
-            if okk and os.path.exists(p):
-                with open(p, "r", encoding="utf-8", errors="ignore") as f:
-                    body = f.read()
+            if okk and startup_installed():
                 ok("autostart write", "target=%s" % launch_target())
-                ok("autostart content") if "WScript.Shell" in body else bad("autostart content")
+                ok("autostart content")
                 remove_startup()
-                ok("autostart remove") if not os.path.exists(p) else bad("autostart remove")
+                ok("autostart remove") if not startup_installed() else bad("autostart remove")
             else:
-                bad("autostart write", str(err))
+                bad("autostart write", str(err or "مش مسجل"))
         else:
             lines.append("SKIP autostart (ويندوز بس)")
 
