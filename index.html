@@ -276,14 +276,14 @@ h1,h2,h3,h4{line-height:1.5}
 /* ==== بروفايل ==== */
 .phead{position:relative;margin:0 0 14px}
 .pbanner{height:96px;border-radius:16px;background:linear-gradient(135deg,#6b46ff,#2b2350 70%);opacity:.95}
-.pident{display:flex;direction:ltr;gap:12px;align-items:flex-end;padding:0 10px;margin-top:-40px;position:relative;z-index:2;justify-content:flex-start}
-.pavwrap{position:relative;display:inline-flex;flex:0 0 auto}
+.pident{display:flex;direction:ltr;gap:12px;align-items:flex-start;padding:0 12px;margin-top:0;position:relative;z-index:2;justify-content:flex-start}
+.pavwrap{position:relative;display:inline-flex;flex:0 0 auto;margin-top:-38px}
 .pavwrap .av{width:78px;height:78px;border-radius:50%;border:4px solid var(--bg);font-size:1.7rem;object-fit:cover;box-sizing:border-box}
 .pdot{position:absolute;inset-inline-end:4px;bottom:4px;width:15px;height:15px;border-radius:50%;background:#3fbf5f;border:3px solid var(--bg)}
-.pnames{padding-top:0;padding-bottom:4px;min-width:0;flex:1;direction:rtl;text-align:left}
+.pnames{padding-top:6px;min-width:0;flex:1;direction:rtl;text-align:left}
 .pdisp{font-size:1.3rem;font-weight:800;line-height:1.4;overflow-wrap:anywhere}
 .puser{color:var(--mu);font-size:.9rem;line-height:1.5;overflow-wrap:anywhere}
-.pnames .bgs{margin-top:8px;direction:ltr;justify-content:flex-start}
+.pbgrow{margin-top:12px;padding-inline-start:102px;direction:ltr;justify-content:flex-start}
 .pbtn{width:100%;background:var(--b2);color:var(--tx);border:1px solid var(--line);border-radius:14px;min-height:48px;font-weight:700;font-size:.98rem;margin-top:8px}
 a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
 .pbtn.primary{background:#6b46ff;color:#fff;border-color:transparent;box-shadow:0 6px 18px rgba(107,70,255,.28)}
@@ -410,9 +410,9 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 <div class="pident">
 <span class="pavwrap"><span id="pav" class="av"></span><i class="pdot" aria-hidden="true"></i></span>
 <div class="pnames"><div class="pdisp" id="pname"></div>
-<div class="puser"><span id="pUser" class="ltr"></span></div>
-<div class="bgs" id="badges"></div></div>
+<div class="puser"><span id="pUser" class="ltr"></span></div></div>
 </div>
+<div class="bgs pbgrow" id="badges"></div>
 </div>
 <button class="pbtn primary" id="pEdit">تعديل البروفايل</button>
 <button class="pbtn" id="pSet">⚙️ الإعدادات</button>
