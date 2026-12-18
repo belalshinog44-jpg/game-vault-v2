@@ -173,6 +173,20 @@ body.glass .box,body.glass .modal .box,body.glass .nav,body.glass .li,body.glass
  border:1px solid rgba(255,255,255,.20);box-shadow:0 10px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14)}
 body.glass .nav{background:rgba(255,255,255,.10)}
 body.glass input,body.glass textarea,body.glass select{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);color:var(--tx)}
+
+/* ==== الثيمات ==== */
+body.t-midnight{--bg:#070d1f;--card:#101a33;--line:#1e2b4d;--tx:#eaf0ff;--mu:#a7b3d6;--b2:#16223f;--in:#0b1428;--ph:#243255;--chip:#1d2b4c;--p:#4d8dff;--lk:#8fb8ff}
+body.t-forest{--bg:#0b1712;--card:#12241b;--line:#1e3a2b;--tx:#eafaf0;--mu:#a3c2ae;--b2:#17301f;--in:#0d1f16;--ph:#22402e;--chip:#1b3826;--p:#35c07a;--lk:#7fe0ad}
+body.t-sunset{--bg:#1b0f14;--card:#2a1720;--line:#432432;--tx:#fff1ec;--mu:#d3b2ad;--b2:#341c26;--in:#22121a;--ph:#4a2833;--chip:#3d2029;--p:#ff7a59;--lk:#ffb09b}
+body.t-ocean{--bg:#05161c;--card:#0c2530;--line:#14414f;--tx:#e6f7fb;--mu:#9dc0cb;--b2:#0f2f3b;--in:#071e26;--ph:#17414f;--chip:#123845;--p:#22b8d6;--lk:#8fe2f5}
+body.t-paper{--bg:#f7f2e8;--card:#fffdf8;--line:#e2d9c8;--tx:#241f18;--mu:#5c5346;--b2:#efe7d8;--in:#fbf8f1;--ph:#ded4c2;--chip:#e9dfcc;--p:#b25a1e;--lk:#8a4416}
+body.t-graphite{--bg:#15161a;--card:#1e2026;--line:#2e313a;--tx:#eceef2;--mu:#a4a8b3;--b2:#262931;--in:#191b20;--ph:#333741;--chip:#2b2f38;--p:#8b93a7;--lk:#c3c9d6}
+body.t-neon{--bg:#0a0a12;--card:#141326;--line:#2a2350;--tx:#f4f0ff;--mu:#b9aee0;--b2:#1b1936;--in:#0e0d1c;--ph:#2c2752;--chip:#221e42;--p:#a855f7;--lk:#d8b4fe}
+.thr{display:flex;align-items:center;gap:10px;width:100%;justify-content:flex-start;background:var(--b2);color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:8px;font-weight:600}
+.thr.on{border-color:var(--p);box-shadow:0 0 0 2px rgba(124,92,255,.35)}
+.thr .thn{flex:1;text-align:right}
+.thd{display:flex;gap:3px}
+.thd i{width:14px;height:14px;border-radius:50%;display:block;border:1px solid rgba(127,127,127,.35)}
 </style>
 </head>
 <body>
@@ -347,7 +361,7 @@ body.glass input,body.glass textarea,body.glass select{background:rgba(255,255,2
 <div id="sm" class="modal"><div class="box">
 <div class="row"><h3 class="f">الإعدادات</h3><button class="g" id="sx">✕</button></div>
 <div class="h4">الشكل</div>
-<div class="row"><button class="g" id="thDark">🌙 غامق</button><button class="g" id="thLight">☀️ فاتح</button><button class="g" id="thGlass">🪟 زجاجي</button></div>
+<button class="g" id="thOpen" style="width:100%;display:flex;align-items:center;justify-content:space-between"><span>🎨 الثيم</span><span id="thNow" class="mu">غامق</span></button>
 <div class="h4">حجم الخط</div>
 <div class="row"><button class="g" id="fs1">عادي</button><button class="g" id="fs2">كبير</button></div>
 <div class="h4">موفر البيانات</div>
@@ -357,6 +371,12 @@ body.glass input,body.glass textarea,body.glass select{background:rgba(255,255,2
 <button class="g" id="instBtn">إزاي أضيفه؟</button>
 <div class="h4">تصفير</div>
 <button class="g" id="clrBtn">امسح الكاش المحلي</button>
+</div></div>
+
+<div id="thm" class="modal"><div class="box">
+<div class="row"><h3 class="f">اختار الثيم</h3><button class="g" id="thx">✕</button></div>
+<p class="mu" style="margin-top:6px">كل الثيمات متجربة على الموبايل، والنص فيها واضح.</p>
+<div id="thlist" style="margin-top:12px"></div>
 </div></div>
 
 <div id="nm" class="modal"><div class="box">
@@ -674,12 +694,35 @@ const LS={
 const S=Object.assign({theme:'dark',fs:1,saver:false,savedKB:0,touched:false},LS.get('set',{}));
 function saveS(){LS.set('set',S)}
 LASTSEEN=LS.get('seenSaves',0);
+const THEMES=[
+ {id:'dark',name:'غامق',bar:'#0f1020',dots:['#0f1020','#7c5cff','#f2f2fa']},
+ {id:'light',name:'فاتح',bar:'#f2f4fa',dots:['#f2f4fa','#7c5cff','#14162a']},
+ {id:'glass',name:'زجاجي',bar:'#0b1020',dots:['#0b1020','#8ea2ff','#f7f8ff']},
+ {id:'midnight',name:'منتصف الليل',bar:'#070d1f',dots:['#070d1f','#4d8dff','#eaf0ff']},
+ {id:'forest',name:'غابة',bar:'#0b1712',dots:['#0b1712','#35c07a','#eafaf0']},
+ {id:'sunset',name:'غروب',bar:'#1b0f14',dots:['#1b0f14','#ff7a59','#fff1ec']},
+ {id:'ocean',name:'محيط',bar:'#05161c',dots:['#05161c','#22b8d6','#e6f7fb']},
+ {id:'paper',name:'ورق',bar:'#f7f2e8',dots:['#f7f2e8','#b25a1e','#241f18']},
+ {id:'graphite',name:'جرافيت',bar:'#15161a',dots:['#15161a','#8b93a7','#eceef2']},
+ {id:'neon',name:'نيون',bar:'#0a0a12',dots:['#0a0a12','#a855f7','#f4f0ff']}
+];
+function themeName(id){const t=THEMES.find(x=>x.id===id);return t?t.name:THEMES[0].name}
+function paintThemes(){
+ const now=$('thNow'),list=$('thlist');
+ if(now)now.textContent=themeName(S.theme);
+ if(!list)return;
+ list.innerHTML=THEMES.map(t=>'<button class="thr'+(t.id===S.theme?' on':'')+'" data-th="'+t.id+'">'+
+  '<span class="thd">'+t.dots.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>'+
+  '<span class="thn">'+t.name+'</span>'+
+  (t.id===S.theme?'<span class="pill">مختار</span>':'')+'</button>').join('');
+}
 function applyLook(){
+ THEMES.forEach(t=>document.body.classList.toggle('t-'+t.id,S.theme===t.id));
  document.body.classList.toggle('light',S.theme==='light');
  document.body.classList.toggle('glass',S.theme==='glass');
  document.body.classList.toggle('fs2',+S.fs===2);
  const m=document.querySelector('meta[name=theme-color]');
- if(m)m.setAttribute('content',S.theme==='light'?'#f2f4fa':(S.theme==='glass'?'#0b1020':'#0f1020'));
+ if(m)m.setAttribute('content',(THEMES.find(t=>t.id===S.theme)||THEMES[0]).bar);
 }
 (function autoSaver(){
  if(S.touched)return;
@@ -1611,13 +1654,15 @@ function openSettings(){
  $('saverBtn').textContent=S.saver?'إيقاف':'تشغيل';
  $('saverBtn').className=S.saver?'ok':'g';
  $('saverStat').textContent=(S.loaded||0)?('حمّلت '+(S.loaded)+' صورة بنفسك'):'مفيش صور اتحملت لحد دلوقتي';
- const dark=S.theme!=='light';
- $('thDark').classList.toggle('on',dark);$('thLight').classList.toggle('on',!dark);
+ paintThemes();
  $('fs1').classList.toggle('on',+S.fs!==2);$('fs2').classList.toggle('on',+S.fs===2);
 }
-$('thDark').onclick=()=>{S.theme='dark';saveS();applyLook();openSettings()};
-$('thLight').onclick=()=>{S.theme='light';saveS();applyLook();openSettings()};
-$('thGlass').onclick=()=>{S.theme='glass';saveS();applyLook();openSettings()};
+$('thOpen').onclick=()=>{paintThemes();$('thm').classList.add('on')};
+$('thx').onclick=()=>$('thm').classList.remove('on');
+$('thm').onclick=e=>{if(e.target===$('thm'))$('thm').classList.remove('on')};
+$('thlist').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;
+ S.theme=b.dataset.th;saveS();applyLook();paintThemes();toast('الثيم اتغير');
+ setTimeout(()=>$('thm').classList.remove('on'),400)};
 $('fs1').onclick=()=>{S.fs=1;saveS();applyLook();openSettings()};
 $('fs2').onclick=()=>{S.fs=2;saveS();applyLook();openSettings()};
 $('saverBtn').onclick=()=>{
