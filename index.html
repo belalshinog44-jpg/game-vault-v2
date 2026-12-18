@@ -1044,7 +1044,18 @@ document.addEventListener('keydown',function(e){
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3500)}
 function skel(n){return '<div class="skel"></div>'.repeat(n||3)}
 function fmt(n){n=+n||0;return n>1048576?(n/1048576).toFixed(1)+' MB':n>1024?(n/1024).toFixed(0)+' KB':n+' B'}
-const ago=t=>{if(!t||!t.toDate)return 'الآن';const s=(Date.now()-t.toDate())/1000;return s<60?'الآن':s<3600?Math.floor(s/60)+' د':s<86400?Math.floor(s/3600)+' س':Math.floor(s/86400)+' يوم'};
+function arClock(d){const h=d.getHours(),m=d.getMinutes();return (h%12||12)+':'+(m<10?'0':'')+m+' '+(h<12?'ص':'م')}
+const ago=t=>{
+ if(!t||!t.toDate)return 'دلوقتي';
+ const d=t.toDate(),s=(Date.now()-d.getTime())/1000,now=new Date();
+ if(s<60)return 'دلوقتي';
+ if(s<3600)return Math.floor(s/60)+' د';
+ if(d.toDateString()===now.toDateString())return Math.floor(s/3600)+' س';
+ const y=new Date(now.getTime()-86400000);
+ if(d.toDateString()===y.toDateString())return 'امبارح '+arClock(d);
+ if(s<86400*7)return d.getDate()+'/'+(d.getMonth()+1)+' · '+arClock(d);
+ return d.getDate()+'/'+(d.getMonth()+1);
+};
 function errMsg(e){const c=(e&&e.code)||'';const m=(e&&e.message)||'';
  if(c.includes('email-already'))return 'الإيميل ده مسجل قبل كده';
  if(c.includes('invalid-email'))return 'الإيميل مش صحيح';
