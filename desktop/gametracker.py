@@ -633,7 +633,7 @@ def startup_vbs():
 
 def launch_target():
     if getattr(sys, "frozen", False):
-        return '"%s"' % sys.executable
+        return '"%s" --min' % sys.executable
     exe = sys.executable or "python"
     d, n = os.path.split(exe)
     low = n.lower()
@@ -642,7 +642,7 @@ def launch_target():
         if os.path.exists(cand):
             exe = cand
     script = os.path.abspath(__file__)
-    return '"%s" "%s"' % (exe, script)
+    return '"%s" "%s" --min' % (exe, script)
 
 
 def install_startup():
@@ -735,14 +735,18 @@ def start_tray(app):
     except Exception as e:
         log("tray image failed: %r" % (e,))
         return None
-    menu = pystray.Menu(
-        pystray.MenuItem("افتح النافذة", lambda icon, item: app.ui_call(app.show_window), default=True),
-        pystray.MenuItem("اقفل الجلسة الحالية", lambda icon, item: app.ui_call(app.show_window)),
-        pystray.MenuItem("خروج", lambda icon, item: app.ui_call(app.quit_app)),
-    )
-    icon = pystray.Icon("gamelocker_tracker", img, APP_TITLE, menu)
-    threading.Thread(target=icon.run, daemon=True).start()
-    return icon
+    try:
+        menu = pystray.Menu(
+            pystray.MenuItem("افتح النافذة", lambda icon, item: app.ui_call(app.show_window),
+                             default=True),
+            pystray.MenuItem("خروج", lambda icon, item: app.ui_call(app.quit_app)),
+        )
+        icon = pystray.Icon("gamelocker_tracker", img, APP_TITLE, menu)
+        threading.Thread(target=icon.run, daemon=True).start()
+        return icon
+    except Exception as e:
+        log("tray failed %r" % (e,))
+        return None
 
 
 # ------------------------------------------------------------------ الواجهة
@@ -822,6 +826,11 @@ class App(object):
             pass
         self._build()
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
+        if "--min" in sys.argv and not demo:
+            try:
+                self.root.iconify()
+            except Exception:
+                pass
         if not demo:
             self.start_work()
 
@@ -1147,12 +1156,6 @@ class App(object):
             self.flash("مش هيفتح مع ويندوز", MUTED, 6)
 
     def on_close(self):
-        if self.tray is not None:
-            try:
-                self.root.withdraw()
-                return
-            except Exception:
-                pass
         try:
             self.root.iconify()
         except Exception:
