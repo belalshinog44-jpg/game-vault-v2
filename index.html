@@ -2204,6 +2204,10 @@ $('thOpen').onclick=()=>{paintThemes();showModal('thm')};
 $('fab').onclick=()=>{showModal('cp');setTimeout(()=>$('pt').focus(),200)};
 $('pEdit').onclick=()=>{renderProfile();showModal('epm')};
 $('bgx').onclick=()=>$('bgm').classList.remove('on');
+['badges','ubadges'].forEach(function(id){const el=$(id);if(el)el.addEventListener('click',function(e){
+ const r=e.target.closest('[data-bgopen]');if(!r)return;
+ openBadgeSheet(r.dataset.bgopen==='me'?me.uid:r.dataset.bgopen);
+})});
 $('bgm').onclick=e=>{if(e.target===$('bgm')){$('bgm').classList.remove('on');return}
  const d=e.target.closest('[data-bd]');if(d){badgeDetail(d.dataset.bd);return}
  const r=e.target.closest('[data-bgopen]');if(r){openBadgeSheet(r.dataset.bgopen==='me'?me.uid:r.dataset.bgopen)}
