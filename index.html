@@ -355,11 +355,9 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 <div class="box">
 <div class="row"><button id="tLogin" class="f">دخول</button><button id="tReg" class="g f">حساب جديد</button></div>
 <input id="aUser" class="ltr" placeholder="اسم المستخدم" maxlength="20" autocomplete="username">
-<input id="aMail" class="hide ltr" type="email" placeholder="الإيميل" autocomplete="email">
 <input id="aPass" class="ltr" type="password" placeholder="الباسورد (6 حروف على الأقل)" autocomplete="current-password">
 <button id="aGo" style="width:100%">دخول</button>
 <p id="aErr" class="mu" style="color:#ff8a80"></p>
-<p class="mu" style="margin-top:10px;font-size:.82rem"><a href="#" id="aAltLink">داخل بإيميل؟</a></p>
 <p id="aForgot" class="mu hide" style="margin-top:6px;font-size:.78rem">نسيت كلمة السر؟ كلّمني وأنا أعملك واحدة جديدة.</p>
 </div></div>
 
@@ -1115,32 +1113,23 @@ function labelInputs(){
 }
 function boot(){
  labelInputs();
-let emailMode=false;
 const USER_DOMAIN='players.checkpoint.app';
 function normUser(u){return String(u||'').trim().toLowerCase().replace(/[\s._\-]+/g,'')}
 function userEmail(u){return normUser(u)+'@'+USER_DOMAIN}
 function paintAuth(){
- $('aUser').classList.toggle('hide',emailMode);
- $('aMail').classList.toggle('hide',!emailMode);
  $('aGo').textContent=regMode?'سجّل':'دخول';
  $('tReg').className=regMode?'f':'g f';
  $('tLogin').className=regMode?'g f':'f';
- $('aAltLink').textContent=emailMode?'داخل باسم مستخدم؟':'داخل بإيميل؟';
- $('aForgot').classList.toggle('hide',emailMode||regMode);
+ $('aForgot').classList.toggle('hide',regMode);
  $('aErr').textContent='';
 }
-function setMode(r){regMode=r;emailMode=false;paintAuth()}
+function setMode(r){regMode=r;paintAuth()}
 $('tLogin').onclick=()=>setMode(false);
 $('tReg').onclick=()=>setMode(true);
-$('aAltLink').onclick=(e)=>{e.preventDefault();emailMode=!emailMode;paintAuth();};
 $('aGo').onclick=async()=>{
  const pw=$('aPass').value;$('aErr').textContent='';$('aGo').disabled=true;
  try{
-  if(emailMode){
-   const em=$('aMail').value.trim();
-   if(!em)throw{message:'اكتب الإيميل'};
-   await auth.signInWithEmailAndPassword(em,pw);
-  }else if(!regMode){
+  if(!regMode){
    const un=$('aUser').value.trim();
    if(!un)throw{message:'اكتب اسم المستخدم'};
    try{await auth.signInWithEmailAndPassword(userEmail(un),pw)}
