@@ -7,8 +7,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Game Locker">
-<title>Game Locker | خزنة الألعاب</title>
+<meta name="apple-mobile-web-app-title" content="نقطة حفظ">
+<meta name="application-name" content="نقطة حفظ">
+<meta name="description" content="نقطة حفظ — خزنة ألعابك وملفات حفظك">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>نقطة حفظ | خزنة الألعاب</title>
 <style>
 :root{--bg:#0f1020;--card:#191a30;--line:#2b2d4d;--p:#7c5cff;--ok:#2ecc71;--tx:#f2f2fa;--mu:#9a9cc0;--b2:#26284a;--in:#12132a;--ph:#222447;--chip:#33365e;--rd:#c0392b;--lk:#a9b8ff}
 body.light{--bg:#f2f4fa;--card:#fff;--line:#d9dcee;--tx:#14162a;--mu:#5d6076;--b2:#e7e9f6;--in:#f7f8fd;--ph:#dfe2f2;--chip:#e3e6f5;--lk:#3a52c8}
@@ -198,7 +203,7 @@ body.t-neon{--bg:#0a0a12;--card:#141326;--line:#2a2350;--tx:#f4f0ff;--mu:#b9aee0
 </div></div>
 
 <div id="auth" class="auth hide">
-<h1>🎮 Game Locker</h1>
+<h1>💾 نقطة حفظ</h1>
 <div class="box">
 <div class="row"><button id="tLogin" class="f">دخول</button><button id="tReg" class="g f">حساب جديد</button></div>
 <input id="aUser" class="hide ltr" placeholder="اسم المستخدم (حروف وأرقام)" maxlength="20" autocomplete="username">
@@ -210,7 +215,7 @@ body.t-neon{--bg:#0a0a12;--card:#141326;--line:#2a2350;--tx:#f4f0ff;--mu:#b9aee0
 
 <div id="app" class="wrap hide">
 <header class="appbar"><div class="in">
-<div class="brand" dir="ltr">🎮 Game <b>Locker</b></div>
+<div class="brand">💾 نقطة <b>حفظ</b></div>
 <div class="hrow">
 <button class="iconbtn" id="bell" aria-label="الإشعارات">🔔<span id="nbadge" class="badge hide">0</span></button>
 <button class="iconbtn" id="setb" aria-label="الإعدادات">⚙️</button>
@@ -397,7 +402,7 @@ body.t-neon{--bg:#0a0a12;--card:#141326;--line:#2a2350;--tx:#f4f0ff;--mu:#b9aee0
 </div></div>
 
 <div id="im" class="modal"><div class="box">
-<div class="row"><h3 class="f">أضف Game Locker للشاشة الرئيسية</h3><button class="g" id="ix">✕</button></div>
+<div class="row"><h3 class="f">أضف نقطة حفظ للشاشة الرئيسية</h3><button class="g" id="ix">✕</button></div>
 <div class="mu" style="margin-top:10px;line-height:1.9">
 <b>أندرويد (كروم):</b> اضغط على التلات نقط فوق ← "إضافة إلى الشاشة الرئيسية".<br>
 <b>آيفون (سفاري):</b> اضغط زر المشاركة ← "إضافة إلى الشاشة الرئيسية".<br>
@@ -977,7 +982,7 @@ $('gwish').onclick=async()=>{
  catch(e){return toast(errMsg(e))}
  refreshGameBtns();
 };
-$('gshare').onclick=()=>{const u=location.origin+location.pathname+'?g='+curGame.id;shareLink('شوف لعبة '+curGame.title+' على Game Locker:',u)};
+$('gshare').onclick=()=>{const u=location.origin+location.pathname+'?g='+curGame.id;shareLink('شوف لعبة '+curGame.title+' على نقطة حفظ:',u)};
 /* ================= ملفات الحفظ ================= */
 async function wTok(){const r=await SB.auth.getSession();const s=r.data&&r.data.session;if(!s)throw 'auth';return s.access_token}
 function wErr(x){const m={quota:'مساحتك (100 ميجا) خلصت. امسح ملفات قديمة',type:'نوع الملف مش مسموح',size:'الملف أكبر من 25 ميجا',auth:'سجل دخول تاني',forbidden:'مش مسموحلك',notfound:'الملف مش موجود'};return m[x]||'حصلت مشكلة في الرفع، جرّب تاني'}
@@ -1551,7 +1556,7 @@ $('uact').onclick=async e=>{
   if(d.add||d.acc){await loadFriends();renderChat();openUser(viewUid)}
  }catch(er){toast(errMsg(er))}
 };
-$('ushare').onclick=()=>{const u=location.origin+location.pathname+'?u='+viewUid;shareLink('شوف بروفايلي على Game Locker:',u)};
+$('ushare').onclick=()=>{const u=location.origin+location.pathname+'?u='+viewUid;shareLink('شوف بروفايلي على نقطة حفظ:',u)};
 
 /* ================= بروفايلي ================= */
 let newPhoto=null;
@@ -1603,7 +1608,7 @@ $('pSave').onclick=async()=>{
   toast('اتحفظ');paintMe();renderProfile();
  }catch(e){toast(errMsg(e))}
 };
-$('sharep').onclick=()=>{const u=location.origin+location.pathname+'?u='+me.uid;shareLink('شوف بروفايلي على Game Locker:',u)};
+$('sharep').onclick=()=>{const u=location.origin+location.pathname+'?u='+me.uid;shareLink('شوف بروفايلي على نقطة حفظ:',u)};
 $('pColors').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;me.color=b.dataset.c;
  [...$('pColors').children].forEach(x=>x.classList.toggle('on',x===b));
  $('pPrev').style.color=me.color;$('pname').innerHTML=nameHtml(me);paintMe()};

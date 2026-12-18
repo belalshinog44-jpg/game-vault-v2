@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="نقطة حفظ">
+  <rect width="512" height="512" rx="112" fill="#14162c"/>
+  <rect x="10" y="10" width="492" height="492" rx="102" fill="none" stroke="#7c5cff" stroke-opacity=".35" stroke-width="6"/>
+  <rect x="123" y="113" width="266" height="286" rx="23" fill="#f2f2fa"/>
+  <rect x="271" y="113" width="92" height="97" fill="#7c5cff"/>
+  <rect x="307" y="113" width="20" height="97" fill="#f2f2fa"/>
+  <rect x="154" y="256" width="205" height="113" rx="10" fill="#6c7096"/>
+  <rect x="174" y="287" width="164" height="13" rx="6" fill="#f2f2fa"/>
+  <rect x="174" y="315" width="113" height="13" rx="6" fill="#f2f2fa"/>
+</svg>
