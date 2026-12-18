@@ -526,6 +526,9 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 <button class="g" id="pBannerDel" style="margin-top:8px;width:100%">شيل الغلاف</button>
 <div class="h4">الصورة الشخصية</div>
 <label class="filebtn">اختار صورة<input id="pPhoto" type="file" accept="image/*" class="hide"></label>
+<div class="h4">الاسم الظاهر</div>
+<input id="pDisp" maxlength="24" placeholder="الاسم اللي الناس تشوفه">
+<div class="mu" style="margin-top:6px">اسم المستخدم: <span id="pUserRo" class="ltr"></span> · ثابت مش بيتغير</div>
 <div class="h4">نبذة عنك (150 حرف)</div>
 <textarea id="pBio" rows="2" maxlength="150"></textarea>
 <div class="h4">لون اسمك</div>
@@ -1016,7 +1019,7 @@ function cover(g){
 function avHtml(u){u=u||{};const p=safePhoto(u.photo);
  if(p&&!S.saver)return '<img class="av" src="'+esc(p)+'" alt="">';
  return '<span class="av">'+esc((u.username||'?')[0].toUpperCase())+'</span>'}
-function nameHtml(u){u=u||{};return '<span class="ltr" style="color:'+esc(u.color||'#fff')+';font-family:'+fontStack(u.font)+';font-weight:'+fontWeight(u.font)+'">'+esc(u.username||'?')+'</span>'}
+function nameHtml(u){u=u||{};return '<span class="ltr" style="color:'+esc(u.color||'#fff')+';font-family:'+fontStack(u.font)+';font-weight:'+fontWeight(u.font)+'">'+esc(u.display||u.username||'?')+'</span>'}
 function pairId(a,b){return a<b?a+'_'+b:b+'_'+a}
 
 /* ================= الدخول ================= */
@@ -2055,6 +2058,8 @@ function renderProfile(){
  $('pname').innerHTML=nameHtml(me);
  paintBanner();
  $('pUser').textContent=me.username||'';
+ $('pDisp').value=me.display||'';
+ $('pUserRo').textContent='@'+(me.username||'');
  $('pBio').value=me.bio||'';
  paintContacts(me.contacts||[]);
  const cur=/^#[0-9a-f]{6}$/i.test(me.color||'')?me.color:'#ffffff';
@@ -2062,7 +2067,7 @@ function renderProfile(){
  const fnt=normFont(me.font),un=me.username||'اسمك';
  $('pFonts').innerHTML=FONT_LIST.map(x=>'<button class="fch'+(x.id===fnt?' on':'')+'" data-f="'+x.id+'" style="font-family:'+x.stack+';font-weight:'+(x.id==='bold'?900:700)+'">'+esc(un)+'<i>'+x.label+'</i></button>').join('');
  $('pPrev').style.cssText='color:'+cur+';font-family:'+fontStack(me.font)+';font-weight:'+fontWeight(me.font);
- $('pPrev').textContent=un;
+ $('pPrev').textContent=(me.display||un);
  checkBadges();
 }
 $('pPhoto').onchange=e=>{
@@ -2122,8 +2127,12 @@ async function paintBanner(){
   }catch(e){}
  }
 }
+$('pDisp').addEventListener('input',()=>{
+ $('pPrev').textContent=$('pDisp').value.trim()||me.username||'اسمك';
+ $('pPrev').style.cssText='color:'+(me.color||'#fff')+';font-family:'+fontStack(me.font)+';font-weight:'+fontWeight(me.font);
+});
 $('pSave').onclick=async()=>{
- const upd={bio:$('pBio').value.slice(0,150),color:me.color||'#ffffff',font:me.font||'Tahoma'};
+ const upd={bio:$('pBio').value.slice(0,150),display:($('pDisp').value||'').trim().slice(0,24),color:me.color||'#ffffff',font:me.font||'Tahoma'};
  upd.contacts=readContacts();
  if(newPhoto)upd.photo=newPhoto;
  try{
