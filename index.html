@@ -2301,6 +2301,12 @@ async function paintUserPlaytime(uid){
   if(total)el.textContent='⏱ وقت اللعب: '+fmtDur(total);
  }catch(e){}
 }
+function keyBox(tok){
+ return '<div class="box" style="margin:0"><div class="h4">المفتاح بتاعك</div>'+
+  '<p class="mu">انسخه وحطه في البرنامج على الكمبيوتر (أو في ملف الإعداد). هو ده المكان الوحيد اللي بيتعرض فيه.</p>'+
+  '<div class="ltr" style="word-break:break-all;background:var(--in);padding:10px;border-radius:10px;margin:8px 0;font-size:.85rem">'+esc(tok)+'</div>'+
+  '<button class="g wide" data-ptcopy="'+esc(tok)+'">نسخ المفتاح</button></div>';
+}
 function newDevToken(){
  const a=new Uint8Array(18);
  try{crypto.getRandomValues(a)}catch(e){for(let i=0;i<a.length;i++)a[i]=Math.floor(Math.random()*256)}
@@ -2318,13 +2324,16 @@ async function paintDevices(){
  if(!rows.length){box.innerHTML='<p class="mu">مفيش مفتاح لسه. اضغط «مفتاح جديد للكمبيوتر» وانسخه، وحطه في البرنامج على الكمبيوتر.</p>';return}
  box.innerHTML=rows.map(d=>
   '<div class="li"><span class="f"><b>'+esc(d.label||'كمبيوتر')+'</b>'+
-  '<div class="mu ltr" style="font-size:.75rem;word-break:break-all">'+esc(String(d.token||'').slice(0,14))+'…</div>'+
   '<div class="mu">'+(d.revoked?'اتقفل':'شغال')+(d.last_seen?' · آخر اتصال '+esc(shortWhen(d.last_seen)):' · لسه مجربش')+'</div></span>'+
-  '<button class="g sm" data-ptcopy="'+esc(d.token||'')+'">نسخ</button>'+
   (d.revoked?'':'<button class="g sm" data-ptrev="'+esc(d.id)+'">إلغاء</button>')+
   '</div>').join('');
+ const live=rows.filter(d=>!d.revoked&&d.token);
+ const pick=live.slice().sort((a,b)=>String(b.createdAt||b.created_at||'').localeCompare(String(a.createdAt||a.created_at||'')))[0]||live[live.length-1];
+ const nw=$('ptnew');
+ if(pick){nw.classList.remove('hide');nw.innerHTML=keyBox(pick.token)}
+ else{nw.classList.add('hide');nw.innerHTML=''}
 }
-$('ptOpen').onclick=()=>{showModal('ptm');$('ptnew').classList.add('hide');$('ptnew').innerHTML='';paintDevices()};
+$('ptOpen').onclick=()=>{showModal('ptm');paintDevices()};
 $('ptx').onclick=()=>$('ptm').classList.remove('on');
 $('ptm').onclick=e=>{
  if(e.target===$('ptm')){$('ptm').classList.remove('on');return}
@@ -2344,10 +2353,7 @@ $('ptNew').onclick=async()=>{
  if(r.error)return toast(errMsg(r.error));
  const nw=$('ptnew');
  nw.classList.remove('hide');
- nw.innerHTML='<div class="box" style="margin:0"><div class="h4">المفتاح بتاعك</div>'+
-  '<p class="mu">انسخه وحطه في البرنامج على الكمبيوتر (أو في ملف الإعداد). تقدر تنسخه تاني من القايمة تحت في أي وقت.</p>'+
-  '<div class="ltr" style="word-break:break-all;background:var(--in);padding:10px;border-radius:10px;margin:8px 0;font-size:.85rem">'+esc(tok)+'</div>'+
-  '<button class="g wide" data-ptcopy="'+esc(tok)+'">نسخ المفتاح</button></div>';
+ nw.innerHTML=keyBox(tok);
  paintDevices();
 };
 $('me').onclick=()=>go('profile');
