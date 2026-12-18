@@ -503,6 +503,9 @@ h1,h2,h3,h4{line-height:1.5}
 
 <div id="epm" class="modal"><div class="box">
 <div class="row"><h3 class="f">تعديل البروفايل</h3><button class="g" id="epx">✕</button></div>
+<div class="h4">صورة الغلاف</div>
+<label class="filebtn" id="pBannerLbl">اختار صورة غلاف<input id="pBanner" type="file" accept="image/*" class="hide"></label>
+<button class="g" id="pBannerDel" style="margin-top:8px;width:100%">شيل الغلاف</button>
 <div class="h4">الصورة الشخصية</div>
 <label class="filebtn">اختار صورة<input id="pPhoto" type="file" accept="image/*" class="hide"></label>
 <div class="h4">نبذة عنك (150 حرف)</div>
@@ -2016,9 +2019,7 @@ function renderProfile(){
  const p=safePhoto(me.photo);
  $('pav').outerHTML=(p&&!S.saver?'<img id="pav" class="av" src="'+esc(p)+'" alt="">':'<span id="pav" class="av">'+esc((me.username||'?')[0].toUpperCase())+'</span>');
  $('pname').innerHTML=nameHtml(me);
- const bn=$('pbanner');
- if(bn){const c=/^#[0-9a-f]{6}$/i.test(me.color||'')?me.color:'#7c5cff';
-  bn.style.background='linear-gradient(135deg,'+c+' 0%,rgba(0,0,0,0) 55%),linear-gradient(120deg,#6b46ff,#241d44 75%)'}
+ paintBanner();
  $('pUser').textContent=me.username||'';
  $('pBio').value=me.bio||'';
  paintContacts(me.contacts||[]);
@@ -2042,6 +2043,51 @@ $('pPhoto').onchange=e=>{
  };img.src=r.result};
  r.readAsDataURL(f);
 };
+const BAN_CACHE={};
+$('pBanner').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ const img=new Image(),r=new FileReader();
+ r.onload=()=>{img.onload=async()=>{
+  const W=1200,H=360,c=document.createElement('canvas');
+  c.width=W;c.height=H;
+  const sc=Math.max(W/img.width,H/img.height);
+  const dw=img.width*sc,dh=img.height*sc;
+  c.getContext('2d').drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh);
+  const blob=await new Promise(b=>c.toBlob(b,'image/jpeg',.72));
+  if(!blob)return toast('مش قادر أجهز الصورة');
+  toast('بيرفع الغلاف...');
+  const path=me.uid+'/banner/'+Date.now()+'.jpg';
+  try{
+   await sbUp(path,new File([blob],'banner.jpg',{type:'image/jpeg'}));
+   const old=me.banner;
+   await db.doc('users/'+me.uid).update({banner:path});
+   me.banner=path;if(old&&old!==path)sbDel(old);
+   BAN_CACHE[path]=(await sbUrl(path));
+   paintBanner();toast('الغلاف اتغير');
+  }catch(err){toast(errMsg(err))}
+ };img.src=r.result};
+ r.readAsDataURL(f);
+};
+$('pBannerDel').onclick=async()=>{
+ if(!me.banner)return toast('مفيش غلاف');
+ const old=me.banner;
+ try{
+  await db.doc('users/'+me.uid).update({banner:''});
+  me.banner='';sbDel(old);paintBanner();toast('الغلاف اتشال');
+ }catch(e){toast(errMsg(e))}
+};
+async function paintBanner(){
+ const bn=$('pbanner');if(!bn)return;
+ const c=/^#[0-9a-f]{6}$/i.test(me.color||'')?me.color:'#6b46ff';
+ bn.style.background='linear-gradient(135deg,'+c+' 0%,rgba(0,0,0,0) 55%),linear-gradient(120deg,#6b46ff,#241d44 75%)';
+ if(me.banner){
+  try{
+   const u=BAN_CACHE[me.banner]||await sbUrl(me.banner);
+   BAN_CACHE[me.banner]=u;
+   bn.style.background='center/cover no-repeat url("'+u+'")';
+  }catch(e){}
+ }
+}
 $('pSave').onclick=async()=>{
  const upd={bio:$('pBio').value.slice(0,150),color:me.color||'#ffffff',font:me.font||'Tahoma'};
  upd.contacts=readContacts();
