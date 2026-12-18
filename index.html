@@ -1728,7 +1728,7 @@ async function feedClick(e,after){
  const d=e.target.dataset;if(!d)return;
  try{
   if(d.u){e.preventDefault();return openUser(d.u)}
-  if(d.lk){const ref=db.doc('posts/'+d.lk+'/likes/'+me.uid);if(d.l==='1')await ref.delete();else await ref.set({at:TS()});after()}
+  if(d.lk){const ref=db.doc('posts/'+d.lk+'/likes/'+me.uid);if(d.l==='1')await ref.delete();else await ref.set({uid:me.uid,at:TS()});after()}
   if(d.cs){const inp=e.target.parentNode.querySelector('input');const t=inp.value.trim();if(!t)return;
    await db.collection('posts/'+d.cs+'/comments').add({uid:me.uid,username:me.username,text:t.slice(0,300),at:TS()});after()}
   if(d.dc){await db.doc('posts/'+d.dc.split('/')[0]+'/comments/'+d.dc.split('/')[1]).delete();after()}
