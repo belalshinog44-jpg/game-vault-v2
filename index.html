@@ -1141,10 +1141,15 @@ $('aGo').onclick=async()=>{
    const key=normUser(un);
    const taken=await db.doc('usernames/'+key).get().catch(()=>null);
    if(taken&&taken.exists)throw{message:'الاسم ده محجوز، جرّب حاجة تانية'};
-   await auth.createUserWithEmailAndPassword(userEmail(un),pw,un);
-   await db.doc('usernames/'+key).set({uid:(CUR&&CUR.id)||'',username:un,at:TS()}).catch(()=>{});
+   const made=await auth.createUserWithEmailAndPassword(userEmail(un),pw,un);
+   const nid=(made&&made.user&&made.user.uid)||'';
+   if(nid)await db.doc('usernames/'+key).set({uid:nid,username:un,at:TS()}).catch(()=>{});
   }
- }catch(e){$('aErr').textContent=errMsg(e)}
+ }catch(e){
+  let m=errMsg(e);
+  if(/مسجل|registered|already|exists/i.test(m))m='الاسم ده محجوز، جرّب حاجة تانية';
+  $('aErr').textContent=m;
+ }
  $('aGo').disabled=false;
 };
 auth.onAuthStateChanged(async u=>{
