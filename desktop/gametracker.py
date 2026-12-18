@@ -37,7 +37,7 @@ DEFAULT_CFG = {
     "send_interval_seconds": 30,  # بين كل محاولة رفع والتانية لو فشلت
     "autostart": True,
     "save_dirs": {},
-    "save_cap_mb": 50,
+    "save_cap_mb": 30,
     "game_roots": [],           # فولدرات زيادة فيها ألعاب
     "ignore_exe": [],           # برامج زيادة تتجاهل
     "last_ok": "",
@@ -564,7 +564,8 @@ def upload_save(cfg, zip_path, name, game):
         return False, "no_token"
     base = (cfg.get("worker_url") or cfg["supabase_url"].rstrip("/") + "/functions/v1/save-files").rstrip("/")
     size = os.path.getsize(zip_path)
-    headers = {"Authorization": "Bearer " + tok, "X-Device-Token": tok}
+    # البوابة بتقبل بس مفتاح المشروع في Authorization، ومفتاح الجهاز بيروح في هيدر لوحده
+    headers = {"Authorization": "Bearer " + (cfg.get("supabase_key") or ""), "X-Device-Token": tok}
     ok, info = http_post_json(base + "/sign-upload",
                              {"name": name, "size": size, "type": "application/zip", "game": game},
                              headers, timeout=25)
@@ -788,7 +789,7 @@ class Tracker(object):
         if self.active:
             self.on_event("save_skip", {"game": game, "why": "في لعبة شغالة"})
             return
-        cap = int(self.cfg.get("save_cap_mb") or 50) * 1024 * 1024
+        cap = int(self.cfg.get("save_cap_mb") or 30) * 1024 * 1024
 
         def work():
             stamp = time.strftime("%Y-%m-%d %H-%M")
