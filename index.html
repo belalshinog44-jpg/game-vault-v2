@@ -396,7 +396,6 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 <div class="box"><h3>⏱ وقت اللعب</h3>
 <div id="ptProfile" class="mu" style="margin-top:8px">...</div></div>
 <div class="box"><h3>أكتر أنواع بتحبها</h3><div id="genrebars" style="margin-top:8px"></div></div>
-<div class="box"><h3>مين خلّص أكتر؟</h3><div id="board" class="mu" style="margin-top:8px">...</div></div>
 <div class="box"><button class="g" id="sharep" style="width:100%">🔗 شارك بروفايلي</button></div>
 <div class="box"><div class="row" style="justify-content:space-between"><span class="mu">عايز تخرج من الحساب؟</span><button class="g" id="out">خروج</button></div></div>
 </div>
@@ -1202,7 +1201,7 @@ function go(t){
  else if(t==='games')renderGames();
  else if(t==='players'){renderPlayers()}
  else if(t==='chat'){renderChat()}
- else if(t==='profile'){renderProfile();renderStats();loadBoard();renderMySaves();renderPlaytime()}
+ else if(t==='profile'){renderProfile();renderStats();renderMySaves();renderPlaytime()}
 }
 
 /* ================= الألعاب ================= */
@@ -1660,26 +1659,11 @@ async function friendAction(e){
   if(d.add){await db.doc('friendships/'+pairId(me.uid,d.add)).set({users:[me.uid,d.add].sort(),from:me.uid,to:d.add,status:'pending',at:TS()});toast('الطلب اتبعت');$('fres').innerHTML=''}
   if(d.acc){await db.doc('friendships/'+pairId(me.uid,d.acc)).update({status:'accepted'});toast('بقيتوا أصدقاء');$('fres').innerHTML=''}
   if(d.rm){if(!confirm('متأكد؟'))return;await db.doc('friendships/'+pairId(me.uid,d.rm)).delete()}
-  if(d.add||d.acc||d.rm){LS.del('frSaves');await loadFriends();loadBoard(true)}
+  if(d.add||d.acc||d.rm){LS.del('frSaves');await loadFriends()}
  }catch(er){toast(errMsg(er))}
 }
 $('p-chat').onclick=friendAction;$('p-profile').addEventListener('click',friendAction);
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-u]');if(a){e.preventDefault();openUser(a.dataset.u)}});
-async function loadBoard(force){
- const c=LS.get('board',null);
- if(!force&&c&&Date.now()-c.at<600000)return paintBoard(c.rows);
- $('board').textContent='بنحسب…';
- const rows=[{uid:me.uid,n:done.size,me:true}];
- for(const fid of friends.slice(0,25)){
-  try{
-   const s=await db.collection('users/'+fid+'/completions').get();
-   rows.push({uid:fid,n:s.size});
-  }catch(e){}
- }
- rows.sort((a,b)=>b.n-a.n);
- LS.set('board',{at:Date.now(),rows:rows});
- paintBoard(rows);
-}
 function paintBoard(rows){
  if(!rows)return;
  $('board').innerHTML=rows.map((r,i)=>'<div class="li"><span class="mu" style="width:26px">'+(i+1)+'</span>'+avHtml(r.me?me:(users[r.uid]||{}))+'<span class="f">'+(r.me?'انت':nameHtml(users[r.uid]||{username:'?'}))+'</span><span class="pill">'+r.n+' لعبة</span></div>').join('')||'<p class="mu">ضيف أصدقاء عشان يظهر الترتيب</p>';
