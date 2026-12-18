@@ -1286,7 +1286,7 @@ function tourEnd(seen){
 function tourStep(){
  if(!tourOn)return;
  const st=TOUR[tourI];
- if(!st)return tourEnd(true);
+ if(!st){const p=TOUR[TOUR.length-1];if(p&&p.exit)try{p.exit()}catch(e){}return tourEnd(true)}
  $('tTitle').textContent=st.title;
  $('tText').textContent=st.text;
  $('tDots').innerHTML=TOUR.map((_,i)=>'<i class="'+(i===tourI?'on':'')+'"></i>').join('');
