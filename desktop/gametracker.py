@@ -1,0 +1,1382 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Game Locker — متتبع وقت اللعب
+==============================
+برنامج صغير على ويندوز: بيعرف اللعبة اللي فتحتها لوحده، بيبدأ العد أول ما تفتح،
+وأول ما تقفلها بيبعت جلسة واحدة بساعاتها للموقع.
+
+الواجهة: حالة الاتصال، اللعبة الشغالة دلوقتي، وقت النهاردة، آخر الجلسات،
+وخانة مفتاح الكمبيوتر مع زرار اختبار الاتصال.
+"""
+
+import json
+import os
+import queue
+import re
+import socket
+import sys
+import threading
+import time
+import uuid
+
+APP_NAME = "GameLockerPlaytime"
+APP_TITLE = "Game Locker — وقت اللعب"
+VERSION = "2.0"
+SITE = "https://belalshinog44-jpg.github.io/game-vault-v2/"
+LOCK_PORT = 50177
+
+DEFAULT_CFG = {
+    "token": "",
+    "supabase_url": "https://ffwwdpjdbbfpcbkvnblw.supabase.co",
+    "supabase_key": "sb_publishable_wgIEwaNhrXsoyaeP0nuQUw_gXSPJhB4",
+    "poll_seconds": 5,          # كل قد إيه يبص على البرامج الشغالة
+    "min_seconds": 30,          # الجلسات الأقل من كده بتترمي
+    "merge_seconds": 90,        # لو اللعبة رجعت تفتح في المدة دي، تتحسب نفس الجلسة
+    "send_interval_seconds": 30,  # بين كل محاولة رفع والتانية لو فشلت
+    "autostart": True,
+    "game_roots": [],           # فولدرات زيادة فيها ألعاب
+    "ignore_exe": [],           # برامج زيادة تتجاهل
+    "last_ok": "",
+}
+
+
+# ------------------------------------------------------------------ المسارات
+def base_dir():
+    env = os.environ.get("GAMELOCKER_HOME")
+    if env:
+        try:
+            os.makedirs(env, exist_ok=True)
+        except OSError:
+            pass
+        return env
+    if os.name == "nt":
+        root = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    else:
+        root = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
+    d = os.path.join(root, APP_NAME)
+    try:
+        os.makedirs(d, exist_ok=True)
+    except OSError:
+        pass
+    return d
+
+
+BASE = base_dir()
+CFG_PATH = os.path.join(BASE, "config.json")
+QUEUE_PATH = os.path.join(BASE, "queue.json")
+HISTORY_PATH = os.path.join(BASE, "history.json")
+LOG_PATH = os.path.join(BASE, "tracker.log")
+
+
+def log(msg):
+    line = time.strftime("%Y-%m-%d %H:%M:%S") + "  " + str(msg)
+    try:
+        if os.path.exists(LOG_PATH) and os.path.getsize(LOG_PATH) > 1024 * 1024:
+            old = LOG_PATH + ".1"
+            if os.path.exists(old):
+                os.remove(old)
+            os.replace(LOG_PATH, old)
+        with open(LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
+
+
+# ------------------------------------------------------------------ الإعدادات
+def load_cfg():
+    cfg = dict(DEFAULT_CFG)
+    try:
+        with open(CFG_PATH, "r", encoding="utf-8") as f:
+            data = json.load(f) or {}
+        if isinstance(data, dict):
+            cfg.update(data)
+    except (OSError, ValueError):
+        pass
+    return cfg
+
+
+def save_cfg(cfg):
+    tmp = CFG_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, CFG_PATH)
+
+
+def _load_list(path, cap):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def _save_list(path, rows, cap):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(rows[-cap:], f, ensure_ascii=False)
+    os.replace(tmp, path)
+
+
+def load_queue():
+    return _load_list(QUEUE_PATH, 500)
+
+
+def save_queue(rows):
+    _save_list(QUEUE_PATH, rows, 500)
+
+
+def load_history():
+    return _load_list(HISTORY_PATH, 200)
+
+
+def save_history(rows):
+    _save_list(HISTORY_PATH, rows, 200)
+
+
+# ------------------------------------------------------------------ أسماء الألعاب
+_NOISE = re.compile(
+    r"(?i)[\s._-]*(win64|win32|x64|x86|shipping|client|game|launcher|dx9|dx11|dx12|vulkan|"
+    r"steam|retail|final|demo|beta|editor|server)$"
+)
+
+
+def clean_name(raw):
+    x = os.path.splitext(str(raw or "").strip())[0]
+    for _ in range(3):
+        y = _NOISE.sub("", x).strip(" ._-")
+        if y == x or not y:
+            break
+        x = y
+    x = re.sub(r"[_\-.]+", " ", x)
+    x = re.sub(r"\s{2,}", " ", x).strip()
+    if not x:
+        return "لعبة"
+    if x.isupper() or x.islower():
+        x = x.title()
+    return x[:80]
+
+
+def game_key(name):
+    return re.sub(r"[^a-z0-9\u0600-\u06ff]+", "", str(name or "").lower())[:80]
+
+
+# ------------------------------------------------------------------ اكتشاف الألعاب
+IGNORE_EXE = set("""
+explorer.exe conhost.exe cmd.exe powershell.exe pwsh.exe windowsterminal.exe openconsole.exe
+chrome.exe msedge.exe msedgewebview2.exe firefox.exe brave.exe opera.exe opera_gx.exe vivaldi.exe iexplore.exe
+discord.exe discordptb.exe discordcanary.exe slack.exe teams.exe ms-teams.exe zoom.exe skype.exe
+telegram.exe telegramdesktop.exe whatsapp.exe signal.exe
+steam.exe steamwebhelper.exe steamservice.exe epicgameslauncher.exe epicwebhelper.exe
+galaxyclient.exe galaxyclientservice.exe battle.net.exe agent.exe origin.exe eadesktop.exe
+eabackgroundservice.exe upc.exe ubisoftconnect.exe uplaywebcore.exe
+riotclientservices.exe riotclientux.exe riotclientcrashhandler.exe
+code.exe code-insiders.exe notepad.exe notepad++.exe devenv.exe pycharm64.exe idea64.exe sublime_text.exe
+python.exe pythonw.exe py.exe java.exe javaw.exe node.exe
+vlc.exe mpc-hc64.exe mpc-be64.exe potplayermini64.exe potplayer.exe wmplayer.exe spotify.exe itunes.exe
+obs64.exe obs32.exe obs-browser-page.exe taskmgr.exe regedit.exe control.exe systemsettings.exe
+winword.exe excel.exe powerpnt.exe acrobat.exe acrord32.exe msaccess.exe
+nvcontainer.exe nvidia share.exe nvsphelper64.exe radeonsoftware.exe msiafterburner.exe rivatuner.exe
+searchapp.exe startmenuexperiencehost.exe shellexperiencehost.exe applicationframehost.exe
+textinputhost.exe lockapp.exe dwm.exe csrss.exe svchost.exe lsass.exe winlogon.exe wininit.exe services.exe
+audiodg.exe fontdrvhost.exe runtimebroker.exe smartscreen.exe securityhealthsystray.exe securityhealthservice.exe
+msmpeng.exe widgets.exe photos.exe music.ui.exe video.ui.exe gamebar.exe gamebarftserver.exe
+xboxgamebarwidgets.exe gameinputsvc.exe gamingservices.exe gamingservicesnet.exe
+yourphone.exe phoneexperiencehost.exe systemsettingsbroker.exe
+gamelockertracker.exe
+""".split())
+
+IGNORE_PREFIX = ("unins", "crashreport", "crashhandler", "dxsetup", "dxwebsetup", "vcredist", "dotnet",
+                 "epicwebhelper", "ue4prereq", "ue5prereq", "ue4shader", "setup", "install")
+
+KNOWN_GAME_EXE = set("""
+eldenring.exe witcher3.exe cyberpunk2077.exe gta5.exe gtav.exe gta_sa.exe rdr2.exe
+farcry3.exe farcry4.exe farcry5.exe farcry6.exe acvalhalla.exe acorigins.exe acodyssey.exe
+skyrimse.exe skyrim.exe tesv.exe fallout4.exe falloutnv.exe fallout3.exe
+darksoulsiii.exe darksouls2.exe darksouls.exe sekiro.exe nioh.exe nioh2.exe
+hogwartslegacy.exe gow.exe godofwar.exe gowr.exe horizonzerodawn.exe hzd.exe
+assassinscreed.exe watchdogs2.exe watch_dogs.exe wd2.exe
+doometernal.exe doom.exe fallout76.exe starfield.exe
+amongus.exe rocketleague.exe minecraftlauncher.exe minecraft.windows.exe
+terraria.exe stardew valley.exe stardewvalley.exe cuphead.exe hollowknight.exe
+hades.exe hades2.exe celeste.exe deadcells.exe
+pes2017.exe pes2019.exe pes2020.exe pes2021.exe fifa22.exe fifa23.exe fc24.exe fc25.exe
+nba2k23.exe nba2k24.exe nba2k25.exe
+callofduty.exe modernwarfare.exe mw2.exe mw3.exe blackops.exe
+csgo.exe cs2.exe valorant.exe overwatch.exe r5apex.exe apex.exe pubg.exe
+fortniteclient-win64-shipping.exe pubg-win64-shipping.exe
+residentevil.exe re8.exe biohazard.exe re4.exe
+metroexodus.exe metro2033.exe
+battlefield.exe bf1.exe bfv.exe
+satisfactory.exe factorio.exe rimworld.exe cities.exe cities2.exe
+thesims4.exe sims4.exe sims3.exe
+totalwarhammer3.exe footballmanager.exe fm.exe mafia.exe mafiade.exe
+""".split())
+
+GAME_DIR_MARKERS = (
+    "\\steamapps\\common\\",
+    "\\epic games\\",
+    "\\gog games\\",
+    "\\gog galaxy\\games\\",
+    "\\xboxgames\\",
+    "\\modifiablewindowsapps\\",
+    "\\riot games\\",
+    "\\battle.net\\",
+    "\\ubisoft game launcher\\games\\",
+    "\\ea games\\",
+    "\\origin games\\",
+    "\\amazon games\\",
+    "\\itch.io\\",
+    "\\games\\",
+)
+
+SYSTEM_DIR_MARKERS = (
+    "\\windows\\", "\\windows\\system32\\", "\\windows\\syswow64\\",
+    "\\program files\\windowsapps\\", "\\programdata\\microsoft\\",
+    "\\appdata\\local\\microsoft\\", "\\appdata\\local\\packages\\",
+    "\\appdata\\local\\temp\\", "\\appdata\\roaming\\microsoft\\",
+    "$recycle.bin", "\\windows\\installer\\",
+)
+
+
+class WindowsProbe(object):
+    """كل حاجة بتتكلم مع ويندوز هنا، عشان الباقي يفضل قابل للاختبار."""
+
+    def __init__(self):
+        import ctypes
+        from ctypes import wintypes as w
+        self.ct = ctypes
+        self.w = w
+        self.k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        self.u32 = ctypes.WinDLL("user32", use_last_error=True)
+
+        class PROCESSENTRY32W(ctypes.Structure):
+            _fields_ = [
+                ("dwSize", w.DWORD), ("cntUsage", w.DWORD), ("th32ProcessID", w.DWORD),
+                ("th32DefaultHeapID", ctypes.POINTER(ctypes.c_ulong)), ("th32ModuleID", w.DWORD),
+                ("cntThreads", w.DWORD), ("th32ParentProcessID", w.DWORD),
+                ("pcPriClassBase", ctypes.c_long), ("dwFlags", w.DWORD),
+                ("szExeFile", w.WCHAR * 260),
+            ]
+        self.PE32 = PROCESSENTRY32W
+
+        class RECT(ctypes.Structure):
+            _fields_ = [("left", ctypes.c_long), ("top", ctypes.c_long),
+                        ("right", ctypes.c_long), ("bottom", ctypes.c_long)]
+        self.RECT = RECT
+
+        class MONITORINFO(ctypes.Structure):
+            _fields_ = [("cbSize", w.DWORD), ("rcMonitor", RECT), ("rcWork", RECT), ("dwFlags", w.DWORD)]
+        self.MONITORINFO = MONITORINFO
+
+        self.steam_names = self._steam_app_names()
+
+    def processes(self):
+        out = {}
+        snap = self.k32.CreateToolhelp32Snapshot(0x00000002, 0)
+        if snap == -1 or snap == 0xFFFFFFFF:
+            return out
+        try:
+            pe = self.PE32()
+            pe.dwSize = self.ct.sizeof(pe)
+            ok = self.k32.Process32FirstW(snap, self.ct.byref(pe))
+            while ok:
+                pid = int(pe.th32ProcessID)
+                if pid > 4:
+                    out[pid] = (pe.szExeFile, self._path_of(pid))
+                ok = self.k32.Process32NextW(snap, self.ct.byref(pe))
+        finally:
+            self.k32.CloseHandle(snap)
+        return out
+
+    def _path_of(self, pid):
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        h = self.k32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+        if not h:
+            return ""
+        try:
+            buf = self.ct.create_unicode_buffer(1024)
+            size = self.w.DWORD(len(buf))
+            if self.k32.QueryFullProcessImageNameW(h, 0, buf, self.ct.byref(size)):
+                return buf.value
+            return ""
+        finally:
+            self.k32.CloseHandle(h)
+
+    def foreground(self):
+        hwnd = self.u32.GetForegroundWindow()
+        if not hwnd:
+            return None
+        pid = self.w.DWORD(0)
+        self.u32.GetWindowThreadProcessId(hwnd, self.ct.byref(pid))
+        n = self.u32.GetWindowTextLengthW(hwnd)
+        buf = self.ct.create_unicode_buffer(n + 1)
+        self.u32.GetWindowTextW(hwnd, buf, n + 1)
+        full = False
+        try:
+            r = self.RECT()
+            if self.u32.GetWindowRect(hwnd, self.ct.byref(r)):
+                mon = self.u32.MonitorFromWindow(hwnd, 2)
+                mi = self.MONITORINFO()
+                mi.cbSize = self.ct.sizeof(mi)
+                if self.u32.GetMonitorInfoW(mon, self.ct.byref(mi)):
+                    m = mi.rcMonitor
+                    full = (r.left <= m.left and r.top <= m.top and
+                            r.right >= m.right and r.bottom >= m.bottom)
+        except Exception:
+            full = False
+        return int(pid.value), buf.value, full
+
+    def _steam_app_names(self):
+        """installdir (lower) -> الاسم الحقيقي، من ملفات ستيم نفسها."""
+        names = {}
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as k:
+                steam = winreg.QueryValueEx(k, "SteamPath")[0]
+        except Exception:
+            steam = ""
+        roots = []
+        if steam:
+            roots.append(steam)
+            vdf = os.path.join(steam, "steamapps", "libraryfolders.vdf")
+            try:
+                with open(vdf, "r", encoding="utf-8", errors="ignore") as f:
+                    for m in re.finditer(r'"path"\s+"([^"]+)"', f.read()):
+                        p = m.group(1).replace("\\\\", "\\")
+                        if p not in roots:
+                            roots.append(p)
+            except OSError:
+                pass
+        for root in roots:
+            apps = os.path.join(root, "steamapps")
+            try:
+                listing = os.listdir(apps)
+            except OSError:
+                continue
+            for fn in listing:
+                if not (fn.startswith("appmanifest_") and fn.endswith(".acf")):
+                    continue
+                try:
+                    with open(os.path.join(apps, fn), "r", encoding="utf-8", errors="ignore") as f:
+                        txt = f.read()
+                except OSError:
+                    continue
+                nm = re.search(r'"name"\s+"([^"]+)"', txt)
+                idir = re.search(r'"installdir"\s+"([^"]+)"', txt)
+                if nm and idir:
+                    names[idir.group(1).strip().lower()] = nm.group(1).strip()
+        return names
+
+
+def classify(exe_name, exe_path, fullscreen, probe, cfg):
+    """هل العملية دي لعبة؟ بيرجع (الاسم, المفتاح) أو None."""
+    name = (exe_name or "").lower()
+    path = exe_path or ""
+    path_low = path.lower()
+
+    if not name:
+        return None
+    if name in IGNORE_EXE:
+        return None
+    for p in IGNORE_PREFIX:
+        if name.startswith(p):
+            return None
+    extra_ignore = set(str(x).lower() for x in (cfg.get("ignore_exe") or []))
+    if name in extra_ignore:
+        return None
+    if path_low:
+        for m in SYSTEM_DIR_MARKERS:
+            if m in path_low:
+                return None
+
+    # 1) جوّه فولدر ألعاب لانشر -> اسم اللعبة نفسه
+    for marker in GAME_DIR_MARKERS:
+        if marker in path_low:
+            after = path_low.split(marker, 1)[1]
+            folder = after.split("\\", 1)[0]
+            if folder:
+                pretty = (probe.steam_names.get(folder.lower()) if probe else None) or folder
+                pretty = clean_name(pretty)
+                return pretty, game_key(pretty)
+    for root in (cfg.get("game_roots") or []):
+        r = str(root).replace("/", "\\").lower().rstrip("\\")
+        if r and r + "\\" in path_low:
+            after = path_low.split(r + "\\", 1)[1]
+            folder = after.split("\\", 1)[0]
+            if folder:
+                pretty = clean_name(folder)
+                return pretty, game_key(pretty)
+
+    # 2) ملف exe معروف إنه لعبة
+    if name in KNOWN_GAME_EXE:
+        pretty = clean_name(name)
+        return pretty, game_key(pretty)
+
+    # 3) برنامج ملء الشاشة في المقدمة ومش في قايمة التجاهل
+    if fullscreen:
+        pretty = clean_name(name)
+        return pretty, game_key(pretty)
+    return None
+
+
+def detect(cfg, probe=None, _override=None):
+    """key -> {'game','exe','pid'} لكل حاجة شكلها لعبة شغالة."""
+    if _override is not None:
+        return _override
+    if os.name != "nt" or probe is None:
+        return {}
+    found = {}
+    procs = probe.processes()
+    fg = probe.foreground()
+    fg_pid = fg[0] if fg else None
+    fg_full = bool(fg and fg[2])
+    for pid, (exe, path) in procs.items():
+        hit = classify(exe, path, fg_full and pid == fg_pid, probe, cfg)
+        if not hit:
+            continue
+        name, key = hit
+        if not key:
+            continue
+        if key in found:
+            found[key]["pid"].append(pid)
+        else:
+            found[key] = {"game": name, "exe": (exe or ""), "pid": [pid]}
+    return found
+
+
+# ------------------------------------------------------------------ الرفع للموقع
+def http_post_json(url, payload, headers, timeout=20):
+    import urllib.error
+    import urllib.request
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, method="POST")
+    for k, v in headers.items():
+        req.add_header(k, v)
+    req.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode("utf-8", "replace")[:400]
+    except Exception as e:
+        return 0, str(e)[:200]
+
+
+ERROR_AR = {
+    "bad_token": "المفتاح قصير أو مش مظبوط",
+    "unknown_token": "المفتاح مش موجود على الموقع",
+    "revoked": "المفتاح ده ملغي من الموقع",
+    "orphan_token": "المفتاح مش مربوط بحساب",
+    "bad_rows": "بيانات الجلسة مش مظبوطة",
+    "too_many": "جلسات كتير في مرة واحدة",
+}
+
+
+def upload(cfg, rows):
+    tok = (cfg.get("token") or "").strip()
+    if not tok:
+        return False, "no_token"
+    url = cfg["supabase_url"].rstrip("/") + "/rest/v1/rpc/playtime_ingest"
+    headers = {"apikey": cfg["supabase_key"], "Authorization": "Bearer " + cfg["supabase_key"]}
+    status, body = http_post_json(url, {"p_token": tok, "p_rows": rows}, headers)
+    if status == 0:
+        return False, "net"
+    if status != 200:
+        return False, "http_%s" % status
+    try:
+        res = json.loads(body)
+    except ValueError:
+        return False, "bad_reply"
+    if not res.get("ok"):
+        return False, str(res.get("error") or "rejected")
+    return True, res
+
+
+def iso(ts):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ts))
+
+
+def err_ar(code):
+    code = str(code or "")
+    if code in ERROR_AR:
+        return ERROR_AR[code]
+    if code == "net":
+        return "مفيش نت"
+    if code.startswith("http_"):
+        return "الموقع رد بـ " + code[5:]
+    return code or "خطأ مش معروف"
+
+
+# ------------------------------------------------------------------ العد
+class Tracker(object):
+    def __init__(self, cfg, on_event=None):
+        self.cfg = cfg
+        self.active = {}
+        self.pending = {}
+        self.queue = load_queue()
+        self.last_send = 0.0
+        self.backoff = 0
+        self.on_event = on_event or (lambda kind, data: None)
+
+    def _new_session(self, key, info, start):
+        return {
+            "id": uuid.uuid4().hex,
+            "key": key,
+            "game": info["game"],
+            "exe": info.get("exe") or "",
+            "start": float(start),
+            "pid": info.get("pid"),
+        }
+
+    def tick(self, now, games):
+        merge = float(self.cfg.get("merge_seconds") or 0)
+        for key in list(self.active):
+            if key not in games:
+                s = self.active.pop(key)
+                s["end"] = now
+                self.pending[key] = s
+                self.on_event("closed", {"game": s["game"], "seconds": int(now - s["start"])})
+        for key, info in games.items():
+            if key in self.active:
+                continue
+            prev = self.pending.pop(key, None)
+            if prev is not None:
+                self.active[key] = prev
+                self.on_event("resumed", {"game": prev["game"]})
+            else:
+                s = self._new_session(key, info, now)
+                self.active[key] = s
+                self.on_event("started", {"game": s["game"]})
+        for key in list(self.pending):
+            s = self.pending[key]
+            if now - s["end"] < merge:
+                continue
+            self.pending.pop(key, None)
+            secs = int(round(s["end"] - s["start"]))
+            if secs < int(self.cfg.get("min_seconds") or 0):
+                self.on_event("dropped", {"game": s["game"], "seconds": secs})
+                continue
+            row = {
+                "id": s["id"],
+                "game": s["game"],
+                "key": s["key"],
+                "exe": s["exe"],
+                "seconds": secs,
+                "startedAt": iso(s["start"]),
+                "endedAt": iso(s["end"]),
+                "src": "tracker",
+            }
+            self.queue.append(row)
+            save_queue(self.queue)
+            self.on_event("queued", {"game": s["game"], "seconds": secs, "row": row})
+        self.flush(now)
+
+    def flush(self, now, force=False):
+        if not self.queue:
+            return
+        wait = float(self.cfg.get("send_interval_seconds") or 30) * (2 ** self.backoff)
+        if not force and now - self.last_send < min(wait, 900):
+            return
+        self.last_send = now
+        batch = self.queue[-50:]
+        ok, info = upload(self.cfg, batch)
+        if ok:
+            sent = set(info.get("ids") or [])
+            if not sent:
+                sent = set(r.get("id") for r in batch)
+            self.queue = [q for q in self.queue if q.get("id") not in sent]
+            save_queue(self.queue)
+            self.backoff = 0
+            self.cfg["last_ok"] = iso(now)
+            try:
+                save_cfg(self.cfg)
+            except OSError:
+                pass
+            self.on_event("sent", {"n": int(info.get("accepted") or 0), "rows": batch})
+        else:
+            self.backoff = min(self.backoff + 1, 5)
+            self.on_event("fail", {"msg": err_ar(info), "code": info})
+
+    def running(self, now):
+        return [{"game": s["game"], "seconds": int(now - s["start"])} for s in self.active.values()]
+
+    def finish_all(self, now):
+        """عند الخروج: اقفل الجلسات الشغالة وأرفعها بأقصى محاولة."""
+        for key in list(self.active):
+            s = self.active.pop(key)
+            s["end"] = now
+            secs = int(round(now - s["start"]))
+            if secs < int(self.cfg.get("min_seconds") or 0):
+                continue
+            self.queue.append({
+                "id": s["id"], "game": s["game"], "key": s["key"], "exe": s["exe"],
+                "seconds": secs, "startedAt": iso(s["start"]), "endedAt": iso(s["end"]),
+                "src": "tracker",
+            })
+        save_queue(self.queue)
+        if self.queue:
+            self.backoff = 0
+            self.flush(now, force=True)
+
+
+# ------------------------------------------------------------------ فتح مع ويندوز
+def startup_dir():
+    return os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows",
+                        "Start Menu", "Programs", "Startup")
+
+
+def startup_vbs():
+    return os.path.join(startup_dir(), "GameLockerTracker.vbs")
+
+
+def launch_target():
+    if getattr(sys, "frozen", False):
+        return '"%s"' % sys.executable
+    exe = sys.executable or "python"
+    d, n = os.path.split(exe)
+    low = n.lower()
+    if low.startswith("python") and not low.startswith("pythonw"):
+        cand = os.path.join(d, "pythonw" + n[len("python"):])
+        if os.path.exists(cand):
+            exe = cand
+    script = os.path.abspath(__file__)
+    return '"%s" "%s"' % (exe, script)
+
+
+def install_startup():
+    d = startup_dir()
+    if not d or not os.path.isdir(d):
+        return False, "فولدر البدء مش موجود"
+    body = (
+        'Set sh = CreateObject("WScript.Shell")\r\n'
+        "sh.Run %s, 0, False\r\n" % json.dumps(launch_target())
+    )
+    try:
+        with open(startup_vbs(), "w", encoding="utf-8") as f:
+            f.write(body)
+        return True, ""
+    except OSError as e:
+        return False, str(e)
+
+
+def remove_startup():
+    try:
+        p = startup_vbs()
+        if os.path.exists(p):
+            os.remove(p)
+        return True, ""
+    except OSError as e:
+        return False, str(e)
+
+
+def startup_installed():
+    return os.path.exists(startup_vbs())
+
+
+# ------------------------------------------------------------------ نسخة واحدة
+def take_lock():
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        s.bind(("127.0.0.1", LOCK_PORT))
+    except OSError:
+        try:
+            s.close()
+        except OSError:
+            pass
+        return None
+    s.listen(1)
+    return s
+
+
+# ------------------------------------------------------------------ الأيقونة
+def tray_image(size=64):
+    from PIL import Image, ImageDraw
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    pad = max(2, size // 16)
+    d.rounded_rectangle([pad, pad, size - pad, size - pad], radius=size // 5, fill=(23, 26, 33, 255),
+                        outline=(79, 140, 255, 255), width=max(2, size // 20))
+    c = size / 2.0
+    r = size * 0.28
+    d.ellipse([c - r, c - r, c + r, c + r], outline=(232, 234, 240, 255), width=max(2, size // 22))
+    d.line([c, c, c, c - r * 0.62], fill=(79, 140, 255, 255), width=max(2, size // 18))
+    d.line([c, c, c + r * 0.52, c + r * 0.16], fill=(79, 140, 255, 255), width=max(2, size // 18))
+    return img
+
+
+def start_tray(app):
+    try:
+        import pystray
+    except Exception:
+        log("tray: pystray not available")
+        return None
+    try:
+        img = tray_image(64)
+    except Exception as e:
+        log("tray image failed: %r" % (e,))
+        return None
+    menu = pystray.Menu(
+        pystray.MenuItem("افتح النافذة", lambda icon, item: app.ui_call(app.show_window), default=True),
+        pystray.MenuItem("اقفل الجلسة الحالية", lambda icon, item: app.ui_call(app.show_window)),
+        pystray.MenuItem("خروج", lambda icon, item: app.ui_call(app.quit_app)),
+    )
+    icon = pystray.Icon("gamelocker_tracker", img, APP_TITLE, menu)
+    threading.Thread(target=icon.run, daemon=True).start()
+    return icon
+
+
+# ------------------------------------------------------------------ الواجهة
+BG = "#0f1115"
+PANEL = "#171a21"
+BORDER = "#262b36"
+TEXT = "#e8eaf0"
+MUTED = "#9aa4b2"
+ACCENT = "#4f8cff"
+OKC = "#3ddc97"
+ERRC = "#ff6b6b"
+
+
+def fmt_dur(sec):
+    sec = int(max(0, sec))
+    h, m = sec // 3600, (sec % 3600) // 60
+    if h:
+        return "%d س %02d د" % (h, m)
+    if m:
+        return "%d د" % m
+    return "%d ث" % sec
+
+
+def fmt_clock(sec):
+    sec = int(max(0, sec))
+    return "%02d:%02d:%02d" % (sec // 3600, (sec % 3600) // 60, sec % 60)
+
+
+def fmt_when(epoch):
+    try:
+        return time.strftime("%d/%m  %H:%M", time.localtime(epoch))
+    except Exception:
+        return ""
+
+
+class App(object):
+    def __init__(self, cfg, demo=False):
+        import tkinter as tk
+        from tkinter import messagebox  # noqa: F401  (kept for dialogs)
+        self.tk = tk
+        self.cfg = cfg
+        self.demo = demo
+        self.events = queue.Queue()
+        self.history = load_history()
+        self.tracker = Tracker(cfg, self.on_tracker_event)
+        self.probe = None
+        self.stop_flag = threading.Event()
+        self.tray = None
+        self.msg_timer = None
+
+        self.root = tk.Tk()
+        self.root.title(APP_TITLE)
+        self.root.configure(bg=BG)
+        self.root.geometry("440x700")
+        self.root.minsize(400, 620)
+        try:
+            from PIL import ImageTk
+            self._icon_img = ImageTk.PhotoImage(tray_image(64))
+            self.root.iconphoto(True, self._icon_img)
+        except Exception:
+            pass
+        self._build()
+        self.root.protocol("WM_DELETE_WINDOW", self.on_close)
+        if not demo:
+            self.start_work()
+
+    # -- بناء الشاشة ---------------------------------------------------
+    def _card(self, parent, title):
+        tk = self.tk
+        outer = tk.Frame(parent, bg=PANEL, highlightbackground=BORDER, highlightthickness=1)
+        outer.pack(fill="x", pady=(0, 10))
+        inner = tk.Frame(outer, bg=PANEL)
+        inner.pack(fill="x", padx=14, pady=12)
+        tk.Label(inner, text=title, bg=PANEL, fg=MUTED, font=("Segoe UI", 9),
+                 anchor="e", justify="right").pack(fill="x")
+        return inner
+
+    def _build(self):
+        tk = self.tk
+        root = tk.Frame(self.root, bg=BG)
+        root.pack(fill="both", expand=True, padx=16, pady=14)
+
+        # رأس الصفحة
+        head = tk.Frame(root, bg=BG)
+        head.pack(fill="x", pady=(0, 12))
+        tk.Label(head, text="وقت اللعب", bg=BG, fg=TEXT, font=("Segoe UI", 15, "bold"),
+                 anchor="e").pack(side="right")
+        self.status_lbl = tk.Label(head, text="● لسه مجربش", bg=BG, fg=MUTED,
+                                   font=("Segoe UI", 9), anchor="w")
+        self.status_lbl.pack(side="left")
+
+        # اللعبة الحالية
+        c1 = self._card(root, "اللعبة اللي شغالة دلوقتي")
+        self.game_lbl = tk.Label(c1, text="مفيش لعبة مفتوحة", bg=PANEL, fg=TEXT,
+                                 font=("Segoe UI", 14, "bold"), anchor="e", justify="right")
+        self.game_lbl.pack(fill="x", pady=(6, 2))
+        self.game_time_lbl = tk.Label(c1, text="", bg=PANEL, fg=ACCENT, font=("Consolas", 11),
+                                      anchor="e")
+        self.game_time_lbl.pack(fill="x")
+
+        # وقت النهاردة
+        c2 = self._card(root, "وقت النهاردة على الجهاز ده")
+        self.today_lbl = tk.Label(c2, text="0 د", bg=PANEL, fg=TEXT, font=("Segoe UI", 18, "bold"),
+                                  anchor="e")
+        self.today_lbl.pack(fill="x", pady=(4, 0))
+        self.today_sub = tk.Label(c2, text="لسه مفيش جلسات", bg=PANEL, fg=MUTED,
+                                  font=("Segoe UI", 9), anchor="e")
+        self.today_sub.pack(fill="x")
+
+        # آخر الجلسات
+        c3 = self._card(root, "آخر الجلسات")
+        self.rows_box = tk.Frame(c3, bg=PANEL)
+        self.rows_box.pack(fill="x", pady=(6, 0))
+
+        # الإعدادات
+        c4 = self._card(root, "إعدادات")
+        tk.Label(c4, text="مفتاح الكمبيوتر", bg=PANEL, fg=TEXT, font=("Segoe UI", 10),
+                 anchor="e").pack(fill="x", pady=(6, 2))
+        self.key_var = tk.StringVar(value=str(self.cfg.get("token") or ""))
+        self.key_entry = tk.Entry(c4, textvariable=self.key_var, bg="#0c0e12", fg=TEXT,
+                                  insertbackground=TEXT, relief="flat", font=("Consolas", 9),
+                                  highlightbackground=BORDER, highlightthickness=1, justify="left")
+        self.key_entry.pack(fill="x", ipady=5)
+        tk.Label(c4, text="من الموقع: الإعدادات ← ⏱ تتبع وقت اللعب ← مفتاح جديد للكمبيوتر",
+                 bg=PANEL, fg=MUTED, font=("Segoe UI", 8), anchor="e", justify="right",
+                 wraplength=360).pack(fill="x", pady=(4, 8))
+
+        btns = tk.Frame(c4, bg=PANEL)
+        btns.pack(fill="x")
+        self.test_btn = tk.Button(btns, text="اختبار الاتصال", command=self.on_test,
+                                  bg="#20242e", fg=TEXT, activebackground="#2a2f3b",
+                                  activeforeground=TEXT, relief="flat", font=("Segoe UI", 9),
+                                  cursor="hand2", padx=12, pady=5)
+        self.test_btn.pack(side="right")
+        self.save_btn = tk.Button(btns, text="حفظ", command=self.on_save,
+                                  bg=ACCENT, fg="#0b1220", activebackground="#6a9dff",
+                                  activeforeground="#0b1220", relief="flat",
+                                  font=("Segoe UI", 9, "bold"), cursor="hand2", padx=16, pady=5)
+        self.save_btn.pack(side="right", padx=(0, 8))
+
+        self.auto_var = tk.BooleanVar(value=bool(self.cfg.get("autostart")))
+        tk.Checkbutton(c4, text="يفتح مع ويندوز", variable=self.auto_var, command=self.on_autostart,
+                       bg=PANEL, fg=TEXT, activebackground=PANEL, activeforeground=TEXT,
+                       selectcolor="#0c0e12", font=("Segoe UI", 9), anchor="e",
+                       highlightthickness=0, bd=0).pack(fill="x", pady=(8, 0))
+
+        # آخر سطر
+        foot = tk.Frame(root, bg=BG)
+        foot.pack(fill="x", side="bottom")
+        self.msg_lbl = tk.Label(foot, text="", bg=BG, fg=MUTED, font=("Segoe UI", 9),
+                                anchor="e", justify="right", wraplength=420)
+        self.msg_lbl.pack(fill="x", pady=(6, 6))
+        row = tk.Frame(foot, bg=BG)
+        row.pack(fill="x")
+        self.close_btn = tk.Button(row, text="تصغير", command=self.on_close, bg="#20242e",
+                                   fg=TEXT, activebackground="#2a2f3b", activeforeground=TEXT,
+                                   relief="flat", font=("Segoe UI", 9), cursor="hand2",
+                                   padx=14, pady=5)
+        self.close_btn.pack(side="left")
+        self.quit_btn = tk.Button(row, text="خروج", command=self.quit_app, bg="#20242e",
+                                  fg=TEXT, activebackground="#2a2f3b", activeforeground=TEXT,
+                                  relief="flat", font=("Segoe UI", 9), cursor="hand2",
+                                  padx=14, pady=5)
+        self.quit_btn.pack(side="left", padx=(8, 0))
+        link = tk.Label(row, text="افتح الموقع", bg=BG, fg=ACCENT, font=("Segoe UI", 9, "underline"),
+                        cursor="hand2")
+        link.pack(side="right")
+        link.bind("<Button-1>", lambda e: self.open_site())
+
+    # -- أدوات ---------------------------------------------------------
+    def open_site(self):
+        import webbrowser
+        webbrowser.open(SITE)
+
+    def ui_call(self, fn):
+        try:
+            self.root.after(0, fn)
+        except Exception:
+            pass
+
+    def show_window(self):
+        try:
+            self.root.deiconify()
+            self.root.lift()
+            self.root.focus_force()
+        except Exception:
+            pass
+
+    def flash(self, text, color=MUTED, seconds=6):
+        self.msg_lbl.config(text=text, fg=color)
+        if self.msg_timer:
+            try:
+                self.root.after_cancel(self.msg_timer)
+            except Exception:
+                pass
+        self.msg_timer = self.root.after(int(seconds * 1000), lambda: self.msg_lbl.config(text=""))
+
+    # -- التشغيل -------------------------------------------------------
+    def start_work(self):
+        if os.name == "nt":
+            try:
+                self.probe = WindowsProbe()
+            except Exception as e:
+                log("probe failed: %r" % (e,))
+                self.flash("مش عارف يقرا البرامج الشغالة — شوف اللوج", ERRC)
+        self.stop_flag.clear()
+        threading.Thread(target=self.loop, daemon=True).start()
+        self.tray = start_tray(self)
+        if not (self.cfg.get("token") or "").strip():
+            self.flash("محتاج مفتاح الكمبيوتر الأول — من إعدادات الموقع", ACCENT, 12)
+            try:
+                self.key_entry.focus_set()
+            except Exception:
+                pass
+
+    def loop(self):
+        while not self.stop_flag.is_set():
+            try:
+                now = time.time()
+                games = detect(self.cfg, self.probe)
+                self.tracker.tick(now, games)
+            except Exception as e:
+                log("loop error %r" % (e,))
+            self.stop_flag.wait(max(2, int(self.cfg.get("poll_seconds") or 5)))
+
+    def on_tracker_event(self, kind, data):
+        self.events.put((kind, data))
+
+    def pump(self):
+        try:
+            while True:
+                kind, data = self.events.get_nowait()
+                self.handle(kind, data)
+        except queue.Empty:
+            pass
+        except Exception as e:
+            log("pump error %r" % (e,))
+        try:
+            self.refresh()
+        except Exception as e:
+            log("refresh error %r" % (e,))
+        self.root.after(900, self.pump)
+
+    def handle(self, kind, data):
+        if kind == "started":
+            self.flash("بدأ العد: " + data["game"], OKC, 5)
+        elif kind == "closed":
+            self.flash("%s اتقفلت بعد %s" % (data["game"], fmt_dur(data["seconds"])), MUTED, 5)
+        elif kind == "sent":
+            rows = data.get("rows") or []
+            for r in rows:
+                self.history.append({"game": r.get("game"), "seconds": int(r.get("seconds") or 0),
+                                     "end": time.time()})
+            save_history(self.history)
+            self.flash("اترفع %d جلسة للموقع" % data.get("n", 0), OKC, 5)
+        elif kind == "fail":
+            self.flash("الرفع فشل (%s) — الجلسات محفوظة وهنعيد" % data.get("msg"), ERRC, 8)
+        elif kind == "test":
+            if data.get("ok"):
+                self.status_lbl.config(fg=OKC, text="● متصل")
+                self.flash("تمام، الاتصال شغال ✓", OKC, 8)
+            else:
+                self.status_lbl.config(fg=ERRC, text="● مش متصل")
+                self.flash("الاتصال مش شغال: " + data.get("msg", ""), ERRC, 10)
+
+    def refresh(self):
+        now = time.time()
+        run = self.tracker.running(now)
+        if run:
+            g = run[0]
+            self.game_lbl.config(text=g["game"], fg=TEXT)
+            self.game_time_lbl.config(text="بقالها " + fmt_clock(g["seconds"]))
+        else:
+            self.game_lbl.config(text="مفيش لعبة مفتوحة", fg=MUTED)
+            self.game_time_lbl.config(text="")
+        self.paint_status()
+
+        today = time.strftime("%Y-%m-%d")
+        tot = 0
+        cnt = 0
+        for h in self.history:
+            try:
+                if time.strftime("%Y-%m-%d", time.localtime(float(h.get("end") or 0))) == today:
+                    tot += int(h.get("seconds") or 0)
+                    cnt += 1
+            except Exception:
+                pass
+        live = sum(g["seconds"] for g in run)
+        self.today_lbl.config(text=fmt_dur(tot + live))
+        self.today_sub.config(text=("%d جلسة" % cnt) if cnt else "لسه مفيش جلسات")
+
+        self.paint_rows()
+
+    def paint_status(self):
+        tok = (self.cfg.get("token") or "").strip()
+        if not tok:
+            self.status_lbl.config(fg=ERRC, text="● محتاج مفتاح")
+        elif self.cfg.get("last_ok"):
+            self.status_lbl.config(fg=OKC, text="● متصل")
+        else:
+            self.status_lbl.config(fg=MUTED, text="● لسه مجربش")
+
+    def paint_rows(self):
+        tk = self.tk
+        for w in self.rows_box.winfo_children():
+            w.destroy()
+        rows = list(reversed(self.history[-6:]))
+        if not rows:
+            tk.Label(self.rows_box, text="لسه مفيش جلسات متسجلة", bg=PANEL, fg=MUTED,
+                     font=("Segoe UI", 9), anchor="e").pack(fill="x")
+            return
+        for h in rows:
+            r = tk.Frame(self.rows_box, bg=PANEL)
+            r.pack(fill="x", pady=2)
+            tk.Label(r, text=str(h.get("game") or ""), bg=PANEL, fg=TEXT, font=("Segoe UI", 9),
+                     anchor="e").pack(side="right")
+            tk.Label(r, text="%s · %s" % (fmt_dur(int(h.get("seconds") or 0)),
+                                          fmt_when(float(h.get("end") or 0))),
+                     bg=PANEL, fg=MUTED, font=("Segoe UI", 8), anchor="w").pack(side="left")
+
+    # -- الأزرار -------------------------------------------------------
+    def on_save(self):
+        tok = (self.key_var.get() or "").strip()
+        self.cfg["token"] = tok
+        try:
+            save_cfg(self.cfg)
+        except OSError as e:
+            self.flash("مش قادر يحفظ: %s" % e, ERRC, 8)
+            return
+        if not tok:
+            self.flash("المفتاح فاضي — الصقه الأول", ERRC, 8)
+            return
+        if len(tok) < 24:
+            self.flash("المفتاح شكله ناقص — انسخه كله من الموقع", ERRC, 8)
+            return
+        self.flash("المفتاح اتحفظ، بنجرب الاتصال…", MUTED, 6)
+        self.on_test()
+
+    def on_test(self):
+        tok = (self.key_var.get() or "").strip()
+        if not tok:
+            self.flash("محتاج تحط مفتاح الأول", ERRC, 8)
+            return
+        cfg = dict(self.cfg)
+        cfg["token"] = tok
+        self.test_btn.config(state="disabled", text="بيجرب…")
+
+        def work():
+            ok, info = upload(cfg, [])
+            if ok:
+                self.cfg["token"] = tok
+                try:
+                    save_cfg(self.cfg)
+                except OSError:
+                    pass
+                self.events.put(("test", {"ok": True}))
+            else:
+                self.events.put(("test", {"ok": False, "msg": err_ar(info)}))
+            self.ui_call(lambda: self.test_btn.config(state="normal", text="اختبار الاتصال"))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def on_autostart(self):
+        want = bool(self.auto_var.get())
+        self.cfg["autostart"] = want
+        try:
+            save_cfg(self.cfg)
+        except OSError:
+            pass
+        if want:
+            ok, err = install_startup()
+            self.flash("هيفتح مع ويندوز" if ok else "مش قادر يضيف نفسه للبدء: " + err,
+                       OKC if ok else ERRC, 8)
+        else:
+            remove_startup()
+            self.flash("مش هيفتح مع ويندوز", MUTED, 6)
+
+    def on_close(self):
+        if self.tray is not None:
+            try:
+                self.root.withdraw()
+                return
+            except Exception:
+                pass
+        try:
+            self.root.iconify()
+        except Exception:
+            pass
+
+    def quit_app(self):
+        self.stop_flag.set()
+        try:
+            self.tracker.finish_all(time.time())
+        except Exception as e:
+            log("finish_all failed %r" % (e,))
+        if self.tray is not None:
+            try:
+                self.tray.stop()
+            except Exception:
+                pass
+        try:
+            self.root.destroy()
+        except Exception:
+            pass
+
+
+# ------------------------------------------------------------------ اختبار داخلي
+def selftest(out_path=None):
+    import tempfile
+    import shutil
+    lines = []
+    fails = []
+
+    def ok(name, extra=""):
+        lines.append("OK   %s %s" % (name, extra))
+
+    def bad(name, extra=""):
+        lines.append("FAIL %s %s" % (name, extra))
+        fails.append(name)
+
+    tmp = tempfile.mkdtemp(prefix="gltest-")
+    global BASE, CFG_PATH, QUEUE_PATH, HISTORY_PATH, LOG_PATH
+    BASE = tmp
+    CFG_PATH = os.path.join(tmp, "config.json")
+    QUEUE_PATH = os.path.join(tmp, "queue.json")
+    HISTORY_PATH = os.path.join(tmp, "history.json")
+    LOG_PATH = os.path.join(tmp, "tracker.log")
+
+    try:
+        # 1) الإعدادات
+        c = dict(DEFAULT_CFG)
+        c["token"] = "gl_test_token_12345678901234567890"
+        save_cfg(c)
+        c2 = load_cfg()
+        ok("config roundtrip") if c2.get("token") == c["token"] else bad("config roundtrip")
+
+        # 2) الأسماء
+        ok("game_key") if game_key("Elden Ring") == "eldenring" else bad("game_key", game_key("Elden Ring"))
+        got = clean_name("EldenRing-Win64-Shipping.exe")
+        ok("clean_name", got) if got.lower() == "eldenring" else bad("clean_name", got)
+
+        # 3) الجلسة: بداية، قفل، إرسال للطابور
+        cfg = dict(DEFAULT_CFG)
+        cfg.update({"min_seconds": 1, "merge_seconds": 10, "send_interval_seconds": 10 ** 6})
+        cfg["token"] = ""
+        events = []
+        tr = Tracker(cfg, lambda k, d: events.append((k, d)))
+        tr.queue = []
+        g = {"eldenring": {"game": "Elden Ring", "exe": "eldenring.exe", "pid": [1]}}
+        tr.tick(1000.0, g)
+        if not tr.active:
+            bad("session start")
+        else:
+            ok("session start")
+        tr.tick(1010.0, {})
+        tr.tick(1021.0, {})
+        if len(tr.queue) == 1 and tr.queue[0]["seconds"] == 10:
+            ok("session finalise", "seconds=%s" % tr.queue[0]["seconds"])
+        else:
+            bad("session finalise", repr(tr.queue))
+
+        # 4) إعادة الفتح خلال نافذة الدمج = نفس الجلسة
+        tr.queue = []
+        tr.tick(1030.0, g)
+        tr.tick(1032.0, {})
+        tr.tick(1035.0, g)
+        tr.tick(1050.0, {})
+        tr.tick(1065.0, {})
+        if len(tr.queue) == 1 and tr.queue[0]["seconds"] == 20:
+            ok("merge window", "seconds=%s" % tr.queue[0]["seconds"])
+        else:
+            bad("merge window", repr(tr.queue))
+
+        # 5) شكل الجلسة زي ما السيرفر مستني
+        row = tr.queue[0]
+        need = {"id", "game", "key", "exe", "seconds", "startedAt", "endedAt", "src"}
+        ok("payload keys") if need <= set(row) else bad("payload keys", str(sorted(set(row))))
+
+        # 6) الطابور بيتحفظ على الديسك
+        save_queue(tr.queue)
+        ok("queue persist") if len(load_queue()) == 1 else bad("queue persist")
+
+        # 7) الرفع بمفتاح غلط -> الموقع يرفض
+        bad_cfg = dict(cfg)
+        bad_cfg["token"] = "gl_" + "0" * 30
+        okk, info = upload(bad_cfg, [row])
+        if okk is False and info in ("unknown_token", "bad_token", "net"):
+            ok("upload rejects bad key", str(info))
+        else:
+            bad("upload rejects bad key", "%r %r" % (okk, info))
+
+        # 8) من غير مفتاح مفيش رفع
+        nokey = dict(cfg)
+        nokey["token"] = ""
+        okk, info = upload(nokey, [row])
+        ok("upload without key") if (okk is False and info == "no_token") else bad("upload without key", str(info))
+
+        # 9) قفل النسخة الواحدة
+        s1 = take_lock()
+        s2 = take_lock() if s1 else None
+        if s1 is not None and s2 is None:
+            ok("single instance lock")
+        else:
+            bad("single instance lock")
+        if s1:
+            s1.close()
+
+        # 10) فتح مع ويندوز (ويندوز بس)
+        if os.name == "nt":
+            okk, err = install_startup()
+            p = startup_vbs()
+            if okk and os.path.exists(p):
+                with open(p, "r", encoding="utf-8", errors="ignore") as f:
+                    body = f.read()
+                ok("autostart write", "target=%s" % launch_target())
+                ok("autostart content") if "WScript.Shell" in body else bad("autostart content")
+                remove_startup()
+                ok("autostart remove") if not os.path.exists(p) else bad("autostart remove")
+            else:
+                bad("autostart write", str(err))
+        else:
+            lines.append("SKIP autostart (ويندوز بس)")
+
+        # 11) أدوات الواجهة من غير شاشة
+        ok("fmt_dur") if fmt_dur(3661) == "1 س 01 د" else bad("fmt_dur", fmt_dur(3661))
+        ok("fmt_clock") if fmt_clock(3661) == "01:01:01" else bad("fmt_clock", fmt_clock(3661))
+        ok("fmt_dur minutes") if fmt_dur(125) == "2 د" else bad("fmt_dur minutes", fmt_dur(125))
+
+        # 12) أداة الاكتشاف على اللينكس بترجع فاضي من غير كراش
+        ok("detect on non-windows") if detect({}, None) == {} else bad("detect on non-windows")
+    except Exception as e:
+        import traceback
+        bad("exception", repr(e))
+        lines.append(traceback.format_exc())
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    lines.append("")
+    lines.append("RESULT: %s (%d failed)" % ("PASS" if not fails else "FAIL", len(fails)))
+    text = "\n".join(lines)
+    try:
+        print(text)
+    except Exception:
+        pass
+    if out_path:
+        try:
+            with open(out_path, "w", encoding="utf-8") as f:
+                f.write(text + "\n")
+        except OSError:
+            pass
+    return 0 if not fails else 1
+
+
+# ------------------------------------------------------------------ الشاشة للتصوير
+def demo_shot(path):
+    cfg = dict(DEFAULT_CFG)
+    cfg["token"] = "gl_" + "a" * 36
+    app = App(cfg, demo=True)
+    now = time.time()
+    app.history = [
+        {"game": "Elden Ring", "seconds": 5220, "end": now - 900},
+        {"game": "EA SPORTS FC 25", "seconds": 2700, "end": now - 7200},
+        {"game": "God of War", "seconds": 10800, "end": now - 90000},
+        {"game": "It Takes Two", "seconds": 3900, "end": now - 180000},
+    ]
+    app.tracker.active = {"eldenring": {"id": "x", "key": "eldenring", "game": "Elden Ring",
+                                        "exe": "eldenring.exe", "start": now - 1525, "pid": [1]}}
+    app.flash("اترفع 1 جلسة للموقع", OKC, 60)
+    app.refresh()
+    app.root.update_idletasks()
+    app.root.update()
+    time.sleep(1.2)
+    app.root.update()
+    ok = False
+    try:
+        from PIL import ImageGrab
+        x = app.root.winfo_rootx()
+        y = app.root.winfo_rooty()
+        w = app.root.winfo_width()
+        h = app.root.winfo_height()
+        img = ImageGrab.grab(bbox=(x, y, x + w, y + h))
+        img.save(path)
+        ok = True
+        print("shot saved %s %s" % (path, img.size))
+    except Exception as e:
+        print("shot failed: %r" % (e,))
+    # تفريغ شجرة الواجهة كإثبات نصي لو الصورة فشلت
+    try:
+        with open(os.path.splitext(path)[0] + "-widgets.txt", "w", encoding="utf-8") as f:
+            def walk(wd, depth=0):
+                try:
+                    txt = wd.cget("text")
+                except Exception:
+                    txt = ""
+                f.write("%s%s %r\n" % ("  " * depth, wd.winfo_class(), txt))
+                for ch in wd.winfo_children():
+                    walk(ch, depth + 1)
+            walk(app.root)
+    except Exception as e:
+        print("dump failed: %r" % (e,))
+    app.root.destroy()
+    return 0 if ok else 1
+
+
+# ------------------------------------------------------------------ main
+def main(argv):
+    args = set(a for a in argv[1:] if a.startswith("--"))
+    out = None
+    for i, a in enumerate(argv):
+        if a == "--out" and i + 1 < len(argv):
+            out = argv[i + 1]
+        if a == "--shot" and i + 1 < len(argv):
+            out = argv[i + 1]
+
+    if "--selftest" in args:
+        return selftest(out)
+    if "--shot" in args:
+        return demo_shot(out or "shot.png")
+
+    lock = None
+    if "--multi" not in args:
+        lock = take_lock()
+        if lock is None:
+            try:
+                import tkinter as tk
+                from tkinter import messagebox
+                r = tk.Tk()
+                r.withdraw()
+                messagebox.showinfo(APP_TITLE, "البرنامج شغال بالفعل — شوفه في شريط المهام.")
+                r.destroy()
+            except Exception:
+                pass
+            return 0
+
+    cfg = load_cfg()
+    try:
+        app = App(cfg)
+    except Exception as e:
+        log("gui start failed %r" % (e,))
+        return 1
+    if bool(cfg.get("autostart")) and os.name == "nt" and not startup_installed():
+        install_startup()
+    try:
+        app.root.mainloop()
+    finally:
+        try:
+            if lock:
+                lock.close()
+        except Exception:
+            pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
