@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-21-8";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-21-9";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -305,6 +305,9 @@ a.pbtn{display:flex;align-items:center;justify-content:center;text-decoration:no
 .covph b{font-size:1.5rem;opacity:.8}
 .covph i{font-size:.62rem;font-style:normal;opacity:.55;max-width:90%;text-align:center;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* ==== شارات ==== */
+.bemo{display:inline-flex;align-items:center;justify-content:center;line-height:1;border-radius:10px;background:rgba(127,127,127,.10);box-shadow:inset 0 0 0 1.6px var(--tc);vertical-align:middle}
+.bemo.lk{filter:grayscale(1);opacity:.55}
+.lemo{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;font-size:15px;line-height:1}
 .brow{display:flex;align-items:center;margin-top:8px;cursor:pointer;width:max-content;max-width:100%;overflow:hidden;gap:0}
 .bchip{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;font-size:1rem;background:var(--b2);border-radius:11px;margin-inline-end:-6px;border:2px solid var(--bg);opacity:.35;filter:grayscale(1);box-sizing:border-box}
 .bchip.on{opacity:1;filter:none;background:rgba(107,70,255,.22);border-color:rgba(107,70,255,.5)}
@@ -2332,6 +2335,8 @@ const ICONS={
  pad:'<rect x="3.2" y="8" width="17.6" height="8.6" rx="4.2"/><path d="M8 10.6v3.4M6.3 12.3h3.4"/><circle cx="16.4" cy="12.3" r="1.15"/>',
  friends:'<circle cx="9.4" cy="9" r="3"/><path d="M3.9 19.1c.6-3 2.8-4.7 5.5-4.7s4.9 1.7 5.5 4.7"/><circle cx="17.2" cy="10.2" r="2.2"/><path d="M15.6 15.1c2.1.3 3.6 1.8 4 4"/>'
 };
+const EMOJI={trophy:'\u{1F3C6}',floppy:'\u{1F4BE}',clock:'\u{23F1}\u{FE0F}',star:'\u{2B50}',pad:'\u{1F3AE}',friends:'\u{1F465}'};
+const LEVEL_EMOJI=['\u{1F331}','\u{1F33F}','\u{1F333}','\u{1F525}','\u{1F48E}','\u{1F451}'];
 const BADGES=[
  {k:'games',ic:'trophy',n:'ألعاب خلّصتها',u:'لعبة',tiers:[1,5,15,40,100,250],names:['بداية','لاعب','مدمن','محترف','أسطورة','خالد'],h:'علّم ألعاب إنها خلصت من صفحة أي لعبة.'},
  {k:'saves',ic:'floppy',n:'ملفات الحفظ',u:'ملف',tiers:[1,5,15,40,100,250],names:['أول ملف','جامع','خبير','محترف','أسطورة','خالد'],h:'ارفع ملف حفظ من صفحة اللعبة.'},
@@ -2349,7 +2354,8 @@ function myCounts(){
 function tierOf(b,v){let t=-1;(b.tiers||[]).forEach((x,i)=>{if((v||0)>=x)t=i});return t}
 function bIcon(ic,t,size){
  const c=t<0?'#6b7280':TIER_C[Math.min(t,5)];
- return '<svg class="bic'+(t<0?' lk':'')+'" viewBox="0 0 24 24" style="width:'+size+'px;height:'+size+'px;color:'+c+'">'+(ICONS[ic]||'')+'</svg>';
+ const px=Math.max(12,Math.round(size*0.88));
+ return '<span class="bemo'+(t<0?' lk':'')+'" style="--tc:'+c+';width:'+size+'px;height:'+size+'px;font-size:'+px+'px">'+(EMOJI[ic]||'')+'</span>';
 }
 function badgeRow(c,uid){
  const cells=BADGES.map(b=>({b:b,v:c[b.k],t:tierOf(b,c[b.k])}));
@@ -2386,14 +2392,14 @@ function badgeDetail(k){
  $('bgh').textContent=b.n;
  $('bgb').innerHTML=
   '<div style="text-align:center"><div class="bigic">'+bIcon(b.ic,t,64)+'</div>'
-  +'<div class="tname">'+(t>=0?esc(b.names[t]):'لسه مفتوحتش')+'</div>'
+  +'<div class="tname">'+(t>=0?LEVEL_EMOJI[t]+' '+esc(b.names[t]):'لسه مفتوحتش')+'</div>'
   +'<div class="mu">'+(known?(val+' '+esc(b.u)):'مش معروف')+(t>=0?' · انت في المستوى '+(t+1)+' من '+b.tiers.length:'')+'</div></div>'
   +'<div class="bprog"><div class="bar"><i style="width:'+pct+'%"></i></div>'
   +'<div class="mu">'+(next?'فاضل '+(next-val)+' '+esc(b.u)+' للمستوى الجاي':'وصلت لآخر مستوى')+'</div></div>'
   +'<p class="mu" style="margin-top:10px">'+esc(b.h)+'</p>'
   +'<div class="ladder">'+b.tiers.map((x,i)=>{
      const got=i<=t;
-     return '<div class="lad'+(got?' got':'')+'">'+bIcon(b.ic,got?i:-1,22)
+     return '<div class="lad'+(got?' got':'')+'">'+(got?'<span class="lemo">'+LEVEL_EMOJI[i]+'</span>':'<span class="lemo">\u{1F512}</span>')
       +'<b>'+esc(b.names[i])+'</b><span class="mu">'+(got?'✓ ': '🔒 ')+x+' '+esc(b.u)+'</span></div>';
    }).join('')+'</div>'
   +'<button class="g wide" id="bgBack" style="margin-top:12px">رجوع</button>';
