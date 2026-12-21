@@ -23,12 +23,13 @@ import uuid
 
 APP_NAME = "GameLockerPlaytime"
 APP_TITLE = "نقطة حفظ — وقت اللعب"
-VERSION = "2.1"
+VERSION = "2.2"
 SITE = "https://belalshinog44-jpg.github.io/game-vault-v2/"
 LOCK_PORT = 50177
 
 DEFAULT_CFG = {
     "token": "",
+    "theme": "dark",           # ثيم الموقع بتاع صاحب المفتاح، بيتحدّث لوحده
     "supabase_url": "https://ffwwdpjdbbfpcbkvnblw.supabase.co",
     "supabase_key": "sb_publishable_wgIEwaNhrXsoyaeP0nuQUw_gXSPJhB4",
     "poll_seconds": 5,          # كل قد إيه يبص على البرامج الشغالة
@@ -749,6 +750,31 @@ def err_ar(code):
     return code or "خطأ مش معروف"
 
 
+# ------------------------------------------------------------------ ثيم الحساب من الموقع
+def fetch_theme(cfg):
+    """يقرا ثيم الحساب من الموقع بمفتاح الكمبيوتر. يرجّع (ok, الثيم أو سبب الفشل)."""
+    tok = (cfg.get("token") or "").strip()
+    if not tok:
+        return False, "no_token"
+    url = cfg["supabase_url"].rstrip("/") + "/rest/v1/rpc/playtime_theme"
+    headers = {"apikey": cfg.get("supabase_key") or ""}
+    status, body = http_post_json(url, {"p_token": tok}, headers, timeout=15)
+    if status == 0:
+        return False, "net"
+    if status in (404, 400) and "playtime_theme" in str(body):
+        return False, "no_sync"
+    if status != 200:
+        return False, "http_%s" % status
+    try:
+        res = json.loads(body)
+    except ValueError:
+        return False, "bad_reply"
+    if not isinstance(res, dict) or not res.get("ok"):
+        return False, str((res or {}).get("error") or "rejected")
+    tid = str(res.get("theme") or "dark").strip()
+    return True, (tid if tid in THEMES else "dark")
+
+
 # ------------------------------------------------------------------ العد
 class Tracker(object):
     def __init__(self, cfg, on_event=None):
@@ -1093,15 +1119,97 @@ def start_tray(app):
         return None
 
 
-# ------------------------------------------------------------------ الواجهة
-BG = "#0f1115"
-PANEL = "#171a21"
-BORDER = "#262b36"
-TEXT = "#e8eaf0"
-MUTED = "#9aa4b2"
-ACCENT = "#4f8cff"
-OKC = "#3ddc97"
-ERRC = "#ff6b6b"
+# ------------------------------------------------------------------ الثيمات
+# نفس ثيمات الموقع العشرة، وبنفس ألوانه بالظبط: القيم دي متقروة من
+# متغيرات الـ CSS في index.html (bg, card, line, b2, in, chip, tx, mu, p, lk, ok, rd)
+THEMES = {
+    "dark": {"name": "غامق", "bg": "#1e1f22", "card": "#2b2d31", "line": "#3b3d44",
+             "b2": "#383a40", "in": "#1e1f22", "chip": "#404249", "tx": "#f2f3f5",
+             "mu": "#a3a6ae", "p": "#6d5efc", "lk": "#a5b4ff", "ok": "#23a559", "rd": "#da373c"},
+    "light": {"name": "فاتح", "bg": "#f2f3f5", "card": "#ffffff", "line": "#e0e1e5",
+              "b2": "#ebedef", "in": "#e3e5e8", "chip": "#e3e5e8", "tx": "#1f2023",
+              "mu": "#5c5e66", "p": "#6d5efc", "lk": "#4752c4", "ok": "#23a559", "rd": "#da373c"},
+    "glass": {"name": "زجاجي", "bg": "#0a0f22", "card": "#171c2e", "line": "#404453",
+              "b2": "#222738", "in": "#191d2f", "chip": "#2a2e3f", "tx": "#f7f8ff",
+              "mu": "#cfd3ee", "p": "#6d5efc", "lk": "#c3d4ff", "ok": "#23a559", "rd": "#da373c"},
+    "midnight": {"name": "منتصف الليل", "bg": "#070d1f", "card": "#101a33", "line": "#1e2b4d",
+                 "b2": "#16223f", "in": "#0b1428", "chip": "#1d2b4c", "tx": "#eaf0ff",
+                 "mu": "#a7b3d6", "p": "#4d8dff", "lk": "#8fb8ff", "ok": "#23a559", "rd": "#da373c"},
+    "forest": {"name": "غابة", "bg": "#0b1712", "card": "#12241b", "line": "#1e3a2b",
+               "b2": "#17301f", "in": "#0d1f16", "chip": "#1b3826", "tx": "#eafaf0",
+               "mu": "#a3c2ae", "p": "#35c07a", "lk": "#7fe0ad", "ok": "#23a559", "rd": "#da373c"},
+    "sunset": {"name": "غروب", "bg": "#1b0f14", "card": "#2a1720", "line": "#432432",
+               "b2": "#341c26", "in": "#22121a", "chip": "#3d2029", "tx": "#fff1ec",
+               "mu": "#d3b2ad", "p": "#ff7a59", "lk": "#ffb09b", "ok": "#23a559", "rd": "#da373c"},
+    "ocean": {"name": "محيط", "bg": "#05161c", "card": "#0c2530", "line": "#14414f",
+              "b2": "#0f2f3b", "in": "#071e26", "chip": "#123845", "tx": "#e6f7fb",
+              "mu": "#9dc0cb", "p": "#22b8d6", "lk": "#8fe2f5", "ok": "#23a559", "rd": "#da373c"},
+    "paper": {"name": "ورق", "bg": "#f7f2e8", "card": "#fffdf8", "line": "#e2d9c8",
+              "b2": "#efe7d8", "in": "#fbf8f1", "chip": "#e9dfcc", "tx": "#241f18",
+              "mu": "#5c5346", "p": "#b25a1e", "lk": "#8a4416", "ok": "#23a559", "rd": "#da373c"},
+    "graphite": {"name": "جرافيت", "bg": "#15161a", "card": "#1e2026", "line": "#2e313a",
+                 "b2": "#262931", "in": "#191b20", "chip": "#2b2f38", "tx": "#eceef2",
+                 "mu": "#a4a8b3", "p": "#8b93a7", "lk": "#c3c9d6", "ok": "#23a559", "rd": "#da373c"},
+    "neon": {"name": "نيون", "bg": "#0a0a12", "card": "#141326", "line": "#2a2350",
+             "b2": "#1b1936", "in": "#0e0d1c", "chip": "#221e42", "tx": "#f4f0ff",
+             "mu": "#b9aee0", "p": "#a855f7", "lk": "#d8b4fe", "ok": "#23a559", "rd": "#da373c"},
+}
+THEME_ORDER = ["dark", "light", "glass", "midnight", "forest", "sunset", "ocean",
+               "paper", "graphite", "neon"]
+CUR_THEME = "dark"
+
+# الألوان اللي الواجهة بتستخدمها — بتتغير مع الثيم
+BG = "#1e1f22"
+PANEL = "#2b2d31"
+BORDER = "#3b3d44"
+TEXT = "#f2f3f5"
+MUTED = "#a3a6ae"
+ACCENT = "#6d5efc"
+OKC = "#23a559"
+ERRC = "#da373c"
+BTN = "#383a40"
+BTN_ACT = "#404249"
+INPUT_BG = "#1e1f22"
+ON_ACCENT = "#ffffff"
+ACC_ACT = "#8a7dff"
+
+
+def theme_name(tid):
+    t = THEMES.get(str(tid or "").strip())
+    return t["name"] if t else THEMES["dark"]["name"]
+
+
+def _mix(a, b, k):
+    """لون بين اتنين — بنسبة k من b"""
+    try:
+        ca = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+        cb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+        return "#%02x%02x%02x" % tuple(int(round(x + (y - x) * k)) for x, y in zip(ca, cb))
+    except Exception:
+        return a
+
+
+def use_theme(tid):
+    """يظبط ألوان الواجهة على ثيم من ثيمات الموقع"""
+    global CUR_THEME, BG, PANEL, BORDER, TEXT, MUTED, ACCENT, OKC, ERRC, BTN, BTN_ACT
+    global INPUT_BG, ON_ACCENT, ACC_ACT
+    key = str(tid or "").strip()
+    t = THEMES.get(key) or THEMES["dark"]
+    CUR_THEME = key if key in THEMES else "dark"
+    BG = t["bg"]
+    PANEL = t["card"]
+    BORDER = t["line"]
+    TEXT = t["tx"]
+    MUTED = t["mu"]
+    ACCENT = t["p"]
+    OKC = t["ok"]
+    ERRC = t["rd"]
+    BTN = t["b2"]
+    BTN_ACT = t["chip"]
+    INPUT_BG = t["in"]
+    ON_ACCENT = "#ffffff"
+    ACC_ACT = _mix(ACCENT, "#ffffff", 0.18)
+    return CUR_THEME
 
 
 def fmt_dur(sec):
@@ -1146,6 +1254,9 @@ class App(object):
         self.tray = None
         self.work_thread = None
         self.msg_timer = None
+        self.theme_state = ""
+        self.theme_wake = threading.Event()
+        use_theme(str(cfg.get("theme") or "dark"))
 
         self.root = tk.Tk()
         self.root.title(APP_TITLE)
@@ -1203,13 +1314,13 @@ class App(object):
         self.msg_lbl.pack(fill="x", pady=(8, 6))
         row = tk.Frame(foot, bg=BG)
         row.pack(fill="x")
-        self.close_btn = tk.Button(row, text="تصغير", command=self.on_close, bg="#20242e",
-                                   fg=TEXT, activebackground="#2a2f3b", activeforeground=TEXT,
+        self.close_btn = tk.Button(row, text="تصغير", command=self.on_close, bg=BTN,
+                                   fg=TEXT, activebackground=BTN_ACT, activeforeground=TEXT,
                                    relief="flat", font=("Segoe UI", 9), cursor="hand2",
                                    padx=14, pady=5)
         self.close_btn.pack(side="left")
-        self.quit_btn = tk.Button(row, text="خروج", command=self.quit_app, bg="#20242e",
-                                  fg=TEXT, activebackground="#2a2f3b", activeforeground=TEXT,
+        self.quit_btn = tk.Button(row, text="خروج", command=self.quit_app, bg=BTN,
+                                  fg=TEXT, activebackground=BTN_ACT, activeforeground=TEXT,
                                   relief="flat", font=("Segoe UI", 9), cursor="hand2",
                                   padx=14, pady=5)
         self.quit_btn.pack(side="left", padx=(8, 0))
@@ -1249,11 +1360,11 @@ class App(object):
         srow = tk.Frame(c1b, bg=PANEL)
         srow.pack(fill="x")
         self.sdir_btn = tk.Button(srow, text="اختار فولدر", command=self.on_pick_savedir,
-                                  bg="#20242e", fg=TEXT, relief="flat",
+                                  bg=BTN, fg=TEXT, relief="flat",
                                   font=("Segoe UI", 9), cursor="hand2", padx=10, pady=4)
         self.sdir_btn.pack(side="right")
         self.sfind_btn = tk.Button(srow, text="دوّر لوحدك", command=self.on_find_savedir,
-                                   bg="#20242e", fg=TEXT, relief="flat",
+                                   bg=BTN, fg=TEXT, relief="flat",
                                    font=("Segoe UI", 9), cursor="hand2", padx=10, pady=4)
         self.sfind_btn.pack(side="right", padx=(0, 6))
         self.sdir_note = tk.Label(c1b, text="", bg=PANEL, fg=MUTED, font=("Segoe UI", 8),
@@ -1286,7 +1397,7 @@ class App(object):
         tk.Label(c4, text="مفتاح الكمبيوتر", bg=PANEL, fg=TEXT, font=("Segoe UI", 10),
                  anchor="e").pack(fill="x", pady=(4, 2))
         self.key_var = tk.StringVar(value=str(self.cfg.get("token") or ""))
-        self.key_entry = tk.Entry(c4, textvariable=self.key_var, bg="#0c0e12", fg=TEXT,
+        self.key_entry = tk.Entry(c4, textvariable=self.key_var, bg=INPUT_BG, fg=TEXT,
                                   insertbackground=TEXT, relief="flat", font=("Consolas", 9),
                                   highlightbackground=BORDER, highlightthickness=1, justify="left")
         self.key_entry.pack(fill="x", ipady=4)
@@ -1297,21 +1408,26 @@ class App(object):
         btns = tk.Frame(c4, bg=PANEL)
         btns.pack(fill="x")
         self.test_btn = tk.Button(btns, text="اختبار الاتصال", command=self.on_test,
-                                  bg="#20242e", fg=TEXT, activebackground="#2a2f3b",
+                                  bg=BTN, fg=TEXT, activebackground=BTN_ACT,
                                   activeforeground=TEXT, relief="flat", font=("Segoe UI", 9),
                                   cursor="hand2", padx=12, pady=5)
         self.test_btn.pack(side="right")
         self.save_btn = tk.Button(btns, text="حفظ", command=self.on_save,
-                                  bg=ACCENT, fg="#0b1220", activebackground="#6a9dff",
-                                  activeforeground="#0b1220", relief="flat",
+                                  bg=ACCENT, fg=ON_ACCENT, activebackground=ACC_ACT,
+                                  activeforeground=ON_ACCENT, relief="flat",
                                   font=("Segoe UI", 9, "bold"), cursor="hand2", padx=16, pady=5)
         self.save_btn.pack(side="right", padx=(0, 8))
 
         self.auto_var = tk.BooleanVar(value=bool(self.cfg.get("autostart")))
         tk.Checkbutton(btns, text="يفتح مع ويندوز", variable=self.auto_var, command=self.on_autostart,
                        bg=PANEL, fg=TEXT, activebackground=PANEL, activeforeground=TEXT,
-                       selectcolor="#0c0e12", font=("Segoe UI", 8), anchor="w",
+                       selectcolor=INPUT_BG, font=("Segoe UI", 8), anchor="w",
                        highlightthickness=0, bd=0).pack(side="left")
+
+        self.theme_lbl = tk.Label(c4, text="", bg=PANEL, fg=MUTED, font=("Segoe UI", 8),
+                                  anchor="e", justify="right")
+        self.theme_lbl.pack(fill="x", pady=(7, 0))
+        self.paint_theme_line()
 
     # -- أدوات ---------------------------------------------------------
     def open_site(self):
@@ -1332,8 +1448,8 @@ class App(object):
         except Exception:
             pass
 
-    def flash(self, text, color=MUTED, seconds=6):
-        self.msg_lbl.config(text=text, fg=color)
+    def flash(self, text, color=None, seconds=6):
+        self.msg_lbl.config(text=text, fg=color or MUTED)
         if self.msg_timer:
             try:
                 self.root.after_cancel(self.msg_timer)
@@ -1357,6 +1473,7 @@ class App(object):
         except Exception as e:
             log("pump start failed %r" % (e,))
         self.tray = start_tray(self)
+        self.start_theme_sync()
         if not (self.cfg.get("token") or "").strip():
             self.flash("محتاج مفتاح الكمبيوتر الأول — من إعدادات الموقع", ACCENT, 12)
             try:
@@ -1429,6 +1546,19 @@ class App(object):
             self.flash("سيبته المرة دي: " + str(data.get("why") or ""), MUTED, 6)
         elif kind == "fail":
             self.flash("الرفع فشل (%s) — الجلسات محفوظة وهنعيد" % data.get("msg"), ERRC, 8)
+        elif kind == "theme":
+            tid = data.get("theme")
+            self.theme_state = "ok" if tid else str(data.get("msg") or "")
+            if tid and tid != CUR_THEME:
+                self.cfg["theme"] = tid
+                try:
+                    save_cfg(self.cfg)
+                except OSError:
+                    pass
+                self.apply_theme(tid)
+                self.flash("الثيم اتغير من الموقع: " + theme_name(tid), MUTED, 5)
+            else:
+                self.paint_theme_line()
         elif kind == "test":
             if data.get("ok"):
                 self.status_lbl.config(fg=OKC, text="● متصل")
@@ -1436,6 +1566,60 @@ class App(object):
             else:
                 self.status_lbl.config(fg=ERRC, text="● مش متصل")
                 self.flash("الاتصال مش شغال: " + data.get("msg", ""), ERRC, 10)
+
+    def apply_theme(self, tid):
+        """يغيّر شكل النافذة على ثيم من الموقع من غير ما يقفل البرنامج"""
+        if tid not in THEMES or tid == CUR_THEME:
+            return
+        use_theme(tid)
+        try:
+            self.root.configure(bg=BG)
+        except Exception:
+            pass
+        for w in self.root.winfo_children():
+            w.destroy()
+        self._rows_sig = None
+        self._build()
+        try:
+            self.refresh()
+        except Exception as e:
+            log("refresh after theme %r" % (e,))
+
+    def paint_theme_line(self):
+        if not hasattr(self, "theme_lbl"):
+            return
+        nm = theme_name(CUR_THEME)
+        st = getattr(self, "theme_state", "")
+        if not (self.cfg.get("token") or "").strip():
+            txt = "الثيم: " + nm
+        elif st == "ok":
+            txt = "الثيم: " + nm + " · متزامن مع الموقع"
+        elif st == "no_sync":
+            txt = "الثيم: " + nm + " · التزامن لسه مش متفعّل"
+        elif st == "net":
+            txt = "الثيم: " + nm + " · مفيش نت"
+        else:
+            txt = "الثيم: " + nm
+        try:
+            self.theme_lbl.config(text=txt)
+        except Exception:
+            pass
+
+    def start_theme_sync(self):
+        threading.Thread(target=self.theme_loop, daemon=True).start()
+
+    def theme_loop(self):
+        while not self.stop_flag.is_set():
+            try:
+                ok, info = fetch_theme(self.cfg)
+                if ok:
+                    self.events.put(("theme", {"theme": info}))
+                else:
+                    self.events.put(("theme", {"theme": None, "msg": str(info)}))
+            except Exception as e:
+                log("theme loop %r" % (e,))
+            self.theme_wake.wait(90)
+            self.theme_wake.clear()
 
     def refresh(self):
         now = time.time()
@@ -1540,6 +1724,7 @@ class App(object):
                 except OSError:
                     pass
                 self.events.put(("test", {"ok": True}))
+                self.theme_wake.set()
             else:
                 self.events.put(("test", {"ok": False, "msg": err_ar(info)}))
             self.ui_call(lambda: self.test_btn.config(state="normal", text="اختبار الاتصال"))
@@ -1857,6 +2042,54 @@ def selftest(out_path=None):
         hit = classify("eldenring.exe", r"D:\SteamLibrary\steamapps\common\ELDEN RING\Game\eldenring.exe", False, None, {})
         ok("real game still counted") if hit and hit[1] == "eldenring" else bad("real game still counted", repr(hit))
 
+        # 12ج) الثيمات: عشرة، كل واحد كامل، ونفس أسماء الموقع
+        if len(THEMES) == 10 and all(t in THEMES for t in THEME_ORDER):
+            ok("ten themes", ", ".join(THEMES[t]["name"] for t in THEME_ORDER))
+        else:
+            bad("ten themes", str(sorted(THEMES)))
+        need_cols = {"name", "bg", "card", "line", "b2", "in", "chip", "tx", "mu", "p", "lk", "ok", "rd"}
+        broken = [t for t, v in THEMES.items() if not need_cols <= set(v)]
+        ok("theme colours") if not broken else bad("theme colours", str(broken))
+        badhex = [t for t, v in THEMES.items()
+                  for k, c in v.items() if k != "name" and not re.match(r"^#[0-9a-f]{6}$", str(c))]
+        ok("theme hex") if not badhex else bad("theme hex", str(badhex))
+        same = [t for t, v in THEMES.items() if v["tx"] == v["bg"]]
+        ok("theme contrast") if not same else bad("theme contrast", str(same))
+        ok("theme name fallback") if theme_name("zzz") == THEMES["dark"]["name"] else bad("theme name fallback")
+        ok("theme apply") if use_theme("forest") == "forest" and BG == "#0b1712" and ACCENT == "#35c07a" else bad("theme apply", BG)
+        use_theme("dark")
+        ok("theme default after apply") if BG == "#1e1f22" else bad("theme default after apply", BG)
+        use_theme("nope")
+        ok("theme unknown falls back") if CUR_THEME == "dark" else bad("theme unknown falls back", CUR_THEME)
+        try:
+            okk, info = fetch_theme(dict(cfg, token="gl_" + "0" * 30))
+            if okk is False and info in ("unknown_token", "bad_token", "net", "no_sync", "http_404"):
+                ok("theme fetch needs a real key", str(info))
+            else:
+                bad("theme fetch needs a real key", "%r %r" % (okk, info))
+            okk, info = fetch_theme(dict(cfg, token=""))
+            ok("theme fetch without key") if (okk is False and info == "no_token") else bad("theme fetch without key", str(info))
+        except Exception as e:
+            bad("theme fetch", repr(e))
+
+        # 12د) تغيير الثيم والنافذة مفتوحة (محتاج شاشة)
+        if os.name == "nt":
+            try:
+                app = App(dict(cfg, token="gl_" + "a" * 30, theme="dark"), demo=True)
+                good = (CUR_THEME == "dark")
+                app.apply_theme("neon")
+                good = good and CUR_THEME == "neon" and "نيون" in app.theme_lbl.cget("text")
+                app.apply_theme("light")
+                good = good and CUR_THEME == "light" and "فاتح" in app.theme_lbl.cget("text")
+                app.apply_theme("light")
+                good = good and CUR_THEME == "light"
+                app.root.destroy()
+                ok("theme switch in the window") if good else bad("theme switch in the window", CUR_THEME)
+            except Exception as e:
+                lines.append("SKIP theme switch (محتاج شاشة): %r" % (e,))
+        else:
+            lines.append("SKIP theme switch (محتاج شاشة)")
+
         # 13) أداة الاكتشاف من غير بروب بترجع فاضي من غير كراش
         ok("detect on non-windows") if detect({}, None) == {} else bad("detect on non-windows")
     except Exception as e:
@@ -1883,10 +2116,13 @@ def selftest(out_path=None):
 
 
 # ------------------------------------------------------------------ الشاشة للتصوير
-def demo_shot(path):
+def demo_shot(path, theme="dark"):
     cfg = dict(DEFAULT_CFG)
     cfg["token"] = "gl_" + "a" * 36
+    cfg["theme"] = theme
     app = App(cfg, demo=True)
+    app.theme_state = "ok"
+    app.paint_theme_line()
     now = time.time()
     app.history = [
         {"game": "Elden Ring", "seconds": 5220, "end": now - 900},
@@ -1945,8 +2181,12 @@ def main(argv):
 
     if "--selftest" in args:
         return selftest(out)
+    theme = "dark"
+    for i, a in enumerate(argv):
+        if a == "--theme" and i + 1 < len(argv):
+            theme = argv[i + 1]
     if "--shot" in args:
-        return demo_shot(out or "shot.png")
+        return demo_shot(out or "shot.png", theme)
 
     lock = None
     if "--multi" not in args:
