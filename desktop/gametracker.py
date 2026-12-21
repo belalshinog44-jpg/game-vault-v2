@@ -23,7 +23,7 @@ import uuid
 
 APP_NAME = "GameLockerPlaytime"
 APP_TITLE = "نقطة حفظ — وقت اللعب"
-VERSION = "2.3"
+VERSION = "2.3.1"
 SITE = "https://belalshinog44-jpg.github.io/game-vault-v2/"
 LOCK_PORT = 50177
 
@@ -31,6 +31,7 @@ DEFAULT_CFG = {
     "token": "",
     "theme": "dark",           # ثيم الموقع بتاع صاحب المفتاح، بيتحدّث لوحده
     "loose_detect": False,     # احسب أي برنامج ملء الشاشة كلعبة (مقفول: بيغلط)
+    "last_upd_check": 0,       # آخر مرة بصّ على تحديث
     "supabase_url": "https://ffwwdpjdbbfpcbkvnblw.supabase.co",
     "supabase_key": "sb_publishable_wgIEwaNhrXsoyaeP0nuQUw_gXSPJhB4",
     "poll_seconds": 5,          # كل قد إيه يبص على البرامج الشغالة
@@ -1264,6 +1265,241 @@ def fetch_theme(cfg):
     return True, (tid if tid in THEMES else "dark")
 
 
+# ------------------------------------------------------------------ التحديث الذاتي
+REPO = "belalshinog44-jpg/game-vault-v2"
+REL_TAG = "tracker-v2"
+EXE_NAME = "GameLockerTracker.exe"
+VERSION_URL = "https://github.com/%s/releases/download/%s/version.json" % (REPO, REL_TAG)
+EXE_URL = "https://github.com/%s/releases/download/%s/%s" % (REPO, REL_TAG, EXE_NAME)
+
+
+def ver_tuple(v):
+    out = []
+    for part in str(v or "").split("."):
+        m = re.match(r"\d+", str(part).strip())
+        out.append(int(m.group(0)) if m else 0)
+    while len(out) < 3:
+        out.append(0)
+    return tuple(out[:3])
+
+
+def is_newer(latest, current):
+    return ver_tuple(latest) > ver_tuple(current)
+
+
+def http_get(url, timeout=20, limit=64 * 1024 * 1024):
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "CheckpointTracker/" + VERSION})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read(limit)
+
+
+def check_update(pretend=None):
+    """يبص على آخر نسخة منشورة على جيت هاب. بيرجع (ok, بيانات أو سبب الفشل)."""
+    try:
+        raw = http_get(VERSION_URL, timeout=15, limit=256 * 1024)
+        data = json.loads(raw.decode("utf-8", "replace"))
+    except Exception as e:
+        return False, "net %r" % (e,)
+    if not isinstance(data, dict):
+        return False, "bad_reply"
+    latest = str(data.get("version") or "").strip()
+    if not latest:
+        return False, "bad_reply"
+    cur = str(pretend or VERSION)
+    data["current"] = cur
+    data["newer"] = is_newer(latest, cur)
+    return True, data
+
+
+def _verify_blob(blob, want_size, want_sha):
+    if not blob:
+        return False, "empty"
+    if want_size and len(blob) != int(want_size):
+        return False, "size %d != %d" % (len(blob), int(want_size))
+    if want_sha:
+        import hashlib
+        got = hashlib.sha256(blob).hexdigest().lower()
+        if got != str(want_sha).lower():
+            return False, "sha"
+    return True, ""
+
+
+def download_update(info, dest):
+    """ينزّل الـ exe الجديد ويتأكد إنه سليم قبل ما نلمسه. بيرجع (ok, مسار/سبب)."""
+    want_size = info.get("size") or 0
+    want_sha = info.get("sha256") or ""
+    try:
+        blob = http_get(EXE_URL, timeout=180)
+    except Exception as e:
+        return False, "net %r" % (e,)
+    ok, why = _verify_blob(blob, want_size, want_sha)
+    if not ok:
+        return False, why
+    tmp = dest + ".part"
+    try:
+        with open(tmp, "wb") as f:
+            f.write(blob)
+        os.replace(tmp, dest)
+    except OSError as e:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        return False, "write %r" % (e,)
+    return True, dest
+
+
+def _swap_helper_script(new_path, target):
+    return (
+        "@echo off\r\n"
+        "ping 127.0.0.1 -n 3 >nul\r\n"
+        ":wait\r\n"
+        "move /Y \"%s\" \"%s\" >nul 2>&1\r\n"
+        "if errorlevel 1 (\r\n"
+        "  ping 127.0.0.1 -n 2 >nul\r\n"
+        "  goto wait\r\n"
+        ")\r\n"
+        "start \"\" \"%s\"\r\n"
+        "del \"%%~f0\"\r\n" % (new_path, target, target)
+    )
+
+
+def swap_with_helper(new_path, target, run=True):
+    """خطة الاحتياط: ملف bat صغير يستنى البرنامج يقفل، يستبدل، ويفتحه تاني."""
+    bat = os.path.join(os.path.dirname(target) or ".", "checkpoint-update.bat")
+    try:
+        with open(bat, "w", encoding="ascii", errors="ignore") as f:
+            f.write(_swap_helper_script(new_path, target))
+    except OSError as e:
+        return False, "helper %r" % (e,)
+    if not run:
+        return True, bat
+    try:
+        import subprocess
+        subprocess.Popen(["cmd", "/c", bat], creationflags=0x08000000,
+                         close_fds=True, cwd=os.path.dirname(target) or None)
+        return True, bat
+    except Exception as e:
+        return False, "helper run %r" % (e,)
+
+
+def swap_exe(new_path, target=None, run_helper=True):
+    """يستبدل البرنامج بالنسخة الجديدة. لو مقدرش، بيرجع (False, سبب) والقديم بيفضل زي ما هو."""
+    target = target or sys.executable
+    if not os.path.isfile(new_path):
+        return False, "no_new"
+    if not os.path.isfile(target):
+        return False, "no_target"
+    old = target + ".old"
+    try:
+        if os.path.exists(old):
+            os.remove(old)
+    except OSError:
+        pass
+    try:
+        os.replace(target, old)
+    except OSError:
+        return swap_with_helper(new_path, target, run_helper)
+    try:
+        os.replace(new_path, target)
+    except OSError:
+        try:
+            os.replace(old, target)
+        except OSError:
+            pass
+        return swap_with_helper(new_path, target, run_helper)
+    return True, "swap"
+
+
+def restart_self(target=None):
+    target = target or sys.executable
+    try:
+        import subprocess
+        subprocess.Popen([target], close_fds=True,
+                         cwd=os.path.dirname(target) or None)
+        return True
+    except Exception as e:
+        log("restart failed %r" % (e,))
+        return False
+
+
+def _say(msg, out=None):
+    """print آمن من النسخة اللي من غير كونسول، وبيكتب في ملف كمان لو اتطلب"""
+    try:
+        print(msg)
+    except Exception:
+        pass
+    if out:
+        try:
+            with open(out, "a", encoding="utf-8") as f:
+                f.write(str(msg) + "\n")
+        except OSError:
+            pass
+
+
+def update_check_cli(pretend=None, out=None):
+    ok, data = check_update(pretend)
+    if not ok:
+        _say("UPDATE CHECK FAILED: %s" % (data,), out)
+        return 1
+    _say(json.dumps(data, ensure_ascii=False, indent=1), out)
+    _say("NEWER %s > %s" % (data.get("version"), data.get("current")) if data.get("newer")
+         else "UPTODATE %s" % data.get("current"), out)
+    return 0
+
+
+def update_test_cli(workdir, out=None):
+    """اختبار كامل للتحديث: تنزيل، تحقق، واستبدال ملف (على نسخة، مش البرنامج الشغال)."""
+    try:
+        os.makedirs(workdir, exist_ok=True)
+    except OSError as e:
+        _say("UPDATE TEST FAIL: mkdir %r" % (e,), out)
+        return 1
+    ok, data = check_update()
+    if not ok:
+        _say("UPDATE TEST FAIL: check %s" % (data,), out)
+        return 1
+    _say("release version %s (running %s)" % (data.get("version"), VERSION), out)
+    app = os.path.join(workdir, "app-under-test.exe")
+    try:
+        with open(sys.executable, "rb") as f:
+            blob = f.read()
+        with open(app, "wb") as f:
+            f.write(blob)
+    except OSError as e:
+        _say("UPDATE TEST FAIL: copy %r" % (e,), out)
+        return 1
+    new = os.path.join(workdir, EXE_NAME + ".new")
+    ok, info = download_update(data, new)
+    if not ok:
+        _say("UPDATE TEST FAIL: download %s" % (info,), out)
+        return 1
+    _say("downloaded %s bytes, sha ok" % os.path.getsize(new), out)
+    ok, how = swap_exe(new, app, run_helper=False)
+    if not ok:
+        _say("UPDATE TEST FAIL: swap %s" % (how,), out)
+        return 1
+    import hashlib
+    got = hashlib.sha256(open(app, "rb").read()).hexdigest().lower()
+    want = str(data.get("sha256") or "").lower()
+    if want and got != want:
+        _say("UPDATE TEST FAIL: swapped file hash mismatch", out)
+        return 1
+    _say("swap ok (%s), file replaced with the release build" % how, out)
+    ok2, bat = swap_with_helper(new, app, run=False)
+    if not ok2 or not os.path.isfile(bat):
+        _say("UPDATE TEST FAIL: helper bat", out)
+        return 1
+    txt = open(bat, "r", encoding="ascii", errors="ignore").read()
+    if "move /Y" not in txt or "start" not in txt:
+        _say("UPDATE TEST FAIL: helper content", out)
+        return 1
+    _say("helper bat ok", out)
+    _say("UPDATE TEST PASS", out)
+    return 0
+
+
 # ------------------------------------------------------------------ العد
 class Tracker(object):
     def __init__(self, cfg, on_event=None):
@@ -1780,6 +2016,8 @@ class App(object):
         self.work_thread = None
         self.msg_timer = None
         self.theme_state = ""
+        self.update_state = "idle"
+        self.update_info = None
         self.theme_wake = threading.Event()
         use_theme(str(cfg.get("theme") or "dark"))
 
@@ -1859,8 +2097,10 @@ class App(object):
         det.pack(side="right", padx=(0, 12))
         det.bind("<Button-1>", lambda e: self.open_detect())
         link.bind("<Button-1>", lambda e: self.open_site())
-        tk.Label(row, text="v" + VERSION, bg=BG, fg=MUTED,
-                 font=("Segoe UI", 8)).pack(side="right", padx=(0, 10))
+        self.ver_lbl = tk.Label(row, text="v" + VERSION + " · تحديث", bg=BG, fg=MUTED,
+                                font=("Segoe UI", 8), cursor="hand2")
+        self.ver_lbl.pack(side="right", padx=(0, 10))
+        self.ver_lbl.bind("<Button-1>", lambda e: self.on_update_click())
 
         body = tk.Frame(outer, bg=BG)
         body.pack(side="top", fill="both", expand=True)
@@ -1999,6 +2239,7 @@ class App(object):
             log("pump start failed %r" % (e,))
         self.tray = start_tray(self)
         self.start_theme_sync()
+        self.start_update_check(auto=True)
         if not (self.cfg.get("token") or "").strip():
             self.flash("محتاج مفتاح الكمبيوتر الأول — من إعدادات الموقع", ACCENT, 12)
             try:
@@ -2088,6 +2329,8 @@ class App(object):
                 self.flash("الثيم اتغير من الموقع: " + theme_name(tid), MUTED, 5)
             else:
                 self.paint_theme_line()
+        elif kind == "update":
+            self.handle_update(data)
         elif kind == "test":
             if data.get("ok"):
                 self.status_lbl.config(fg=OKC, text="● متصل")
@@ -2210,6 +2453,131 @@ class App(object):
         except Exception:
             pass
         return win
+
+    def paint_version(self):
+        if not hasattr(self, "ver_lbl"):
+            return
+        st = self.update_state
+        info = self.update_info or {}
+        if st == "ready":
+            txt, fg = "حدّث لـ %s" % (info.get("version") or ""), ACCENT
+        elif st == "checking":
+            txt, fg = "بدور على تحديث…", MUTED
+        elif st == "downloading":
+            txt, fg = "بنزّل التحديث…", ACCENT
+        elif st == "failed":
+            txt, fg = "v%s · التحديث مش ناجح" % VERSION, ERRC
+        else:
+            txt, fg = "v%s · تحديث" % VERSION, MUTED
+        try:
+            self.ver_lbl.config(text=txt, fg=fg)
+        except Exception:
+            pass
+
+    def on_update_click(self):
+        if self.update_state in ("checking", "downloading"):
+            return
+        if self.update_state == "ready" and self.update_info:
+            self.ask_and_update()
+            return
+        self.start_update_check(auto=False)
+
+    def start_update_check(self, auto=True):
+        if self.update_state in ("checking", "downloading"):
+            return
+        if not getattr(sys, "frozen", False):
+            if not auto:
+                self.flash("التحديث بيشتغل على النسخة المبنية (exe) بس", MUTED, 7)
+            return
+        if auto:
+            try:
+                if time.time() - float(self.cfg.get("last_upd_check") or 0) < 1800:
+                    return
+            except Exception:
+                pass
+        self.update_state = "checking"
+        self.paint_version()
+
+        def work():
+            ok, data = check_update()
+            self.events.put(("update", {"kind": "check", "ok": ok, "data": data, "auto": auto}))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def ask_and_update(self):
+        from tkinter import messagebox
+        info = self.update_info or {}
+        notes = str(info.get("notes") or "").strip()
+        notes = "\n".join(notes.splitlines()[:10])
+        msg = ("نسخة %s موجودة (عندك %s).\n\n%s\n\n"
+               "أنزّلها وأشغّلها؟ إعداداتك ومفتاحك وثيمك هيفضلوا زي ما هما." %
+               (info.get("version"), VERSION, notes))
+        try:
+            yes = messagebox.askyesno(APP_TITLE, msg, parent=self.root)
+        except Exception:
+            yes = True
+        if not yes:
+            return
+        self.update_state = "downloading"
+        self.paint_version()
+        self.flash("بنزّل النسخة %s…" % info.get("version"), ACCENT, 60)
+
+        def work():
+            dest = os.path.join(BASE, "update", EXE_NAME)
+            try:
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+            except OSError:
+                pass
+            ok, res = download_update(info, dest)
+            if not ok:
+                self.events.put(("update", {"kind": "download", "ok": False, "msg": str(res)}))
+            else:
+                self.events.put(("update", {"kind": "download", "ok": True, "path": res}))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def handle_update(self, data):
+        what = data.get("kind")
+        if what == "check":
+            self.cfg["last_upd_check"] = time.time()
+            try:
+                save_cfg(self.cfg)
+            except OSError:
+                pass
+            if not data.get("ok"):
+                self.update_state = "idle"
+                self.paint_version()
+                if not data.get("auto"):
+                    self.flash("مش قادر أوصل للتحديثات دلوقتي", MUTED, 7)
+                return
+            info = data.get("data") or {}
+            if info.get("newer"):
+                self.update_state = "ready"
+                self.update_info = info
+                self.paint_version()
+                self.flash("فيه نسخة جديدة %s — من تحت اضغط تحديث" % info.get("version"), ACCENT, 12)
+            else:
+                self.update_state = "idle"
+                self.paint_version()
+                if not data.get("auto"):
+                    self.flash("إنت على آخر نسخة (v%s)" % VERSION, MUTED, 7)
+            return
+        if what == "download":
+            if not data.get("ok"):
+                self.update_state = "failed"
+                self.paint_version()
+                self.flash("التحديث مش ناجح (%s) — النسخة القديمة زي ما هي" % data.get("msg"), ERRC, 12)
+                return
+            ok, how = swap_exe(data.get("path"))
+            if not ok:
+                self.update_state = "failed"
+                self.paint_version()
+                self.flash("مقدرتش أستبدل الملف (%s) — النسخة القديمة زي ما هي" % how, ERRC, 12)
+                return
+            self.flash("التحديث جاهز — البرنامج هيفتح تاني لوحده", OKC, 8)
+            if how == "swap":
+                restart_self()
+            self.ui_call(self.quit_app)
 
     def apply_theme(self, tid):
         """يغيّر شكل النافذة على ثيم من الموقع من غير ما يقفل البرنامج"""
@@ -2841,6 +3209,35 @@ def selftest(out_path=None):
         finally:
             globals()["save_roots"] = old_roots
 
+        # 12ز) التحديث: مقارنة النسخ، التحقق من الملف، والاستبدال
+        try:
+            import hashlib as _hl
+            good = (ver_tuple("2.3.1") == (2, 3, 1) and ver_tuple("2.4") == (2, 4, 0)
+                    and is_newer("2.3.2", "2.3.1") and not is_newer("2.3.1", "2.3.1")
+                    and is_newer("2.10.0", "2.9.9") and not is_newer("2.3", "2.3.1"))
+            ok("version compare") if good else bad("version compare")
+            ok("verify blob ok") if _verify_blob(b"abc", 3, _hl.sha256(b"abc").hexdigest())[0] else bad("verify blob ok")
+            ok("verify blob size") if not _verify_blob(b"abc", 4, "")[0] else bad("verify blob size")
+            ok("verify blob sha") if not _verify_blob(b"abc", 3, "0" * 64)[0] else bad("verify blob sha")
+            a1 = os.path.join(tmp, "app.exe")
+            a2 = os.path.join(tmp, "app.exe.new")
+            with open(a1, "wb") as f:
+                f.write(b"OLD")
+            with open(a2, "wb") as f:
+                f.write(b"NEW")
+            okk, how = swap_exe(a2, a1, run_helper=False)
+            got = open(a1, "rb").read()
+            if okk and got == b"NEW":
+                ok("swap exe", how)
+            else:
+                bad("swap exe", "%r %r %r" % (okk, how, got))
+            okk, bat = swap_with_helper(os.path.join(tmp, "x.exe"), a1, run=False)
+            txt = open(bat, encoding="ascii", errors="ignore").read() if okk else ""
+            ok("swap helper script") if ("move /Y" in txt and "start" in txt) else bad("swap helper script", txt[:60])
+            ok("swap keeps old") if os.path.exists(a1 + ".old") else bad("swap keeps old")
+        except Exception as e:
+            bad("update checks", repr(e))
+
         # 13) أداة الاكتشاف من غير بروب بترجع فاضي من غير كراش
         ok("detect on non-windows") if detect({}, None) == {} else bad("detect on non-windows")
     except Exception as e:
@@ -2959,6 +3356,18 @@ def main(argv):
         if a == "--shot" and i + 1 < len(argv):
             out = argv[i + 1]
 
+    if "--update-check" in args:
+        pretend = None
+        for i, a in enumerate(argv):
+            if a == "--pretend" and i + 1 < len(argv):
+                pretend = argv[i + 1]
+        return update_check_cli(pretend, out)
+    if "--update-test" in args:
+        wd = None
+        for i, a in enumerate(argv):
+            if a == "--update-test" and i + 1 < len(argv):
+                wd = argv[i + 1]
+        return update_test_cli(wd or os.path.join(BASE, "updtest"), out)
     if "--selftest" in args:
         return selftest(out)
     theme = "dark"
