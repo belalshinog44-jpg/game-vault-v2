@@ -1397,17 +1397,13 @@ class App(object):
         # الإعدادات
         c4 = self._card(body, "إعدادات")
         self.theme_lbl = self._title_lbl
-        tk.Label(c4, text="مفتاح الكمبيوتر", bg=PANEL, fg=TEXT, font=("Segoe UI", 10),
-                 anchor="e").pack(fill="x", pady=(4, 2))
+        tk.Label(c4, text="مفتاح الكمبيوتر · من إعدادات الموقع", bg=PANEL, fg=TEXT,
+                 font=("Segoe UI", 10), anchor="e").pack(fill="x", pady=(4, 2))
         self.key_var = tk.StringVar(value=str(self.cfg.get("token") or ""))
         self.key_entry = tk.Entry(c4, textvariable=self.key_var, bg=INPUT_BG, fg=TEXT,
                                   insertbackground=TEXT, relief="flat", font=("Consolas", 9),
                                   highlightbackground=BORDER, highlightthickness=1, justify="left")
         self.key_entry.pack(fill="x", ipady=4)
-        tk.Label(c4, text="من الموقع: الإعدادات ← تتبع وقت اللعب ← مفتاح جديد",
-                 bg=PANEL, fg=MUTED, font=("Segoe UI", 8), anchor="e", justify="right",
-                 wraplength=360).pack(fill="x", pady=(3, 5))
-
         btns = tk.Frame(c4, bg=PANEL)
         btns.pack(fill="x")
         self.test_btn = tk.Button(btns, text="اختبار الاتصال", command=self.on_test,
@@ -1592,7 +1588,7 @@ class App(object):
             need = int(self.root.winfo_reqheight()) + 10
             wa = work_area()
             if wa:
-                need = min(need, int(wa[1]) - 30)
+                need = min(need, int(wa[1]) - 10)
             else:
                 need = min(need, 780)
             need = max(520, need)
@@ -2143,7 +2139,6 @@ def demo_shot(path, theme="dark"):
     now = time.time()
     app.history = [
         {"game": "Elden Ring", "seconds": 5220, "end": now - 900},
-        {"game": "EA SPORTS FC 25", "seconds": 2700, "end": now - 7200},
         {"game": "God of War", "seconds": 10800, "end": now - 90000},
     ]
     app.tracker.active = {"eldenring": {"id": "x", "key": "eldenring", "game": "Elden Ring",
