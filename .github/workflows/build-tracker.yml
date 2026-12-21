@@ -68,6 +68,15 @@ jobs:
           python desktop/gametracker.py --shot shot.png
           ls -l shot.png shot-widgets.txt
 
+      - name: Screenshots of a few themes
+        shell: bash
+        continue-on-error: true
+        run: |
+          for t in dark light neon glass; do
+            python desktop/gametracker.py --shot "shot-$t.png" --theme "$t" || true
+            ls -l "shot-$t.png" || true
+          done
+
       - name: Screenshot from the packaged exe
         shell: bash
         continue-on-error: true
@@ -83,7 +92,7 @@ jobs:
         run: |
           set -e
           TAG=tracker-v2
-          TITLE="نقطة حفظ — متتبع وقت اللعب 2.1"
+          TITLE="نقطة حفظ — متتبع وقت اللعب 2.2"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "$TITLE" --notes-file desktop/release-notes-ar.txt
           else
@@ -91,5 +100,8 @@ jobs:
           fi
           gh release upload "$TAG" dist/GameLockerTracker.exe desktop/readme-ar.txt --clobber
           if [ -f shot.png ]; then gh release upload "$TAG" shot.png --clobber; fi
+          for f in shot-*.png; do
+            if [ -f "$f" ]; then gh release upload "$TAG" "$f" --clobber; fi
+          done
           echo "--- assets ---"
           gh release view "$TAG" --json assets --jq '.assets[] | "\(.name)  \(.size) bytes"'
