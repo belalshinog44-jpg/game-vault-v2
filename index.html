@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-21-10";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-21-11";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2399,7 +2399,7 @@ function badgeDetail(k){
   +'<p class="mu" style="margin-top:10px">'+esc(b.h)+'</p>'
   +'<div class="ladder">'+b.tiers.map((x,i)=>{
      const got=i<=t;
-     return '<div class="lad'+(got?' got':'')+'">'+(got?'<span class="lemo">'+LEVEL_EMOJI[i]+'</span>':'<span class="lemo">\u{1F512}</span>')
+     return '<div class="lad'+(got?' got':'')+'">'+'<span class="lemo"'+(got?'':' style="opacity:.42"')+'>'+LEVEL_EMOJI[i]+'</span>'
       +'<b>'+esc(b.names[i])+'</b><span class="mu">'+(got?'✓ ': '🔒 ')+x+' '+esc(b.u)+'</span></div>';
    }).join('')+'</div>'
   +'<button class="g wide" id="bgBack" style="margin-top:12px">رجوع</button>';
