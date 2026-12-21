@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-21-7";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-21-8";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -845,7 +845,7 @@ function loadGames(){
 }
 const WORKER_URL = "https://ffwwdpjdbbfpcbkvnblw.supabase.co/functions/v1/save-files";
 const B2ON = false;      /* مرفقات البوستات تفضل على Supabase */
-const B2_SAVES = true;   /* ملفات الحفظ الأكبر من 6 ميجا تروح Backblaze */
+const B2_SAVES = true;   /* كل ملفات الحفظ بتروح Backblaze */
 const MAX_SAVE = 6*1024*1024, MAX_PHOTO = 100*1024, MAX_BIG = 25*1024*1024;
 
 function start(){
@@ -1419,7 +1419,7 @@ $('tourAgain').onclick=()=>{$('sm').classList.remove('on');LS.del(TOUR_KEY());
 const TOUR=[
  {sel:'#tabs [data-t="feed"]',title:'المنشورات',text:'هنا تكتب رأيك في لعبة، أو تسأل عن حاجة. جرّب تكتب أول منشور.',enter:()=>go('feed')},
  {sel:'#tabs [data-t="games"]',title:'الألعاب',text:'من هنا تختار لعبة: ترفع ملف حفظها، تقيّمها، أو تعلّم إنك خلصتها.',enter:()=>go('games')},
- {sel:'#upbtn',title:'ارفع ملف حفظ',text:'اضغط هنا واختار ملف الحفظ. لحد 6 ميجا، والأكبر من كده بيتخزن على Backblaze.',enter:()=>{const c=document.querySelector('.gc');if(c)c.click()},exit:()=>{const x=$('gx');if(x&&$('gm').classList.contains('on'))x.click()}},
+ {sel:'#upbtn',title:'ارفع ملف حفظ',text:'اضغط هنا واختار ملف الحفظ. لحد 6 ميجا.',enter:()=>{const c=document.querySelector('.gc');if(c)c.click()},exit:()=>{const x=$('gx');if(x&&$('gm').classList.contains('on'))x.click()}},
  {sel:'#tabs [data-t="players"]',title:'دور على لاعبين',text:'كل لعبة واللاعبين اللي بيدوروا على حد يلعب معاهم، ووسائل التواصل بتاعتهم.',enter:()=>go('players')},
  {sel:'#pAddContact',title:'وسيلة تواصل',text:'ضيف ديسكورد أو واتساب أو أي حاجة، عشان الناس توصلك من صفحة اللاعبين.',enter:()=>go('profile')},
  {sel:'#thOpen',title:'الثيم',text:'فيه 10 ثيمات، منهم الزجاجي والورق. اختار اللي يريحك.',enter:()=>openSettings(),exit:()=>{const x=$('sx');if(x)x.click()}}
@@ -1632,7 +1632,7 @@ $('gwish').onclick=async()=>{
 $('gshare').onclick=()=>{const u=location.origin+location.pathname+'?g='+curGame.id;shareLink('شوف لعبة '+curGame.title+' على نقطة حفظ:',u)};
 /* ================= ملفات الحفظ ================= */
 async function wTok(){const r=await SB.auth.getSession();const s=r.data&&r.data.session;if(!s)throw 'auth';return s.access_token}
-function wErr(x){const m={quota:'مساحتك (100 ميجا) خلصت. امسح ملفات قديمة',type:'نوع الملف مش مسموح',size:'الملف أكبر من 25 ميجا',auth:'سجل دخول تاني',forbidden:'مش مسموحلك',notfound:'الملف مش موجود'};return m[x]||'حصلت مشكلة في الرفع، جرّب تاني'}
+function wErr(x){const m={quota:'مساحتك (100 ميجا) خلصت. امسح ملفات قديمة',type:'نوع الملف مش مسموح',size:'الملف أكبر من 6 ميجا',auth:'سجل دخول تاني',forbidden:'مش مسموحلك',notfound:'الملف مش موجود'};return m[x]||'حصلت مشكلة في الرفع، جرّب تاني'}
 function wUpload(file,kind,name,onp){return new Promise(async(res,rej)=>{let t;try{t=await wTok()}catch(e){return rej('auth')}
  let j;try{const r=await fetch(WORKER_URL+'/sign-upload',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({name:name,size:file.size,type:file.type||''})});
   j=await r.json().catch(()=>({}));if(!r.ok||!j.url)return rej(j.error||'net')}catch(e){return rej('net')}
@@ -1745,7 +1745,7 @@ $('upfile').onchange=e=>{
 $('upgo').onclick=async()=>{
  const f=upFile;
  if(!f)return $('uperr').textContent='اختار الملف الأول';
- const cap=B2_SAVES?MAX_BIG:MAX_SAVE;
+ const cap=MAX_SAVE;
  if(f.size>cap)return $('uperr').textContent='الملف أكبر من '+Math.round(cap/1048576)+' ميجا';
  const nm=($('upname').value.trim()||f.name).slice(0,80);
  const desc=$('updesc').value.trim().slice(0,140);
