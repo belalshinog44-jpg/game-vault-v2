@@ -23,13 +23,14 @@ import uuid
 
 APP_NAME = "GameLockerPlaytime"
 APP_TITLE = "نقطة حفظ — وقت اللعب"
-VERSION = "2.2"
+VERSION = "2.3"
 SITE = "https://belalshinog44-jpg.github.io/game-vault-v2/"
 LOCK_PORT = 50177
 
 DEFAULT_CFG = {
     "token": "",
     "theme": "dark",           # ثيم الموقع بتاع صاحب المفتاح، بيتحدّث لوحده
+    "loose_detect": False,     # احسب أي برنامج ملء الشاشة كلعبة (مقفول: بيغلط)
     "supabase_url": "https://ffwwdpjdbbfpcbkvnblw.supabase.co",
     "supabase_key": "sb_publishable_wgIEwaNhrXsoyaeP0nuQUw_gXSPJhB4",
     "poll_seconds": 5,          # كل قد إيه يبص على البرامج الشغالة
@@ -215,7 +216,8 @@ eabackgroundservice.exe upc.exe ubisoftconnect.exe uplaywebcore.exe
 riotclientservices.exe riotclientux.exe riotclientcrashhandler.exe
 code.exe code-insiders.exe notepad.exe notepad++.exe devenv.exe pycharm64.exe idea64.exe sublime_text.exe
 python.exe pythonw.exe py.exe java.exe javaw.exe node.exe
-vlc.exe mpc-hc64.exe mpc-be64.exe potplayermini64.exe potplayer.exe wmplayer.exe spotify.exe itunes.exe
+vlc.exe mpc-hc64.exe mpc-be64.exe potplayermini64.exe potplayer.exe kmplayer.exe gomplayer.exe
+mpv.exe mpvnet.exe wmplayer.exe spotify.exe itunes.exe
 obs64.exe obs32.exe obs-browser-page.exe taskmgr.exe regedit.exe control.exe systemsettings.exe
 winword.exe excel.exe powerpnt.exe acrobat.exe acrord32.exe msaccess.exe
 nvcontainer.exe nvidia share.exe nvsphelper64.exe radeonsoftware.exe msiafterburner.exe rivatuner.exe
@@ -231,7 +233,6 @@ gamelockertracker.exe assettocorsa.exe
 IGNORE_PREFIX = ("unins", "crashreport", "crashhandler", "dxsetup", "dxwebsetup", "vcredist", "dotnet",
                  "epicwebhelper", "ue4prereq", "ue5prereq", "ue4shader", "setup", "install")
 
-# كلمات معناها إن العملية دي مش لعبة: لانشر، مثبّت، أوفيرلاي، أنتي تشيت، أداة خلفية
 IGNORE_KEYWORDS = (
     "launcher", "install", "setup", "unins", "updat", "patch", "crashpad", "crashreport",
     "crashhandler", "anticheat", "easyanticheat", "battleye", "beservice", "vgc", "vgk",
@@ -243,19 +244,10 @@ IGNORE_KEYWORDS = (
     "wallpaper", "screensaver", "recorder", "capture", "benchmark", "telemetry", "diag", "debug",
 )
 
-# مسارات أدوات مش ألعاب
 TOOL_PATH_MARKERS = (
     "\\appdata\\local\\programs\\", "\\program files\\common files\\",
     "\\program files (x86)\\common files\\", "\\programdata\\",
 )
-
-# لعبة واحدة بأكتر من exe أو اسم فولدر -> اسم واحد ومفتاح واحد
-GAME_ALIASES = {
-    "acs": ("Assetto Corsa", "assettocorsa"),
-    "assettocorsa": ("Assetto Corsa", "assettocorsa"),
-    "assettocorsagtlife": ("Assetto Corsa", "assettocorsa"),
-}
-
 
 def canon_game(pretty):
     """اسم ومفتاح واحد لكل لعبة مهما اتقرت من أكتر من عملية."""
@@ -265,14 +257,29 @@ def canon_game(pretty):
     return pretty, k
 
 
-def _tool_path(path_low):
-    return any(m in path_low for m in TOOL_PATH_MARKERS)
+SYSTEM_DIR_MARKERS = (
+    "\\windows\\", "\\windows\\system32\\", "\\windows\\syswow64\\",
+    "\\program files\\windowsapps\\", "\\programdata\\microsoft\\",
+    "\\appdata\\local\\microsoft\\", "\\appdata\\local\\packages\\",
+    "\\appdata\\local\\temp\\", "\\appdata\\roaming\\microsoft\\",
+    "$recycle.bin", "\\windows\\installer\\",
+)
 
+GAME_ALIASES = {
+    "acs": ("Assetto Corsa", "assettocorsa"),
+    "assettocorsa": ("Assetto Corsa", "assettocorsa"),
+    "assettocorsagtlife": ("Assetto Corsa", "assettocorsa"),
+    "gta5": ("Grand Theft Auto V", "gta5"),
+    "gtav": ("Grand Theft Auto V", "gta5"),
+    "rdr2": ("Red Dead Redemption 2", "rdr2"),
+}
+
+# ألعاب معروفة: الاسم ده لوحده كفاية إننا نعرف إنها لعبة
 KNOWN_GAME_EXE = set("""
-eldenring.exe witcher3.exe cyberpunk2077.exe gta5.exe gtav.exe gta_sa.exe rdr2.exe
-farcry3.exe farcry4.exe farcry5.exe farcry6.exe acvalhalla.exe acorigins.exe acodyssey.exe
+eldenring.exe witcher3.exe cyberpunk2077.exe gta5.exe gtav.exe gta_sa.exe gta4.exe rdr2.exe
+farcry3.exe farcry4.exe farcry5.exe farcry6.exe acvalhalla.exe acorigins.exe acodyssey.exe acmirage.exe
 skyrimse.exe skyrim.exe tesv.exe fallout4.exe falloutnv.exe fallout3.exe
-darksoulsiii.exe darksouls2.exe darksouls.exe sekiro.exe nioh.exe nioh2.exe
+darksoulsiii.exe darksouls2.exe darksouls.exe sekiro.exe nioh.exe nioh2.exe liesofp.exe
 hogwartslegacy.exe gow.exe godofwar.exe gowr.exe horizonzerodawn.exe hzd.exe
 assassinscreed.exe watchdogs2.exe watch_dogs.exe wd2.exe
 doometernal.exe doom.exe fallout76.exe starfield.exe
@@ -290,41 +297,443 @@ battlefield.exe bf1.exe bfv.exe
 satisfactory.exe factorio.exe rimworld.exe cities.exe cities2.exe
 thesims4.exe sims4.exe sims3.exe
 totalwarhammer3.exe footballmanager.exe fm.exe mafia.exe mafiade.exe
-""".split()) | {"stardew valley.exe"}
+acs.exe acs.exe
+shadowoftombraider.exe riseoftombraider.exe tombracer.exe
+""".split())
+KNOWN_GAME_EXE |= {"stardew valley.exe"}
 
-GAME_DIR_MARKERS = (
-    "\\steamapps\\common\\",
-    "\\epic games\\",
-    "\\gog games\\",
-    "\\gog galaxy\\games\\",
-    "\\xboxgames\\",
-    "\\modifiablewindowsapps\\",
-    "\\riot games\\",
-    "\\battle.net\\",
-    "\\ubisoft game launcher\\games\\",
-    "\\ea games\\",
-    "\\origin games\\",
-    "\\amazon games\\",
-    "\\itch.io\\",
-    "\\games\\",
+# علامات إن الفولدر ده تثبيت لعبة فعلاً (محركات الألعاب)
+ENGINE_FILES = (
+    "unityplayer.dll", "unitycrashhandler64.exe", "unitycrashhandler32.exe",
+    "steam_api64.dll", "steam_api.dll", "galaxy64.dll", "galaxy.dll",
+    "goggame.sdb", "ue4game.exe", "ue4game-win64-shipping.exe",
+)
+ENGINE_DIRS = (
+    "content\\paks", "engine\\binaries", "binaries\\win64", "binaries\\win32",
+    "data\\managed", "data\\streamingassets", "game\\binaries\\win64",
+)
+ENGINE_EXT = (".pak", ".ucas", ".utoc", ".uasset")
+
+DEFAULT_LIBRARY_DIRS = (
+    r"C:\Program Files (x86)\Steam\steamapps\common",
+    r"C:\Program Files\Steam\steamapps\common",
+    r"C:\Program Files\Epic Games",
+    r"C:\Program Files (x86)\Epic Games",
+    r"C:\GOG Games",
+    r"C:\Program Files (x86)\GOG Galaxy\Games",
+    r"C:\Program Files (x86)\Ubisoft\Ubisoft Game Launcher\games",
+    r"C:\Program Files\Ubisoft\Ubisoft Game Launcher\games",
+    r"C:\Program Files\Rockstar Games",
+    r"C:\Program Files (x86)\Rockstar Games",
+    r"C:\Program Files (x86)\Origin Games",
+    r"C:\Program Files (x86)\EA Games",
+    r"C:\Program Files (x86)\Battle.net",
+    r"C:\XboxGames",
 )
 
-IGNORE_EXE |= set("""
-minecraftlauncher.exe wallpaper32.exe wallpaper64.exe wallpaperservice32.exe
-valorant.exe
-""".split())
+_ENGINE_CACHE = {}
+_LIBS_CACHE = {"at": 0.0, "data": None}
 
-KNOWN_GAME_EXE |= set("""
-valorant-win64-shipping.exe
-""".split())
 
-SYSTEM_DIR_MARKERS = (
-    "\\windows\\", "\\windows\\system32\\", "\\windows\\syswow64\\",
-    "\\program files\\windowsapps\\", "\\programdata\\microsoft\\",
-    "\\appdata\\local\\microsoft\\", "\\appdata\\local\\packages\\",
-    "\\appdata\\local\\temp\\", "\\appdata\\roaming\\microsoft\\",
-    "$recycle.bin", "\\windows\\installer\\",
-)
+def _lower_path(p):
+    return str(p or "").replace("/", "\\").rstrip("\\").lower()
+
+
+def _read_text(path, limit=400000):
+    try:
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            return f.read(limit)
+    except OSError:
+        return ""
+
+
+def _vdf_library_paths(text):
+    """مسارات مكتبات ستيم من libraryfolders.vdf"""
+    out = []
+    for m in re.finditer(r'"path"\s+"([^"]+)"', text or ""):
+        p = m.group(1).replace("\\\\", "\\")
+        if p and p not in out:
+            out.append(p)
+    return out
+
+
+def _acf_info(text):
+    """اسم اللعبة وفولدرها ورقمها من appmanifest_*.acf"""
+    name = re.search(r'"name"\s+"([^"]*)"', text or "")
+    idir = re.search(r'"installdir"\s+"([^"]*)"', text or "")
+    appid = re.search(r'"appid"\s+"(\d+)"', text or "")
+    if not (name and idir):
+        return None
+    return {"name": name.group(1).strip(), "installdir": idir.group(1).strip(),
+            "appid": appid.group(1) if appid else ""}
+
+
+def _epic_item_info(text):
+    """InstallLocation واسم اللعبة من ملف .item بتاع Epic"""
+    try:
+        d = json.loads(text or "{}")
+    except ValueError:
+        return None
+    if not isinstance(d, dict):
+        return None
+    loc = d.get("InstallLocation") or ""
+    name = d.get("DisplayName") or d.get("AppName") or ""
+    if not loc or not name:
+        return None
+    return {"name": str(name), "path": str(loc), "appid": str(d.get("AppName") or "")}
+
+
+def _fixed_drives():
+    if os.name != "nt":
+        return []
+    out = []
+    try:
+        import ctypes
+        mask = ctypes.windll.kernel32.GetLogicalDrives()
+        for i in range(26):
+            if not (mask >> i) & 1:
+                continue
+            root = chr(ord("A") + i) + ":\\"
+            try:
+                if ctypes.windll.kernel32.GetDriveTypeW(ctypes.c_wchar_p(root)) == 3:
+                    out.append(root)
+            except Exception:
+                continue
+    except Exception:
+        return []
+    return out
+
+
+def _reg_values(root, key_path, names):
+    try:
+        import winreg
+    except Exception:
+        return {}
+    out = {}
+    try:
+        with winreg.OpenKey(root, key_path) as k:
+            for n in names:
+                try:
+                    out[n] = winreg.QueryValueEx(k, n)[0]
+                except OSError:
+                    continue
+    except OSError:
+        return {}
+    return out
+
+
+def _reg_subkeys(root, key_path):
+    try:
+        import winreg
+    except Exception:
+        return []
+    names = []
+    try:
+        with winreg.OpenKey(root, key_path) as k:
+            i = 0
+            while True:
+                try:
+                    names.append(winreg.EnumKey(k, i))
+                except OSError:
+                    break
+                i += 1
+    except OSError:
+        return []
+    return names
+
+
+def discover_libraries(force=False):
+    """كل مكتبات الألعاب اللي على الجهاز: ستيم، إيبك، جوج، يوبي، روكستار، إي إيه، باتل نت، إكس بوكس."""
+    now = time.time()
+    if not force and _LIBS_CACHE["data"] is not None and now - _LIBS_CACHE["at"] < 600:
+        return _LIBS_CACHE["data"]
+    libs = {"steam": {"roots": [], "games": {}, "appids": {}, "userdata": []},
+            "epic": {"roots": [], "games": {}}, "gog": {"roots": [], "games": {}},
+            "ubisoft": {"roots": [], "games": {}}, "rockstar": {"roots": [], "games": {}},
+            "ea": {"roots": [], "games": {}}, "battlenet": {"roots": [], "games": {}},
+            "xbox": {"roots": [], "games": {}}, "other": {"roots": [], "games": {}}}
+    try:
+        import winreg
+        hkcu, hklm = winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE
+        wow = r"SOFTWARE\WOW6432Node"
+        steam = _reg_values(hkcu, r"Software\Valve\Steam", ["SteamPath", "SteamExe"]).get("SteamPath") or ""
+        roots = []
+        if steam:
+            steam = str(steam).replace("/", "\\")
+            roots.append(steam)
+            libs["steam"]["userdata"].append(os.path.join(steam, "userdata"))
+            for p in _vdf_library_paths(_read_text(os.path.join(steam, "steamapps", "libraryfolders.vdf"))):
+                if p not in roots:
+                    roots.append(p)
+        for root in roots:
+            apps = os.path.join(root, "steamapps")
+            common = os.path.join(apps, "common")
+            if os.path.isdir(common) and common not in libs["steam"]["roots"]:
+                libs["steam"]["roots"].append(common)
+            try:
+                listing = os.listdir(apps)
+            except OSError:
+                listing = []
+            for fn in listing:
+                if not (fn.startswith("appmanifest_") and fn.endswith(".acf")):
+                    continue
+                info = _acf_info(_read_text(os.path.join(apps, fn)))
+                if info and info["installdir"]:
+                    k = info["installdir"].lower()
+                    libs["steam"]["games"][k] = info["name"]
+                    if info["appid"]:
+                        libs["steam"]["appids"][k] = info["appid"]
+        # Epic
+        manifests = os.path.join(os.environ.get("PROGRAMDATA") or r"C:\ProgramData",
+                                 "EpicGamesLauncher", "Data", "Manifests")
+        try:
+            mlist = os.listdir(manifests)
+        except OSError:
+            mlist = []
+        for fn in mlist:
+            if not fn.endswith(".item"):
+                continue
+            info = _epic_item_info(_read_text(os.path.join(manifests, fn)))
+            if info:
+                libs["epic"]["games"][_lower_path(info["path"])] = info["name"]
+        # GOG
+        for base in (wow + r"\GOG.com\Games", r"SOFTWARE\GOG.com\Games"):
+            for sub in _reg_subkeys(hklm, base):
+                v = _reg_values(hklm, base + "\\" + sub, ["path", "gameName"])
+                if v.get("path"):
+                    libs["gog"]["games"][_lower_path(v["path"])] = str(v.get("gameName") or sub)
+        # Ubisoft
+        for base in (wow + r"\Ubisoft\Launcher\Installs", r"SOFTWARE\Ubisoft\Launcher\Installs"):
+            for sub in _reg_subkeys(hklm, base):
+                v = _reg_values(hklm, base + "\\" + sub, ["InstallDir"])
+                if v.get("InstallDir"):
+                    libs["ubisoft"]["games"][_lower_path(v["InstallDir"])] = "لعبة يوبيسوفت"
+        # Rockstar
+        for base in (wow + r"\Rockstar Games", r"SOFTWARE\Rockstar Games"):
+            for sub in _reg_subkeys(hklm, base):
+                v = _reg_values(hklm, base + "\\" + sub, ["InstallFolder"])
+                if v.get("InstallFolder"):
+                    libs["rockstar"]["games"][_lower_path(v["InstallFolder"])] = sub
+        # EA / Origin
+        for base in (wow + r"\EA Games", r"SOFTWARE\EA Games", wow + r"\Origin", r"SOFTWARE\Origin"):
+            for sub in _reg_subkeys(hklm, base):
+                v = _reg_values(hklm, base + "\\" + sub, ["Install Dir", "InstallDir"])
+                p = v.get("Install Dir") or v.get("InstallDir")
+                if p:
+                    libs["ea"]["games"][_lower_path(p)] = sub
+        # Battle.net
+        for base in (wow + r"\Blizzard Entertainment", r"SOFTWARE\Blizzard Entertainment"):
+            for sub in _reg_subkeys(hklm, base):
+                v = _reg_values(hklm, base + "\\" + sub, ["InstallPath"])
+                if v.get("InstallPath"):
+                    libs["battlenet"]["games"][_lower_path(v["InstallPath"])] = sub
+    except Exception as e:
+        log("discover_libraries regs %r" % (e,))
+
+    # فولدرات معروفة + أي فولدر ألعاب على أي درايف
+    extra = [d for d in DEFAULT_LIBRARY_DIRS]
+    for drive in _fixed_drives():
+        for hint in ("SteamLibrary", "Games", "GOG Games", "Epic Games", "XboxGames", "Riot Games"):
+            extra.append(os.path.join(drive, hint))
+            extra.append(os.path.join(drive, hint, "steamapps", "common"))
+    seen = set()
+    for d in extra:
+        d = str(d)
+        if not os.path.isdir(d):
+            continue
+        low = _lower_path(d)
+        if low in seen:
+            continue
+        seen.add(low)
+        bucket = "other"
+        dl = low
+        if "steamapps" in dl:
+            bucket = "steam"
+        elif "epic" in dl:
+            bucket = "epic"
+        elif "gog" in dl:
+            bucket = "gog"
+        elif "ubisoft" in dl:
+            bucket = "ubisoft"
+        elif "rockstar" in dl:
+            bucket = "rockstar"
+        elif "origin" in dl or "ea games" in dl:
+            bucket = "ea"
+        elif "battle.net" in dl or "blizzard" in dl:
+            bucket = "battlenet"
+        elif "xboxgames" in dl:
+            bucket = "xbox"
+        if d not in libs[bucket]["roots"]:
+            libs[bucket]["roots"].append(d)
+        # الألعاب اللي جوّه الفولدر باسمها
+        try:
+            for name in os.listdir(d):
+                full = os.path.join(d, name)
+                if os.path.isdir(full):
+                    libs[bucket]["games"].setdefault(_lower_path(full), name)
+        except OSError:
+            continue
+    _LIBS_CACHE["at"] = now
+    _LIBS_CACHE["data"] = libs
+    return libs
+
+
+def library_roots(libs, cfg=None):
+    """(المسار, اللانشر) لكل مكان ممكن تكون فيه لعبة، الأقوى الأول."""
+    out = []
+    for launcher in ("steam", "epic", "gog", "ubisoft", "rockstar", "ea", "battlenet", "xbox", "other"):
+        for r in (libs.get(launcher) or {}).get("roots") or []:
+            out.append((r, launcher))
+    for r in (cfg or {}).get("game_roots") or []:
+        r = str(r)
+        if r:
+            out.append((r, "mine"))
+    return out
+
+
+def _game_folder_under(path, path_low, root):
+    root_s = str(root or "").rstrip("\\/")
+    root_low = _lower_path(root_s)
+    if not root_low or not _lower_path(path).startswith(root_low + "\\"):
+        return ""
+    rest = str(path)[len(root_s):].lstrip("\\/")
+    if not rest:
+        return ""
+    return re.split(r"[\\/]", rest)[0]
+
+
+def _engine_markers(exe_path):
+    """الفولدر ده تثبيت لعبة؟ (محرك يونتي، أنريل، ستيم، جوج)"""
+    if not exe_path:
+        return False
+    folder = os.path.dirname(exe_path)
+    if not folder:
+        return False
+    key = folder.lower()
+    if key in _ENGINE_CACHE:
+        return _ENGINE_CACHE[key]
+    hit = False
+    up = folder
+    for _ in range(3):
+        base = up
+        if not base or hit:
+            break
+        up = os.path.dirname(base)
+        try:
+            listing = os.listdir(base)
+        except OSError:
+            continue
+        low = set(x.lower() for x in listing)
+        if low & set(ENGINE_FILES):
+            hit = True
+            break
+        base_low = _lower_path(base)
+        for d in ENGINE_DIRS:
+            if os.path.isdir(os.path.join(base_low, d)):
+                hit = True
+                break
+        if hit:
+            break
+        for x in listing:
+            if x.lower().endswith(ENGINE_EXT):
+                hit = True
+                break
+    _ENGINE_CACHE[key] = hit
+    return hit
+
+
+def _pretty_name(libs, launcher, folder, probe=None):
+    if probe is not None:
+        names = getattr(probe, "steam_names", None) or {}
+        if folder.lower() in names:
+            return names[folder.lower()]
+    games = (libs.get(launcher) or {}).get("games") or {}
+    if launcher in ("epic", "gog", "ubisoft", "rockstar", "ea", "battlenet", "xbox", "other"):
+        # المفاتيح هنا مسارات كاملة، فندور على اللي بيساوي الفولدر أو اللي جواه
+        for k, v in games.items():
+            if k == _lower_path(folder) or k.endswith("\\" + folder.lower()):
+                return v
+    return folder
+
+
+def _ignored(name, path_low, cfg):
+    if name in IGNORE_EXE:
+        return True
+    for p in IGNORE_PREFIX:
+        if name.startswith(p):
+            return True
+    if name in set(str(x).lower() for x in (cfg.get("ignore_exe") or [])):
+        return True
+    base = name[:-4] if name.endswith(".exe") else name
+    for kw in IGNORE_KEYWORDS:
+        if kw in base:
+            return True
+    if path_low:
+        if re.match(r"^[a-z]:\\windows(\\|$)", path_low):
+            return True
+        for m in SYSTEM_DIR_MARKERS:
+            if m in path_low:
+                return True
+    return False
+
+
+def classify(exe_name, exe_path, fullscreen, probe, cfg):
+    """هل العملية دي لعبة؟ بيرجع (الاسم, المفتاح) أو None.
+
+    الترتيب: مكتبة لانشر معروفة -> exe لعبة معروف -> علامات محرك لعبة ->
+    (اختياري) أي برنامج ملء الشاشة لو المستخدم فعّلها بنفسه.
+    """
+    cfg = cfg or {}
+    name = (exe_name or "").lower()
+    path = exe_path or ""
+    path_low = path.lower()
+    if not name:
+        return None
+    if _ignored(name, path_low, cfg):
+        return None
+    libs = getattr(probe, "libs", None) or discover_libraries()
+    for root, launcher in library_roots(libs, cfg):
+        folder = _game_folder_under(path, path_low, root)
+        if not folder:
+            continue
+        if launcher == "mine":
+            return canon_game(clean_name(folder))
+        pretty = clean_name(_pretty_name(libs, launcher, folder, probe))
+        return canon_game(pretty or clean_name(folder))
+    if name in KNOWN_GAME_EXE:
+        return canon_game(clean_name(name))
+    if _engine_markers(path):
+        return canon_game(clean_name(name))
+    if fullscreen and cfg.get("loose_detect") and not _tool_path(path_low):
+        pretty = clean_name(name)
+        if pretty and pretty != "لعبة":
+            return canon_game(pretty)
+    return None
+
+
+def detect(cfg, probe=None, _override=None):
+    """key -> {'game','exe','pid'} لكل حاجة شكلها لعبة شغالة."""
+    if _override is not None:
+        return _override
+    if os.name != "nt" or probe is None:
+        return {}
+    found = {}
+    procs = probe.processes()
+    fg = probe.foreground()
+    fg_pid = fg[0] if fg else None
+    fg_full = bool(fg and fg[2])
+    for pid, (exe, path) in procs.items():
+        hit = classify(exe, path, fg_full and pid == fg_pid, probe, cfg)
+        if not hit:
+            continue
+        name, key = hit
+        if not key:
+            continue
+        if key in found:
+            found[key]["pid"].append(pid)
+        else:
+            found[key] = {"game": name, "exe": (exe or ""), "pid": [pid]}
+    return found
 
 
 class WindowsProbe(object):
@@ -372,7 +781,8 @@ class WindowsProbe(object):
             _fields_ = [("cbSize", w.DWORD), ("rcMonitor", RECT), ("rcWork", RECT), ("dwFlags", w.DWORD)]
         self.MONITORINFO = MONITORINFO
 
-        self.steam_names = self._steam_app_names()
+        self.libs = discover_libraries()
+        self.steam_names = dict(self.libs.get("steam", {}).get("games") or {})
 
     def processes(self):
         out = {}
@@ -430,131 +840,22 @@ class WindowsProbe(object):
             full = False
         return int(pid.value), buf.value, full
 
-    def _steam_app_names(self):
-        """installdir (lower) -> الاسم الحقيقي، من ملفات ستيم نفسها."""
-        names = {}
-        try:
-            import winreg
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as k:
-                steam = winreg.QueryValueEx(k, "SteamPath")[0]
-        except Exception:
-            steam = ""
-        roots = []
-        if steam:
-            roots.append(steam)
-            vdf = os.path.join(steam, "steamapps", "libraryfolders.vdf")
-            try:
-                with open(vdf, "r", encoding="utf-8", errors="ignore") as f:
-                    for m in re.finditer(r'"path"\s+"([^"]+)"', f.read()):
-                        p = m.group(1).replace("\\\\", "\\")
-                        if p not in roots:
-                            roots.append(p)
-            except OSError:
-                pass
-        for root in roots:
-            apps = os.path.join(root, "steamapps")
-            try:
-                listing = os.listdir(apps)
-            except OSError:
-                continue
-            for fn in listing:
-                if not (fn.startswith("appmanifest_") and fn.endswith(".acf")):
-                    continue
-                try:
-                    with open(os.path.join(apps, fn), "r", encoding="utf-8", errors="ignore") as f:
-                        txt = f.read()
-                except OSError:
-                    continue
-                nm = re.search(r'"name"\s+"([^"]+)"', txt)
-                idir = re.search(r'"installdir"\s+"([^"]+)"', txt)
-                if nm and idir:
-                    names[idir.group(1).strip().lower()] = nm.group(1).strip()
-        return names
 
+def _tool_path(path_low):
+    return any(m in path_low for m in TOOL_PATH_MARKERS)
 
-def classify(exe_name, exe_path, fullscreen, probe, cfg):
-    """هل العملية دي لعبة؟ بيرجع (الاسم, المفتاح) أو None."""
-    name = (exe_name or "").lower()
-    path = exe_path or ""
-    path_low = path.lower()
-
-    if not name:
-        return None
-    if name in IGNORE_EXE:
-        return None
-    for p in IGNORE_PREFIX:
-        if name.startswith(p):
-            return None
-    extra_ignore = set(str(x).lower() for x in (cfg.get("ignore_exe") or []))
-    if name in extra_ignore:
-        return None
-    base = name[:-4] if name.endswith(".exe") else name
-    for kw in IGNORE_KEYWORDS:
-        if kw in base:
-            return None
-    if path_low:
-        if re.match(r"^[a-z]:\\windows(\\|$)", path_low):
-            return None
-        for m in SYSTEM_DIR_MARKERS:
-            if m in path_low:
-                return None
-
-    # 1) جوّه فولدر ألعاب لانشر -> اسم اللعبة نفسه
-    for marker in GAME_DIR_MARKERS:
-        if marker in path_low:
-            folder = _folder_after(path, path_low, marker)
-            if folder:
-                pretty = (probe.steam_names.get(folder.lower()) if probe else None) or folder
-                pretty = clean_name(pretty)
-                return canon_game(pretty)
-    for root in (cfg.get("game_roots") or []):
-        r = str(root).replace("/", "\\").lower().rstrip("\\")
-        if r and r + "\\" in path_low:
-            folder = _folder_after(path, path_low, r + "\\")
-            if folder:
-                pretty = clean_name(folder)
-                return canon_game(pretty)
-
-    # 2) ملف exe معروف إنه لعبة
-    if name in KNOWN_GAME_EXE:
-        pretty = clean_name(name)
-        return canon_game(pretty)
-
-    # 3) برنامج ملء الشاشة في المقدمة ومش في قايمة التجاهل
-    if fullscreen and not _tool_path(path_low):
-        pretty = clean_name(name)
-        if pretty and pretty != "لعبة":
-            return canon_game(pretty)
-    return None
-
-
-def detect(cfg, probe=None, _override=None):
-    """key -> {'game','exe','pid'} لكل حاجة شكلها لعبة شغالة."""
-    if _override is not None:
-        return _override
-    if os.name != "nt" or probe is None:
-        return {}
-    found = {}
-    procs = probe.processes()
-    fg = probe.foreground()
-    fg_pid = fg[0] if fg else None
-    fg_full = bool(fg and fg[2])
-    for pid, (exe, path) in procs.items():
-        hit = classify(exe, path, fg_full and pid == fg_pid, probe, cfg)
-        if not hit:
-            continue
-        name, key = hit
-        if not key:
-            continue
-        if key in found:
-            found[key]["pid"].append(pid)
-        else:
-            found[key] = {"game": name, "exe": (exe or ""), "pid": [pid]}
-    return found
 
 
 # ------------------------------------------------------------------ مجلدات الحفظ
 SAVE_ROOTS = ("Documents", "Documents/My Games", "Saved Games", "AppData/Roaming", "AppData/Local")
+
+SAVE_DIR_NAMES = ("saves", "save", "savegames", "saved games", "savegame", "save data",
+                  "savedata", "profiles", "profile", "slots", "backup")
+
+SAVE_FILE_EXT = (".sav", ".save", ".slot", ".profile", ".es3", ".dat", ".bak", ".sav0")
+
+_SAVE_CACHE = {}
+_INSTALL_CACHE = {}
 
 
 def save_roots():
@@ -562,10 +863,11 @@ def save_roots():
     home = os.path.expanduser("~")
     appdata = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
     local = os.environ.get("LOCALAPPDATA") or os.path.join(home, "AppData", "Local")
+    local_low = os.path.join(local, "..", "LocalLow")
     out = []
     for r in (os.path.join(home, "Documents"), os.path.join(home, "Documents", "My Games"),
-              os.path.join(home, "Saved Games"), appdata, local):
-        if r and os.path.isdir(r):
+              os.path.join(home, "Saved Games"), appdata, local, os.path.abspath(local_low)):
+        if r and os.path.isdir(r) and r not in out:
             out.append(r)
     return out
 
@@ -574,28 +876,215 @@ def _norm_name(txt):
     return re.sub(r"[^a-z0-9]+", "", (txt or "").lower())
 
 
-def find_save_candidates(game, limit=8):
-    """يدور على فولدرات اسمها قريب من اسم اللعبة. مش بيخمّن، بيرجّع اللي لقاه بس."""
-    want = _norm_name(game)
-    if len(want) < 3:
-        return []
-    hits = []
-    for root in save_roots():
+def _game_variants(game):
+    """أشكال اسم اللعبة اللي ممكن تلاقيها في اسم فولدر الحفظ."""
+    base = _norm_name(game)
+    out = set()
+    if len(base) >= 3:
+        out.add(base)
+    for suf in ("goty", "definitiveedition", "deluxeedition", "completeedition",
+                "ultimateedition", "gameoftheyear", "remastered", "enhanced"):
+        if base.endswith(suf) and len(base) - len(suf) >= 3:
+            out.add(base[:-len(suf)])
+    if base.startswith("the") and len(base) > 6:
+        out.add(base[3:])
+    m = re.match(r"^(.*?)(ii|iii|iv|vi|vii|viii)$", base)
+    if m and len(m.group(1)) >= 4:
+        out.add(m.group(1))
+    return out
+
+
+def _count_saves(path, depth=2):
+    """كام ملف حفظ جوّه الفولدر، وأحدث تاريخ تعديل."""
+    n = 0
+    newest = 0
+    base_len = len(path.rstrip("\\/"))
+    try:
+        for root, dirs, files in os.walk(path):
+            rel = root[base_len:].strip("\\/")
+            if rel and rel.count(os.sep) >= depth:
+                dirs[:] = []
+            for f in files:
+                if f.lower().endswith(SAVE_FILE_EXT):
+                    n += 1
+                    try:
+                        newest = max(newest, os.path.getmtime(os.path.join(root, f)))
+                    except OSError:
+                        pass
+            if n > 40:
+                break
+    except OSError:
+        return 0, 0
+    return n, newest
+
+
+def _score_folder(full, name, want, depth, in_install=False):
+    norm = _norm_name(name)
+    if len(norm) < 3:
+        return 0
+    score = 0
+    if norm in want:
+        score += 40
+    elif any(w in norm or norm in w for w in want if len(w) >= 4):
+        score += 24
+    else:
+        return 0
+    if norm in set(_norm_name(x) for x in SAVE_DIR_NAMES):
+        score += 6
+    n, newest = _count_saves(full)
+    if n:
+        score += 18
+        if newest and time.time() - newest < 60 * 86400:
+            score += 12
+    if in_install:
+        score += 4
+    score -= max(0, depth - 1) * 6
+    return score
+
+
+def install_dir_for(game, libs=None):
+    """فولدر تثبيت اللعبة لو عرفناه من اللانشرات."""
+    key = _norm_name(game)
+    if not key:
+        return ""
+    if key in _INSTALL_CACHE:
+        return _INSTALL_CACHE[key]
+    libs = libs if libs is not None else discover_libraries()
+    found = ""
+    steam = libs.get("steam") or {}
+    for installdir, nm in (steam.get("games") or {}).items():
+        if _norm_name(nm) == key or _norm_name(installdir) == key:
+            for root in steam.get("roots") or []:
+                cand = os.path.join(os.path.dirname(root), installdir)
+                if os.path.isdir(cand):
+                    found = cand
+                    break
+                cand2 = os.path.join(root, installdir)
+                if os.path.isdir(cand2):
+                    found = cand2
+                    break
+        if found:
+            break
+    if not found:
+        for launcher, data in libs.items():
+            if launcher == "steam":
+                continue
+            for path, nm in (data.get("games") or {}).items():
+                if _norm_name(nm) == key and os.path.isdir(path):
+                    found = path
+                    break
+            if found:
+                break
+    _INSTALL_CACHE[key] = found
+    return found
+
+
+def _steam_cloud_dirs(game, libs=None):
+    """مجلدات الحفظ السحابية بتاعة ستيم: userdata\<id>\<appid>\remote"""
+    libs = libs if libs is not None else discover_libraries()
+    steam = libs.get("steam") or {}
+    key = _norm_name(game)
+    appids = []
+    for installdir, appid in (steam.get("appids") or {}).items():
+        nm = (steam.get("games") or {}).get(installdir) or ""
+        if _norm_name(nm) == key or _norm_name(installdir) == key:
+            appids.append(appid)
+    out = []
+    for ud in steam.get("userdata") or []:
         try:
-            for name in sorted(os.listdir(root)):
-                full = os.path.join(root, name)
-                if not os.path.isdir(full):
-                    continue
-                norm = _norm_name(name)
-                if len(norm) < 3:
-                    continue
-                if norm in want or want in norm:
-                    hits.append(full)
-                    if len(hits) >= limit:
-                        return hits
+            users = os.listdir(ud)
         except OSError:
             continue
-    return hits
+        for u in users:
+            for appid in appids:
+                for sub in ("remote", "local"):
+                    p = os.path.join(ud, u, appid, sub)
+                    if os.path.isdir(p):
+                        out.append(p)
+    return out
+
+
+def save_candidates(game, install_dir="", cfg=None, limit=10):
+    """فولدرات الحفظ المحتملة، الأحسن الأول: [(المسار, النقاط, المصدر)]"""
+    want = _game_variants(game)
+    if not want:
+        return []
+    hits = {}
+    libs = None
+    try:
+        libs = discover_libraries()
+    except Exception:
+        libs = None
+    for p in _steam_cloud_dirs(game, libs):
+        n, newest = _count_saves(p)
+        hits[p] = 50 + (18 if n else 0) + (10 if newest and time.time() - newest < 60 * 86400 else 0)
+    inst = install_dir or install_dir_for(game, libs)
+    roots = save_roots()
+    scan = []
+    for r in roots:
+        scan.append((r, 2, False))
+    if inst and os.path.isdir(inst):
+        scan.append((inst, 2, True))
+    for root, maxdepth, in_install in scan:
+        try:
+            level1 = os.listdir(root)
+        except OSError:
+            continue
+        for name in level1:
+            full = os.path.join(root, name)
+            if not os.path.isdir(full):
+                continue
+            sc = _score_folder(full, name, want, 1, in_install)
+            if sc >= 24:
+                hits[full] = max(hits.get(full, 0), sc)
+            if maxdepth < 2:
+                continue
+            try:
+                level2 = os.listdir(full)
+            except OSError:
+                continue
+            for name2 in level2:
+                full2 = os.path.join(full, name2)
+                if not os.path.isdir(full2):
+                    continue
+                sc2 = _score_folder(full2, name2, want, 2, in_install)
+                if sc2 >= 24:
+                    hits[full2] = max(hits.get(full2, 0), sc2)
+    out = [(p, s, os.path.basename(os.path.dirname(p)) or os.path.basename(p))
+           for p, s in hits.items()]
+    out.sort(key=lambda x: (-x[1], len(x[0])))
+    return out[:limit]
+
+
+def find_save_candidates(game, limit=8):
+    """أحسن فولدرات الحفظ للعبة (من غير ما نخمّن)."""
+    try:
+        return [p for p, _s, _src in save_candidates(game, limit=limit)]
+    except Exception as e:
+        log("find_save_candidates %r" % (e,))
+        return []
+
+
+def auto_save_dir(game, cfg=None, peek=False):
+    """أفضل فولدر حفظ اتلقى لوحده، أو فاضي لو مش متأكد."""
+    key = _norm_name(game)
+    if not key:
+        return ""
+    now = time.time()
+    cached = _SAVE_CACHE.get(key)
+    if cached and now - cached[1] < 900:
+        return cached[0]
+    if peek:
+        return ""
+    best = ""
+    try:
+        rows = save_candidates(game, cfg=cfg, limit=3)
+        if rows and rows[0][1] >= 40:
+            best = rows[0][0]
+    except Exception as e:
+        log("auto_save_dir %r" % (e,))
+    _SAVE_CACHE[key] = (best, now)
+    return best
 
 
 def folder_size(path, cap):
@@ -782,6 +1271,7 @@ class Tracker(object):
         self.active = load_active()
         self.pending = {}
         self.queue = load_queue()
+        self.save_looking = {}
         self.last_send = 0.0
         self.backoff = 0
         self.on_event = on_event or (lambda kind, data: None)
@@ -896,9 +1386,44 @@ class Tracker(object):
                 return v
         return ""
 
+    def save_dir_best_peek(self, game):
+        """نسخة سريعة للواجهة: مفيش قراية ديسك هنا."""
+        manual = self.save_dir_for(game)
+        if manual:
+            return manual, "manual"
+        auto = auto_save_dir(game, self.cfg, peek=True)
+        return (auto, "auto") if auto else ("", "")
+
+    def scan_save_dir(self, game):
+        """يدور على فولدر الحفظ في الخلفية من غير ما يعلّق الواجهة."""
+        key = _norm_name(game)
+        if not key or self.save_dir_for(game):
+            return
+        if self.save_looking.get(key):
+            return
+        self.save_looking[key] = True
+
+        def work():
+            try:
+                auto_save_dir(game, self.cfg)
+            except Exception as e:
+                log("scan_save_dir %r" % (e,))
+            finally:
+                self.save_looking.pop(key, None)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def save_dir_best(self, game):
+        """مجلد الحفظ: اللي المستخدم اختاره الأول، وبعده اللي البرنامج لقاه لوحده."""
+        manual = self.save_dir_for(game)
+        if manual:
+            return manual, "manual"
+        auto = auto_save_dir(game, self.cfg)
+        return (auto, "auto") if auto else ("", "")
+
     def maybe_save_upload(self, game):
         """بعد ما الجلسة تقفل: اضغط مجلد الحفظ وارفعه، لو اللعبة ليها مجلد ومفيش لعبة شغالة."""
-        path = self.save_dir_for(game)
+        path = self.save_dir_best(game)[0]
         if not path:
             return
         if self.active:
@@ -1329,6 +1854,10 @@ class App(object):
         link = tk.Label(row, text="افتح الموقع", bg=BG, fg=ACCENT,
                         font=("Segoe UI", 9, "underline"), cursor="hand2")
         link.pack(side="right")
+        det = tk.Label(row, text="كشف الألعاب", bg=BG, fg=ACCENT,
+                       font=("Segoe UI", 9, "underline"), cursor="hand2")
+        det.pack(side="right", padx=(0, 12))
+        det.bind("<Button-1>", lambda e: self.open_detect())
         link.bind("<Button-1>", lambda e: self.open_site())
         tk.Label(row, text="v" + VERSION, bg=BG, fg=MUTED,
                  font=("Segoe UI", 8)).pack(side="right", padx=(0, 10))
@@ -1514,6 +2043,10 @@ class App(object):
     def handle(self, kind, data):
         if kind == "started":
             self.flash("بدأ العد: " + data["game"], OKC, 5)
+            try:
+                self.tracker.scan_save_dir(data["game"])
+            except Exception as e:
+                log("scan on start %r" % (e,))
         elif kind == "closed":
             self.flash("%s اتقفلت بعد %s" % (data["game"], fmt_dur(data["seconds"])), MUTED, 5)
         elif kind == "sent":
@@ -1562,6 +2095,116 @@ class App(object):
             else:
                 self.status_lbl.config(fg=ERRC, text="● مش متصل")
                 self.flash("الاتصال مش شغال: " + data.get("msg", ""), ERRC, 10)
+
+    def open_detect(self, demo=False):
+        """شاشة كشف الألعاب: المكتبات، الألعاب المعروفة، ومجلد الحفظ"""
+        tk = self.tk
+        win = tk.Toplevel(self.root)
+        win.title("كشف الألعاب")
+        win.configure(bg=BG)
+        win.transient(self.root)
+        try:
+            win.geometry("470x560+%d+%d" % (self.root.winfo_rootx() + 30,
+                                            self.root.winfo_rooty() + 30))
+        except Exception:
+            pass
+
+        def card(parent, title):
+            outer = tk.Frame(parent, bg=PANEL, highlightbackground=BORDER, highlightthickness=1)
+            outer.pack(fill="x", pady=(0, 6))
+            inner = tk.Frame(outer, bg=PANEL)
+            inner.pack(fill="x", padx=12, pady=7)
+            tk.Label(inner, text=title, bg=PANEL, fg=MUTED, font=("Segoe UI", 9),
+                     anchor="e").pack(fill="x")
+            return inner
+
+        body = tk.Frame(win, bg=BG)
+        body.pack(fill="both", expand=True, padx=14, pady=(10, 8))
+
+        if demo:
+            libs = {"steam": {"roots": ["x"], "games": {"eldenring": "ELDEN RING", "gta5": "Grand Theft Auto V",
+                                                        "hades": "Hades"}, "appids": {}},
+                    "epic": {"roots": ["x"], "games": {"c:\epic\fortnite": "Fortnite"}},
+                    "gog": {"roots": ["x"], "games": {"c:\gog\witcher3": "The Witcher 3"}},
+                    "ubisoft": {"roots": [], "games": {}},
+                    "rockstar": {"roots": ["x"], "games": {"c:\rs\rdr2": "Red Dead Redemption 2"}},
+                    "ea": {"roots": [], "games": {}}, "battlenet": {"roots": [], "games": {}},
+                    "xbox": {"roots": [], "games": {}}, "other": {"roots": ["x"], "games": {}}}
+            game = "Elden Ring"
+            found = os.path.join("C:", "Users", "you", "AppData", "Roaming", "EldenRing")
+        else:
+            libs = discover_libraries()
+            game = self.current_game_name()
+            found = auto_save_dir(game, self.cfg, peek=True) if game else ""
+
+        names = {"steam": "ستيم", "epic": "إيبك", "gog": "جوج", "ubisoft": "يوبيسوفت",
+                 "rockstar": "روكستار", "ea": "إي إيه", "battlenet": "باتل نت",
+                 "xbox": "إكس بوكس", "other": "فولدرات ألعاب زيادة"}
+        c1 = card(body, "المكتبات اللي لقيتها على الجهاز")
+        rows = []
+        total_games = 0
+        for key, label in names.items():
+            n = len((libs.get(key) or {}).get("games") or {})
+            total_games += n
+            if n:
+                rows.append("%s · %d لعبة" % (label, n))
+        tk.Label(c1, text="\n".join(rows) if rows else "مفيش مكتبات — هعتمد على أسماء الألعاب المعروفة",
+                 bg=PANEL, fg=TEXT, font=("Segoe UI", 9), anchor="e", justify="right").pack(fill="x", pady=(3, 0))
+
+        c2 = card(body, "إزاي بعرف إن البرنامج لعبة")
+        tk.Label(c2, text="١) جوّه مكتبة لانشر معروفة  ٢) ملف exe لعبة معروف\n"
+                          "٣) علامات محرك لعبة (يونتي، أنريل، ستيم)  —  ملء الشاشة لوحده مش كفاية",
+                 bg=PANEL, fg=TEXT, font=("Segoe UI", 9), anchor="e", justify="right").pack(fill="x", pady=(3, 0))
+
+        c3 = card(body, "مجلد الحفظ")
+        if demo:
+            tk.Label(c3, text=found, bg=PANEL, fg=TEXT, font=("Consolas", 8), anchor="e",
+                     wraplength=380, justify="right").pack(fill="x", pady=(3, 2))
+            tk.Label(c3, text="لقيتها لوحدي · اترفع بعد آخر جلسة", bg=PANEL, fg=OKC,
+                     font=("Segoe UI", 8), anchor="e").pack(fill="x")
+        elif game and found:
+            tk.Label(c3, text=found, bg=PANEL, fg=TEXT, font=("Consolas", 8), anchor="e",
+                     wraplength=380, justify="right").pack(fill="x", pady=(3, 2))
+            tk.Label(c3, text="لقيتها لوحدي", bg=PANEL, fg=OKC,
+                     font=("Segoe UI", 8), anchor="e").pack(fill="x")
+        elif game:
+            tk.Label(c3, text="مش لاقي فولدر لـ " + game + " — اختاره بإيدك من النافذة الرئيسية",
+                     bg=PANEL, fg=MUTED, font=("Segoe UI", 9), anchor="e", justify="right",
+                     wraplength=380).pack(fill="x", pady=(3, 0))
+        else:
+            tk.Label(c3, text="افتح لعبة الأول، وأنا هدور على فولدر حفظها", bg=PANEL, fg=MUTED,
+                     font=("Segoe UI", 9), anchor="e").pack(fill="x", pady=(3, 0))
+
+        c4 = card(body, "خيارات")
+        loose = tk.BooleanVar(value=bool(self.cfg.get("loose_detect")))
+
+        def on_loose():
+            self.cfg["loose_detect"] = bool(loose.get())
+            try:
+                save_cfg(self.cfg)
+            except OSError:
+                pass
+            self.flash("ملء الشاشة " + ("بيتحسب كلعبة" if loose.get() else "مش بيتحسب لوحده"),
+                       MUTED, 6)
+
+        tk.Checkbutton(c4, text="احسب أي برنامج ملء الشاشة كلعبة", variable=loose,
+                       command=on_loose, bg=PANEL, fg=TEXT, activebackground=PANEL,
+                       activeforeground=TEXT, selectcolor=INPUT_BG, font=("Segoe UI", 9),
+                       anchor="w", highlightthickness=0, bd=0).pack(fill="x", pady=(2, 0))
+        tk.Label(c4, text="مقفول أحسن: الفيديو والبلاير اللي ملء الشاشة مش ألعاب",
+                 bg=PANEL, fg=MUTED, font=("Segoe UI", 8), anchor="e").pack(fill="x")
+
+        btns = tk.Frame(body, bg=BG)
+        btns.pack(fill="x", pady=(2, 0))
+        tk.Button(btns, text="دوّر تاني", command=lambda: (discover_libraries(force=True), win.destroy(), self.open_detect(demo)),
+                  bg=BTN, fg=TEXT, relief="flat", font=("Segoe UI", 9), cursor="hand2",
+                  padx=12, pady=5).pack(side="right")
+        tk.Button(btns, text="اقفل", command=win.destroy, bg=ACCENT, fg=ON_ACCENT,
+                  relief="flat", font=("Segoe UI", 9, "bold"), cursor="hand2",
+                  padx=16, pady=5).pack(side="right", padx=(0, 8))
+        tk.Label(btns, text="الألعاب المعروفة: %d" % total_games, bg=BG, fg=MUTED,
+                 font=("Segoe UI", 8)).pack(side="left")
+        return win
 
     def apply_theme(self, tid):
         """يغيّر شكل النافذة على ثيم من الموقع من غير ما يقفل البرنامج"""
@@ -1758,9 +2401,12 @@ class App(object):
         if not game:
             self.sdir_lbl.config(text="مش متحدد · افتح لعبة الأول", fg=MUTED)
             return
-        path = self.tracker.save_dir_for(game)
+        path, how = self.tracker.save_dir_best_peek(game)
         if path:
-            self.sdir_lbl.config(text=path, fg=TEXT)
+            tail = "  ·  لقيتها لوحدي" if how == "auto" else ""
+            self.sdir_lbl.config(text=path + tail, fg=TEXT)
+        elif self.tracker.save_looking.get(_norm_name(game)):
+            self.sdir_lbl.config(text="بدور على فولدر حفظ " + game + "…", fg=MUTED)
         else:
             self.sdir_lbl.config(text="مش متحدد لـ " + game, fg=MUTED)
 
@@ -2103,6 +2749,85 @@ def selftest(out_path=None):
         else:
             lines.append("SKIP theme switch (محتاج شاشة)")
 
+        # 12هـ) كشف الألعاب: اللانشرات، المحرك، وملء الشاشة
+        vdf = '"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"D:\\\\SteamLibrary"\n\t}\n}'
+        got = _vdf_library_paths(vdf)
+        ok("vdf library paths", str(got)) if got == ["D:\\SteamLibrary"] else bad("vdf library paths", str(got))
+        acf = _acf_info('"AppState"\n{\n\t"appid"\t\t"1245620"\n\t"name"\t\t"ELDEN RING"\n\t"installdir"\t\t"ELDEN RING"\n}')
+        if acf and acf["name"] == "ELDEN RING" and acf["appid"] == "1245620" and acf["installdir"] == "ELDEN RING":
+            ok("acf manifest", acf["name"])
+        else:
+            bad("acf manifest", str(acf))
+        item = _epic_item_info('{"DisplayName":"Fortnite","InstallLocation":"C:\\\\Epic\\\\Fortnite","AppName":"Fortnite"}')
+        if item and item["path"].endswith("Fortnite") and item["name"] == "Fortnite":
+            ok("epic manifest")
+        else:
+            bad("epic manifest", str(item))
+        ok("epic bad json") if _epic_item_info("not json") is None else bad("epic bad json")
+
+        # فولدر فيه محرك لعبة -> لعبة، وفولدر عادي -> مش لعبة
+        gdir = os.path.join(tmp, "SomeGame", "Binaries", "Win64")
+        os.makedirs(gdir, exist_ok=True)
+        open(os.path.join(tmp, "SomeGame", "UnityPlayer.dll"), "wb").write(b"x")
+        hit = classify("SomeGame.exe", os.path.join(gdir, "SomeGame.exe"), True, None, {})
+        ok("engine marker = game", repr(hit)) if hit else bad("engine marker = game", repr(hit))
+        pdir = os.path.join(tmp, "VLC")
+        os.makedirs(pdir, exist_ok=True)
+        hit = classify("MyVideoPlayer.exe", os.path.join(pdir, "MyVideoPlayer.exe"), True, None, {})
+        ok("fullscreen alone is not a game") if hit is None else bad("fullscreen alone is not a game", repr(hit))
+        hit = classify("MyVideoPlayer.exe", os.path.join(pdir, "MyVideoPlayer.exe"), True, None, {"loose_detect": True})
+        ok("loose fullscreen opt-in", repr(hit)) if hit else bad("loose fullscreen opt-in", repr(hit))
+        hit = classify("chrome.exe", r"C:\Program Files\Google\Chrome\chrome.exe", True, None, {"loose_detect": True})
+        ok("loose mode still skips tools") if hit is None else bad("loose mode still skips tools", repr(hit))
+
+        # فولدر أضافه المستخدم = لعبة، ومكتبة ستيم = اسم اللعبة الحقيقي
+        mine = os.path.join(tmp, "MyGames", "Cool Indie")
+        os.makedirs(os.path.join(mine, "data"), exist_ok=True)
+        hit = classify("cool.exe", os.path.join(mine, "cool.exe"), False, None, {"game_roots": [os.path.join(tmp, "MyGames")]})
+        if hit and hit[0] == "Cool Indie":
+            ok("game roots", hit[0])
+        else:
+            bad("game roots", repr(hit))
+        class FakeLibs(object):
+            libs = {"steam": {"roots": [r"D:\SteamLibrary\steamapps\common"],
+                              "games": {"nova drift": "Nova Drift"}, "appids": {}},
+                    "epic": {"roots": [], "games": {}}, "gog": {"roots": [], "games": {}},
+                    "ubisoft": {"roots": [], "games": {}}, "rockstar": {"roots": [], "games": {}},
+                    "ea": {"roots": [], "games": {}}, "battlenet": {"roots": [], "games": {}},
+                    "xbox": {"roots": [], "games": {}}, "other": {"roots": [], "games": {}}}
+            steam_names = {"nova drift": "Nova Drift"}
+        hit = classify("novadrift.exe", r"D:\SteamLibrary\steamapps\common\Nova Drift\Binaries\novadrift.exe",
+                       False, FakeLibs(), {})
+        if hit and hit[0] == "Nova Drift" and hit[1] == "novadrift":
+            ok("steam library name", hit[0])
+        else:
+            bad("steam library name", repr(hit))
+
+        # 12و) مجلدات الحفظ: بيلاقي الفولدر الصح من الشجرة
+        docs = os.path.join(tmp, "FakeDocs")
+        saves = os.path.join(docs, "My Games", "EldenRing")
+        os.makedirs(saves, exist_ok=True)
+        for i in range(3):
+            open(os.path.join(saves, "slot%d.sav" % i), "wb").write(b"save")
+        junk = os.path.join(docs, "EldenRing Wallpapers")
+        os.makedirs(junk, exist_ok=True)
+        open(os.path.join(junk, "pic.png"), "wb").write(b"png")
+        _SAVE_CACHE.clear()
+        old_roots = globals()["save_roots"]
+        globals()["save_roots"] = lambda: [docs]
+        try:
+            rows = save_candidates("Elden Ring", limit=5)
+            got = [r[0] for r in rows]
+            if got and got[0] == saves:
+                ok("save folder found", "score=%d" % rows[0][1])
+            else:
+                bad("save folder found", str(got))
+            ok("variants") if "eldenring" in _game_variants("ELDEN RING") else bad("variants", str(_game_variants("ELDEN RING")))
+            ok("auto save dir") if auto_save_dir("Elden Ring") == saves else bad("auto save dir", auto_save_dir("Elden Ring"))
+            ok("auto save none") if auto_save_dir("Zzzz Unknown") == "" else bad("auto save none")
+        finally:
+            globals()["save_roots"] = old_roots
+
         # 13) أداة الاكتشاف من غير بروب بترجع فاضي من غير كراش
         ok("detect on non-windows") if detect({}, None) == {} else bad("detect on non-windows")
     except Exception as e:
@@ -2181,6 +2906,36 @@ def demo_shot(path, theme="dark"):
     return 0 if ok else 1
 
 
+def demo_detect_shot(path, theme="dark"):
+    """صورة شاشة كشف الألعاب (للبناء على GitHub)"""
+    cfg = dict(DEFAULT_CFG)
+    cfg["token"] = "gl_" + "a" * 36
+    cfg["theme"] = theme
+    app = App(cfg, demo=True)
+    app.theme_state = "ok"
+    app.paint_theme_line()
+    win = app.open_detect(demo=True)
+    win.update_idletasks()
+    win.update()
+    time.sleep(1.0)
+    win.update()
+    ok = False
+    try:
+        from PIL import ImageGrab
+        x, y = win.winfo_rootx(), win.winfo_rooty()
+        w, h = win.winfo_width(), win.winfo_height()
+        ImageGrab.grab(bbox=(x, y, x + w, y + h)).save(path)
+        ok = True
+        print("detect shot saved %s" % path)
+    except Exception as e:
+        print("detect shot failed: %r" % (e,))
+    try:
+        app.root.destroy()
+    except Exception:
+        pass
+    return 0 if ok else 1
+
+
 # ------------------------------------------------------------------ main
 def main(argv):
     args = set(a for a in argv[1:] if a.startswith("--"))
@@ -2197,6 +2952,8 @@ def main(argv):
     for i, a in enumerate(argv):
         if a == "--theme" and i + 1 < len(argv):
             theme = argv[i + 1]
+    if "--shot-detect" in args:
+        return demo_detect_shot(out or "shot-detect.png", theme)
     if "--shot" in args:
         return demo_shot(out or "shot.png", theme)
 
