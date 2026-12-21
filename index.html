@@ -478,6 +478,16 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 .svlist>p.mu{margin:10px 0 2px;font-size:.85rem}
 .svup{margin-top:10px}
 @media(max-width:700px){.modal .close{position:fixed;top:calc(10px + env(safe-area-inset-top));inset-inline-start:10px;z-index:95}}
+/* ===== دخول التبويبات ===== */
+@keyframes tabUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes tabDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+@keyframes tabSide{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes tileIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.tin.a{animation:tabUp .24s cubic-bezier(.2,.8,.2,1) both}
+.tin.b{animation:tabDown .24s cubic-bezier(.2,.8,.2,1) both}
+.tin.c{animation:tabSide .26s cubic-bezier(.2,.8,.2,1) both}
+.tin .st{animation:tileIn .3s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*24ms)}
+@media(prefers-reduced-motion:reduce){.tin,.tin .st{animation:none!important}}
 </style>
 </head>
 <body>
@@ -1163,11 +1173,6 @@ function applyLook(){if(!THEMES.some(t=>t.id===S.theme)){S.theme='dark';saveS()}
  const m=document.querySelector('meta[name=theme-color]');
  if(m)m.setAttribute('content',(THEMES.find(t=>t.id===S.theme)||THEMES[0]).bar);
 }
-function saveTheme(){
- if(!me)return;
- me.theme=S.theme;
- try{db.doc('users/'+me.uid).update({theme:S.theme}).catch(()=>{})}catch(e){}
-}
 (function autoSaver(){
  if(S.touched)return;
  try{const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||''))){S.saver=true;saveS()}}catch(e){}
@@ -1313,7 +1318,6 @@ auth.onAuthStateChanged(async u=>{
  if(!d||!d.exists)return;
  me={uid:u.uid,...d.data()};
  $('auth').classList.add('hide');$('app').classList.remove('hide');
- if(me.theme&&THEMES.some(t=>t.id===me.theme)&&me.theme!==S.theme){S.theme=me.theme;saveS()}
  applyLook();savenote();
  try{await loadAll()}catch(e){toast(errMsg(e))}
  render();
@@ -1498,6 +1502,18 @@ function go(t){
  else if(t==='players'){renderPlayers()}
  else if(t==='chat'){renderChat()}
  else if(t==='profile'){renderProfile();renderStats();renderMySaves();renderPlaytime()}
+ $('fab').classList.toggle('hide',t!=='feed');
+ animIn($('p-'+t));
+}
+let tabN=0;
+function animIn(p){
+ document.querySelectorAll('.st').forEach(function(e){e.classList.remove('st')});
+ if(!p)return;
+ p.classList.remove('tin','a','b','c');
+ void p.offsetWidth;
+ p.classList.add('tin',['a','b','c'][(tabN++)%3]);
+ const kids=p.querySelectorAll('#grid>.gc,.li,.pc');
+ for(let i=0;i<kids.length&&i<12;i++){kids[i].style.setProperty('--i',i%6);kids[i].classList.add('st')}
 }
 
 /* ================= الألعاب ================= */
@@ -2550,7 +2566,7 @@ $('abm').onclick=e=>{if(e.target===$('abm'))$('abm').classList.remove('on')};
 $('thx').onclick=()=>$('thm').classList.remove('on');
 $('thm').onclick=e=>{if(e.target===$('thm'))$('thm').classList.remove('on')};
 $('thlist').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;
- S.theme=b.dataset.th;saveS();applyLook();paintThemes();saveTheme();
+ S.theme=b.dataset.th;saveS();applyLook();paintThemes();
  setTimeout(()=>$('thm').classList.remove('on'),400)};
 $('fs1').onclick=()=>{S.fs=1;saveS();applyLook();openSettings()};
 $('fs2').onclick=()=>{S.fs=2;saveS();applyLook();openSettings()};
