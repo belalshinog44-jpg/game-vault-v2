@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-21-6";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-21-7";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1508,7 +1508,7 @@ function go(t){
  else if(t==='games')renderGames();
  else if(t==='players'){renderPlayers()}
  else if(t==='chat'){renderChat()}
- else if(t==='profile'){renderProfile();renderStats();renderMySaves();renderPlaytime();setTimeout(function(){if(!$('ptmain').classList.contains('hide'))fillBars()},120)}
+ else if(t==='profile'){renderProfile();renderStats();renderMySaves();renderPlaytime();setTimeout(function(){const cb=document.querySelector('#ptabs [data-pt].on');ptIn($('pt'+(cb?cb.dataset.pt:'main')));if(!$('ptmain').classList.contains('hide'))fillBars()},60)}
  $('fab').classList.toggle('hide',t!=='feed');
  animIn($('p-'+t));
 }
