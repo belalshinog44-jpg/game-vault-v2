@@ -980,7 +980,7 @@ def install_dir_for(game, libs=None):
 
 
 def _steam_cloud_dirs(game, libs=None):
-    """مجلدات الحفظ السحابية بتاعة ستيم: userdata\<id>\<appid>\remote"""
+    r"""مجلدات الحفظ السحابية بتاعة ستيم: userdata\<id>\<appid>\remote"""
     libs = libs if libs is not None else discover_libraries()
     steam = libs.get("steam") or {}
     key = _norm_name(game)
@@ -2124,8 +2124,8 @@ class App(object):
         if demo:
             libs = {"steam": {"roots": ["x"], "games": {"eldenring": "ELDEN RING", "gta5": "Grand Theft Auto V",
                                                         "hades": "Hades"}, "appids": {}},
-                    "epic": {"roots": ["x"], "games": {"c:\epic\fortnite": "Fortnite"}},
-                    "gog": {"roots": ["x"], "games": {"c:\gog\witcher3": "The Witcher 3"}},
+                    "epic": {"roots": ["x"], "games": {"c:\\epic\\fortnite": "Fortnite"}},
+                    "gog": {"roots": ["x"], "games": {"c:\\gog\\witcher3": "The Witcher 3"}},
                     "ubisoft": {"roots": [], "games": {}},
                     "rockstar": {"roots": ["x"], "games": {"c:\rs\rdr2": "Red Dead Redemption 2"}},
                     "ea": {"roots": [], "games": {}}, "battlenet": {"roots": [], "games": {}},
@@ -2516,11 +2516,21 @@ def selftest(out_path=None):
     fails = []
 
     def ok(name, extra=""):
-        lines.append("OK   %s %s" % (name, extra))
+        line = "OK   %s %s" % (name, extra)
+        lines.append(line)
+        try:
+            print(line, flush=True)
+        except Exception:
+            pass
 
     def bad(name, extra=""):
-        lines.append("FAIL %s %s" % (name, extra))
+        line = "FAIL %s %s" % (name, extra)
+        lines.append(line)
         fails.append(name)
+        try:
+            print(line, flush=True)
+        except Exception:
+            pass
 
     tmp = tempfile.mkdtemp(prefix="gltest-")
     global BASE, CFG_PATH, QUEUE_PATH, HISTORY_PATH, LOG_PATH
