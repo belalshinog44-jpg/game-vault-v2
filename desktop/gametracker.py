@@ -2779,21 +2779,19 @@ def selftest(out_path=None):
         gdir = os.path.join(tmp, "SomeGame", "Binaries", "Win64")
         os.makedirs(gdir, exist_ok=True)
         open(os.path.join(tmp, "SomeGame", "UnityPlayer.dll"), "wb").write(b"x")
-        hit = classify("SomeGame.exe", os.path.join(gdir, "SomeGame.exe"), True, None, {})
-        ok("engine marker = game", repr(hit)) if hit else bad("engine marker = game", repr(hit))
-        pdir = os.path.join(tmp, "VLC")
-        os.makedirs(pdir, exist_ok=True)
-        hit = classify("MyVideoPlayer.exe", os.path.join(pdir, "MyVideoPlayer.exe"), True, None, {})
+        ok("engine markers", "UnityPlayer") if _engine_markers(os.path.join(gdir, "SomeGame.exe")) else bad("engine markers")
+        ok("engine markers no") if not _engine_markers(r"D:\Players\mpv.exe") else bad("engine markers no")
+        hit = classify("MyVideoPlayer.exe", r"D:\Players\MyVideoPlayer.exe", True, None, {})
         ok("fullscreen alone is not a game") if hit is None else bad("fullscreen alone is not a game", repr(hit))
-        hit = classify("MyVideoPlayer.exe", os.path.join(pdir, "MyVideoPlayer.exe"), True, None, {"loose_detect": True})
+        hit = classify("MyVideoPlayer.exe", r"D:\Players\MyVideoPlayer.exe", True, None, {"loose_detect": True})
         ok("loose fullscreen opt-in", repr(hit)) if hit else bad("loose fullscreen opt-in", repr(hit))
         hit = classify("chrome.exe", r"C:\Program Files\Google\Chrome\chrome.exe", True, None, {"loose_detect": True})
         ok("loose mode still skips tools") if hit is None else bad("loose mode still skips tools", repr(hit))
+        hit = classify("SomeGame.exe", r"C:\Windows\System32\SomeGame.exe", True, None, {"loose_detect": True})
+        ok("system folder never a game") if hit is None else bad("system folder never a game", repr(hit))
 
-        # فولدر أضافه المستخدم = لعبة، ومكتبة ستيم = اسم اللعبة الحقيقي
-        mine = os.path.join(tmp, "MyGames", "Cool Indie")
-        os.makedirs(os.path.join(mine, "data"), exist_ok=True)
-        hit = classify("cool.exe", os.path.join(mine, "cool.exe"), False, None, {"game_roots": [os.path.join(tmp, "MyGames")]})
+        # فولدر أضافه المستخدم = لعبة
+        hit = classify("cool.exe", r"D:\MyGames\Cool Indie\cool.exe", False, None, {"game_roots": [r"D:\MyGames"]})
         if hit and hit[0] == "Cool Indie":
             ok("game roots", hit[0])
         else:
