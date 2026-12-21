@@ -126,6 +126,24 @@ jobs:
           ls -l exe-shot.png || true
           if [ -f exe-shot.png ]; then cp exe-shot.png shot.png; fi
 
+      - name: Version file for the updater
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, re
+          src = open("desktop/gametracker.py", encoding="utf-8").read()
+          ver = re.search(r'VERSION = "([^"]+)"', src).group(1)
+          blob = open("dist/GameLockerTracker.exe", "rb").read()
+          data = {
+              "version": ver,
+              "size": len(blob),
+              "sha256": hashlib.sha256(blob).hexdigest(),
+              "notes": open("desktop/release-notes-ar.txt", encoding="utf-8").read()[:1500],
+          }
+          open("version.json", "w", encoding="utf-8").write(json.dumps(data, ensure_ascii=False, indent=1))
+          print("version.json:", data["version"], data["size"])
+          PY
+
       - name: Publish release
         shell: bash
         env:
@@ -133,13 +151,13 @@ jobs:
         run: |
           set -e
           TAG=tracker-v2
-          TITLE="نقطة حفظ — متتبع وقت اللعب 2.3"
+          TITLE="نقطة حفظ — متتبع وقت اللعب 2.3.1"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "$TITLE" --notes-file desktop/release-notes-ar.txt
           else
             gh release create "$TAG" --title "$TITLE" --notes-file desktop/release-notes-ar.txt --target "$GITHUB_SHA"
           fi
-          gh release upload "$TAG" dist/GameLockerTracker.exe desktop/readme-ar.txt --clobber
+          gh release upload "$TAG" dist/GameLockerTracker.exe desktop/readme-ar.txt version.json --clobber
           if [ -f shot.png ]; then gh release upload "$TAG" shot.png --clobber; fi
           if [ -f shot-detect.png ]; then gh release upload "$TAG" shot-detect.png --clobber; fi
           for f in shot-*.png; do
@@ -147,3 +165,18 @@ jobs:
           done
           echo "--- assets ---"
           gh release view "$TAG" --json assets --jq '.assets[] | "\(.name)  \(.size) bytes"'
+
+      - name: Updater checks (live)
+        shell: bash
+        run: |
+          set -e
+          rm -f upd1.txt upd2.txt upd3.txt
+          ./dist/GameLockerTracker.exe --update-check --out upd1.txt || true
+          echo "--- up to date? ---"; cat upd1.txt || true
+          grep -q "UPTODATE" upd1.txt
+          ./dist/GameLockerTracker.exe --update-check --pretend 2.0.0 --out upd2.txt || true
+          echo "--- newer? ---"; cat upd2.txt || true
+          grep -q "NEWER" upd2.txt
+          ./dist/GameLockerTracker.exe --update-test "$RUNNER_TEMP/updtest" --out upd3.txt || true
+          echo "--- update test ---"; cat upd3.txt || true
+          grep -q "UPDATE TEST PASS" upd3.txt
