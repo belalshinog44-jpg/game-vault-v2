@@ -2870,6 +2870,22 @@ $('me').onclick=()=>go('profile');
 start();
 
 </script>
+<script>
+/* عدّاد زوار بسيط: سطر واحد في قاعدة البيانات، من غير أي بيانات شخصية، وبيتبعت بعد ما الصفحة تخلص تحميل */
+(function(){
+ try{
+  var K="sb_publishable_wgIEwaNhrXsoyaeP0nuQUw_gXSPJhB4",U="https://ffwwdpjdbbfpcbkvnblw.supabase.co";
+  var seen=false;try{seen=!!sessionStorage.getItem('gv_vseen')}catch(e){}
+  if(seen)return;
+  try{sessionStorage.setItem('gv_vseen','1')}catch(e){}
+  function send(){
+   try{
+    fetch(U+'/rest/v1/visits',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','apikey':K,'Authorization':'Bearer '+K,'Prefer':'return=minimal'},body:JSON.stringify({path:String(location.pathname||'/').slice(0,120),referrer:String(document.referrer||'').slice(0,120),ua:String(navigator.userAgent||'').slice(0,160)})}).catch(function(){});
+   }catch(e){}
+  }
+  if(document.readyState==='complete'){setTimeout(send,1500)}else{window.addEventListener('load',function(){setTimeout(send,1500)})}
+ }catch(e){}
+})();
+</script>
 </body>
 </html>
-
