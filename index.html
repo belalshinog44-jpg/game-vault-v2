@@ -1163,6 +1163,11 @@ function applyLook(){if(!THEMES.some(t=>t.id===S.theme)){S.theme='dark';saveS()}
  const m=document.querySelector('meta[name=theme-color]');
  if(m)m.setAttribute('content',(THEMES.find(t=>t.id===S.theme)||THEMES[0]).bar);
 }
+function saveTheme(){
+ if(!me)return;
+ me.theme=S.theme;
+ try{db.doc('users/'+me.uid).update({theme:S.theme}).catch(()=>{})}catch(e){}
+}
 (function autoSaver(){
  if(S.touched)return;
  try{const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||''))){S.saver=true;saveS()}}catch(e){}
@@ -1308,6 +1313,7 @@ auth.onAuthStateChanged(async u=>{
  if(!d||!d.exists)return;
  me={uid:u.uid,...d.data()};
  $('auth').classList.add('hide');$('app').classList.remove('hide');
+ if(me.theme&&THEMES.some(t=>t.id===me.theme)&&me.theme!==S.theme){S.theme=me.theme;saveS()}
  applyLook();savenote();
  try{await loadAll()}catch(e){toast(errMsg(e))}
  render();
@@ -2544,7 +2550,7 @@ $('abm').onclick=e=>{if(e.target===$('abm'))$('abm').classList.remove('on')};
 $('thx').onclick=()=>$('thm').classList.remove('on');
 $('thm').onclick=e=>{if(e.target===$('thm'))$('thm').classList.remove('on')};
 $('thlist').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;
- S.theme=b.dataset.th;saveS();applyLook();paintThemes();
+ S.theme=b.dataset.th;saveS();applyLook();paintThemes();saveTheme();
  setTimeout(()=>$('thm').classList.remove('on'),400)};
 $('fs1').onclick=()=>{S.fs=1;saveS();applyLook();openSettings()};
 $('fs2').onclick=()=>{S.fs=2;saveS();applyLook();openSettings()};
