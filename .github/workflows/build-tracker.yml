@@ -1,4 +1,5 @@
 name: Build the playtime tracker exe
+# single publisher: one build at a time, the release is shared
 
 on:
   workflow_dispatch:
@@ -6,6 +7,10 @@ on:
     paths:
       - "desktop/**"
       - ".github/workflows/build-tracker.yml"
+
+concurrency:
+  group: tracker-release
+  cancel-in-progress: false
 
 permissions:
   contents: write
