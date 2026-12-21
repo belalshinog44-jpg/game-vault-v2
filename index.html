@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-21-5";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-21-6";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -490,8 +490,11 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 .tin.b{animation:tabDown .45s cubic-bezier(.2,.8,.2,1) both}
 .tin.c{animation:tabSide .47s cubic-bezier(.2,.8,.2,1) both}
 .tin .st{animation:tileIn .48s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*50ms)}
+#genrebars .bar i{transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.pfade{animation:fadeIn .45s cubic-bezier(.2,.8,.2,1) both}
+.pavwrap .pfade{animation-delay:.06s}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.tin.a,.tin.b,.tin.c{animation:fadeIn .15s linear both!important}.tin .st{animation:fadeIn .15s linear both!important;animation-delay:calc(var(--i,0)*50ms)!important}button,.iconbtn,.pbtn,.chip,.seg button,.thr,.gc,.pc,.li,.qb,.vb,.nav button,.tab,.filebtn,.tag,.sw,.fch{transition-duration:.13s!important}}
+@media(prefers-reduced-motion:reduce){.tin.a,.tin.b,.tin.c{animation:fadeIn .15s linear both!important}.tin .st{animation:fadeIn .15s linear both!important;animation-delay:calc(var(--i,0)*50ms)!important}.pfade{animation:fadeIn .15s linear both!important}button,.iconbtn,.pbtn,.chip,.seg button,.thr,.gc,.pc,.li,.qb,.vb,.nav button,.tab,.filebtn,.tag,.sw,.fch{transition-duration:.13s!important}}
 </style>
 </head>
 <body>
@@ -1505,7 +1508,7 @@ function go(t){
  else if(t==='games')renderGames();
  else if(t==='players'){renderPlayers()}
  else if(t==='chat'){renderChat()}
- else if(t==='profile'){renderProfile();renderStats();renderMySaves();renderPlaytime()}
+ else if(t==='profile'){renderProfile();renderStats();renderMySaves();renderPlaytime();setTimeout(function(){if(!$('ptmain').classList.contains('hide'))fillBars()},120)}
  $('fab').classList.toggle('hide',t!=='feed');
  animIn($('p-'+t));
 }
@@ -1518,6 +1521,21 @@ function animIn(p){
  p.classList.add('tin',['a','b','c'][(tabN++)%3]);
  const kids=p.querySelectorAll('#grid>.gc,.li,.pc');
  for(let i=0;i<kids.length&&i<12;i++){kids[i].style.setProperty('--i',i%6);kids[i].classList.add('st')}
+}
+let ptN=0;
+function ptIn(p){
+ if(!p)return;
+ p.classList.remove('tin','a','b','c');
+ void p.offsetWidth;
+ p.classList.add('tin',['a','b','c'][(ptN++)%3]);
+ const kids=p.querySelectorAll(':scope>.box');
+ for(let i=0;i<kids.length&&i<12;i++){kids[i].style.setProperty('--i',i%6);kids[i].classList.add('st')}
+}
+function fillBars(){
+ document.querySelectorAll('#genrebars .bar i[data-w]').forEach(function(el,i){
+  el.style.width='0%';
+  setTimeout(function(){el.style.width=el.dataset.w+'%'},80+i*70);
+ });
 }
 
 /* ================= الألعاب ================= */
@@ -2383,7 +2401,8 @@ function badgeDetail(k){
 }
 function renderProfile(){
  const p=safePhoto(me.photo);
- $('pav').outerHTML=(p&&!S.saver?'<img id="pav" class="av" src="'+esc(p)+'" alt="">':'<span id="pav" class="av">'+esc((me.username||'?')[0].toUpperCase())+'</span>');
+ $('pav').outerHTML=(p&&!S.saver?'<img id="pav" class="av pfade" src="'+esc(p)+'" alt="">':'<span id="pav" class="av pfade">'+esc((me.username||'?')[0].toUpperCase())+'</span>');
+ const _bn=$('pbanner');if(_bn){_bn.classList.remove('pfade');void _bn.offsetWidth;_bn.classList.add('pfade')}
  $('pname').innerHTML=nameHtml(me);
  paintBanner();
  $('pUser').textContent=me.username||'';
@@ -2491,7 +2510,7 @@ async function renderStats(){
  [...done].forEach(id=>{const g=GMAP[id];if(!g)return;c[g.genre]=(c[g.genre]||0)+1});
  const arr=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,8);
  const max=arr.length?arr[0][1]:1;
- $('genrebars').innerHTML=arr.map(([k,v])=>'<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><span class="ltr">'+esc(k)+'</span><span class="mu">'+v+'</span></div><div class="bar"><i style="width:'+Math.round(v*100/max)+'%"></i></div></div>').join('')||'<p class="mu">علّم ألعاب خلصتها عشان تشوف الأنواع المفضلة</p>';
+ $('genrebars').innerHTML=arr.map(([k,v])=>'<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><span class="ltr">'+esc(k)+'</span><span class="mu">'+v+'</span></div><div class="bar"><i style="width:0" data-w="'+Math.round(v*100/max)+'"></i></div></div>').join('')||'<p class="mu">علّم ألعاب خلصتها عشان تشوف الأنواع المفضلة</p>';
 }
 
 /* ================= الإشعارات ================= */
@@ -2556,6 +2575,8 @@ $('pSet').onclick=()=>openSettings();
 $('ptabs').onclick=e=>{const b=e.target.closest('[data-pt]');if(!b)return;
  [...$('ptabs').querySelectorAll('[data-pt]')].forEach(x=>x.classList.toggle('on',x===b));
  ['main','stats','friends'].forEach(k=>$('pt'+k).classList.toggle('hide',k!==b.dataset.pt));
+ ptIn($('pt'+b.dataset.pt));
+ if(b.dataset.pt==='main')fillBars();
 };
 $('cpx').onclick=()=>$('cp').classList.remove('on');
 $('cp').onclick=e=>{if(e.target===$('cp'))$('cp').classList.remove('on')};
