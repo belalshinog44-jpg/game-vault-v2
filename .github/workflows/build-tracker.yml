@@ -53,7 +53,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ -f selftest-out.txt ]; then
-            gh release view build-log >/dev/null 2>&1 || gh release create build-log --title "سجل الاختبار" --notes "log" || true
+            gh release view build-log >/dev/null 2>&1 || gh release create build-log --target main --title "سجل الاختبار" --notes "log" || true
             gh release upload build-log selftest-out.txt --clobber || true
           fi
 
@@ -69,6 +69,7 @@ jobs:
             git config user.email "actions@github.com"
             git add selftest-last.txt
             git commit -m "سجل آخر اختبار فاشل" || true
+            git pull --rebase origin main || true
             git push || true
           fi
 
