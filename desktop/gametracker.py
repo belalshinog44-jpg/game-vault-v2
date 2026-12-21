@@ -2153,7 +2153,8 @@ class App(object):
 
         c2 = card(body, "إزاي بعرف إن البرنامج لعبة")
         tk.Label(c2, text="١) جوّه مكتبة لانشر معروفة  ٢) ملف exe لعبة معروف\n"
-                          "٣) علامات محرك لعبة (يونتي، أنريل، ستيم)  —  ملء الشاشة لوحده مش كفاية",
+                          "٣) علامات محرك لعبة (يونتي، أنريل، ستيم)  —  ملء الشاشة لوحده مش كفاية\n"
+                          "ألعاب معروفة عندي: %d" % total_games,
                  bg=PANEL, fg=TEXT, font=("Segoe UI", 9), anchor="e", justify="right").pack(fill="x", pady=(3, 0))
 
         c3 = card(body, "مجلد الحفظ")
@@ -2202,8 +2203,12 @@ class App(object):
         tk.Button(btns, text="اقفل", command=win.destroy, bg=ACCENT, fg=ON_ACCENT,
                   relief="flat", font=("Segoe UI", 9, "bold"), cursor="hand2",
                   padx=16, pady=5).pack(side="right", padx=(0, 8))
-        tk.Label(btns, text="الألعاب المعروفة: %d" % total_games, bg=BG, fg=MUTED,
-                 font=("Segoe UI", 8)).pack(side="left")
+        # قدّ النافذة على اللي فيها بالظبط
+        try:
+            win.update_idletasks()
+            win.geometry("470x%d" % max(320, int(win.winfo_reqheight()) + 12))
+        except Exception:
+            pass
         return win
 
     def apply_theme(self, tid):
