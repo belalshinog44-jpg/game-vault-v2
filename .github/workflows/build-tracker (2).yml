@@ -1,0 +1,187 @@
+name: Build the playtime tracker exe
+# single publisher: one build at a time, the release is shared
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "desktop/**"
+      - ".github/workflows/build-tracker.yml"
+
+concurrency:
+  group: tracker-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Windows exe
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build tools
+        run: python -m pip install --disable-pip-version-check pyinstaller pillow pystray
+
+      - name: Import check
+        shell: bash
+        continue-on-error: true
+        run: |
+          python -c "import sys; print(sys.version); import importlib.util as u; s=u.spec_from_file_location('gt','desktop/gametracker.py'); m=u.module_from_spec(s); s.loader.exec_module(m); print('IMPORT OK', m.VERSION)" 2>&1 | tee import-check.txt
+
+      - name: Self test (logic + live backend)
+        shell: bash
+        run: |
+          set -o pipefail
+          python desktop/gametracker.py --selftest --out selftest.txt 2>&1 | tee selftest-out.txt
+
+      - name: Upload selftest log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selftest
+          path: |
+            selftest.txt
+            selftest-out.txt
+
+      - name: Publish selftest log
+        if: always()
+        shell: bash
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f selftest-out.txt ]; then
+            gh release view build-log >/dev/null 2>&1 || gh release create build-log --target main --title "سجل الاختبار" --notes "log" || true
+            gh release upload build-log selftest-out.txt --clobber || true
+          fi
+
+      - name: Keep the selftest log in the repo when it fails
+        if: failure()
+        shell: bash
+        continue-on-error: true
+        run: |
+          if [ -f selftest-out.txt ]; then
+            cp selftest-out.txt selftest-last.txt
+            if [ -f import-check.txt ]; then cat import-check.txt >> selftest-last.txt; fi
+            git config user.name "github-actions"
+            git config user.email "actions@github.com"
+            git add selftest-last.txt
+            git commit -m "سجل آخر اختبار فاشل" || true
+            git pull --rebase origin main || true
+            git push || true
+          fi
+
+      - name: Build icon
+        run: python desktop/make_icon.py build/app.ico
+
+      - name: Build exe
+        shell: bash
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed \
+            --name GameLockerTracker \
+            --icon "$(pwd)/build/app.ico" \
+            --hidden-import pystray._win32 \
+            --distpath dist --workpath build --specpath build \
+            desktop/gametracker.py
+
+      - name: Smoke test the exe
+        shell: bash
+        run: |
+          ls -l dist
+          ./dist/GameLockerTracker.exe --selftest --out exe-selftest.txt
+          echo "--- exe selftest ---"
+          cat exe-selftest.txt
+          grep -q "RESULT: PASS" exe-selftest.txt
+
+      - name: Screenshot of the window
+        shell: bash
+        continue-on-error: true
+        run: |
+          python desktop/gametracker.py --shot shot.png
+          ls -l shot.png shot-widgets.txt
+
+      - name: Screenshot of the game detection screen
+        shell: bash
+        continue-on-error: true
+        run: |
+          python desktop/gametracker.py --shot-detect shot-detect.png || true
+          ls -l shot-detect.png || true
+
+      - name: Screenshots of a few themes
+        shell: bash
+        continue-on-error: true
+        run: |
+          for t in dark light neon glass; do
+            python desktop/gametracker.py --shot "shot-$t.png" --theme "$t" || true
+            ls -l "shot-$t.png" || true
+          done
+
+      - name: Screenshot from the packaged exe
+        shell: bash
+        continue-on-error: true
+        run: |
+          ./dist/GameLockerTracker.exe --shot exe-shot.png
+          ls -l exe-shot.png || true
+          if [ -f exe-shot.png ]; then cp exe-shot.png shot.png; fi
+
+      - name: Version file for the updater
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, re
+          src = open("desktop/gametracker.py", encoding="utf-8").read()
+          ver = re.search(r'VERSION = "([^"]+)"', src).group(1)
+          blob = open("dist/GameLockerTracker.exe", "rb").read()
+          data = {
+              "version": ver,
+              "size": len(blob),
+              "sha256": hashlib.sha256(blob).hexdigest(),
+              "notes": open("desktop/release-notes-ar.txt", encoding="utf-8").read()[:1500],
+          }
+          open("version.json", "w", encoding="utf-8").write(json.dumps(data, ensure_ascii=False, indent=1))
+          print("version.json:", data["version"], data["size"])
+          PY
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          TAG=tracker-v2
+          TITLE="نقطة حفظ — متتبع وقت اللعب 2.3.1"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TITLE" --notes-file desktop/release-notes-ar.txt
+          else
+            gh release create "$TAG" --title "$TITLE" --notes-file desktop/release-notes-ar.txt --target "$GITHUB_SHA"
+          fi
+          gh release upload "$TAG" dist/GameLockerTracker.exe desktop/readme-ar.txt version.json --clobber
+          if [ -f shot.png ]; then gh release upload "$TAG" shot.png --clobber; fi
+          if [ -f shot-detect.png ]; then gh release upload "$TAG" shot-detect.png --clobber; fi
+          for f in shot-*.png; do
+            if [ -f "$f" ]; then gh release upload "$TAG" "$f" --clobber; fi
+          done
+          echo "--- assets ---"
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name)  \(.size) bytes"'
+
+      - name: Updater checks (live)
+        shell: bash
+        run: |
+          set -e
+          rm -f upd1.txt upd2.txt upd3.txt
+          ./dist/GameLockerTracker.exe --update-check --out upd1.txt || true
+          echo "--- up to date? ---"; cat upd1.txt || true
+          grep -q "UPTODATE" upd1.txt
+          ./dist/GameLockerTracker.exe --update-check --pretend 2.0.0 --out upd2.txt || true
+          echo "--- newer? ---"; cat upd2.txt || true
+          grep -q "NEWER" upd2.txt
+          ./dist/GameLockerTracker.exe --update-test "$RUNNER_TEMP/updtest" --out upd3.txt || true
+          echo "--- update test ---"; cat upd3.txt || true
+          grep -q "UPDATE TEST PASS" upd3.txt
