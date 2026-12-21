@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1020">
+<meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="expires" content="0">
+<script>const BUILD="2026-12-21-4";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -479,16 +482,16 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 .svup{margin-top:10px}
 @media(max-width:700px){.modal .close{position:fixed;top:calc(10px + env(safe-area-inset-top));inset-inline-start:10px;z-index:95}}
 /* ===== دخول التبويبات ===== */
-@keyframes tabUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-@keyframes tabDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
-@keyframes tabSide{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
-@keyframes tileIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes tabUp{from{opacity:0;transform:translateY(26px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes tabDown{from{opacity:0;transform:translateY(-26px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes tabSide{from{opacity:0;transform:translateX(26px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes tileIn{from{opacity:0;transform:translateY(18px) scale(.99)}to{opacity:1;transform:none}}
 .tin.a{animation:tabUp .45s cubic-bezier(.2,.8,.2,1) both}
 .tin.b{animation:tabDown .45s cubic-bezier(.2,.8,.2,1) both}
 .tin.c{animation:tabSide .47s cubic-bezier(.2,.8,.2,1) both}
 .tin .st{animation:tileIn .48s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*50ms)}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.tin.a,.tin.b,.tin.c{animation:fadeIn .14s linear both!important}.tin .st{animation:none!important}button,.iconbtn,.pbtn,.chip,.seg button,.thr,.gc,.pc,.li,.qb,.vb,.nav button,.tab,.filebtn,.tag,.sw,.fch{transition-duration:.13s!important}}
+@media(prefers-reduced-motion:reduce){.tin.a,.tin.b,.tin.c{animation:fadeIn .15s linear both!important}.tin .st{animation:fadeIn .15s linear both!important;animation-delay:calc(var(--i,0)*50ms)!important}button,.iconbtn,.pbtn,.chip,.seg button,.thr,.gc,.pc,.li,.qb,.vb,.nav button,.tab,.filebtn,.tag,.sw,.fch{transition-duration:.13s!important}}
 </style>
 </head>
 <body>
