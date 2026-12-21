@@ -487,7 +487,8 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 .tin.b{animation:tabDown .45s cubic-bezier(.2,.8,.2,1) both}
 .tin.c{animation:tabSide .47s cubic-bezier(.2,.8,.2,1) both}
 .tin .st{animation:tileIn .48s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*50ms)}
-@media(prefers-reduced-motion:reduce){.tin,.tin .st{animation:none!important}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.tin.a,.tin.b,.tin.c{animation:fadeIn .14s linear both!important}.tin .st{animation:none!important}button,.iconbtn,.pbtn,.chip,.seg button,.thr,.gc,.pc,.li,.qb,.vb,.nav button,.tab,.filebtn,.tag,.sw,.fch{transition-duration:.13s!important}}
 </style>
 </head>
 <body>
