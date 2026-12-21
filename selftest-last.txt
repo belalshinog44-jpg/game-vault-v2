@@ -1,14 +1,61 @@
-D:\a\game-vault-v2\game-vault-v2\desktop\gametracker.py:983: SyntaxWarning: invalid escape sequence '\<'
-  """\u0645\u062c\u0644\u062f\u0627\u062a \u0627\u0644\u062d\u0641\u0638 \u0627\u0644\u0633\u062d\u0627\u0628\u064a\u0629 \u0628\u062a\u0627\u0639\u0629 \u0633\u062a\u064a\u0645: userdata\<id>\<appid>\remote"""
-D:\a\game-vault-v2\game-vault-v2\desktop\gametracker.py:2127: SyntaxWarning: invalid escape sequence '\e'
-  "epic": {"roots": ["x"], "games": {"c:\epic\fortnite": "Fortnite"}},
-D:\a\game-vault-v2\game-vault-v2\desktop\gametracker.py:2128: SyntaxWarning: invalid escape sequence '\g'
-  "gog": {"roots": ["x"], "games": {"c:\gog\witcher3": "The Witcher 3"}},
-D:\a\game-vault-v2\game-vault-v2\desktop/gametracker.py:983: SyntaxWarning: invalid escape sequence '\<'
-  """\u0645\u062c\u0644\u062f\u0627\u062a \u0627\u0644\u062d\u0641\u0638 \u0627\u0644\u0633\u062d\u0627\u0628\u064a\u0629 \u0628\u062a\u0627\u0639\u0629 \u0633\u062a\u064a\u0645: userdata\<id>\<appid>\remote"""
-D:\a\game-vault-v2\game-vault-v2\desktop/gametracker.py:2127: SyntaxWarning: invalid escape sequence '\e'
-  "epic": {"roots": ["x"], "games": {"c:\epic\fortnite": "Fortnite"}},
-D:\a\game-vault-v2\game-vault-v2\desktop/gametracker.py:2128: SyntaxWarning: invalid escape sequence '\g'
-  "gog": {"roots": ["x"], "games": {"c:\gog\witcher3": "The Witcher 3"}},
+OK   config roundtrip 
+OK   game_key 
+OK   clean_name EldenRing
+OK   session start 
+OK   session finalise seconds=10
+OK   payload keys 
+OK   queue persist 
+OK   save folder size 
+OK   save zip 
+OK   save cap 
+OK   save dir match 
+OK   save dir none 
+OK   find saves safe 
+OK   upload rejects bad key unknown_token
+OK   upload without key 
+OK   single instance lock 
+OK   autostart write target="C:\hostedtoolcache\windows\Python\3.12.10\x64\pythonw.exe" "D:\a\game-vault-v2\game-vault-v2\desktop\gametracker.py" --min
+OK   autostart content 
+OK   autostart remove 
+OK   windows probe 145 processes, 0 steam names, foreground=yes
+OK   browser is not a game 
+OK   explorer is not a game 
+OK   steam game detected ('Eldenring', 'eldenring')
+OK   own app is not a game 
+OK   fmt_dur 
+OK   fmt_clock 
+OK   fmt_dur minutes 
+OK   fmt_hm 
+OK   launcher is not a game 
+OK   background tool is not a game 
+OK   anticheat is not a game 
+OK   one name per game ('Assetto Corsa', 'assettocorsa')
+OK   game launcher exe ignored 
+OK   real game still counted 
+OK   theme colours 
+OK   theme hex 
+OK   theme contrast 
+OK   theme name fallback 
+OK   theme apply 
+OK   theme default after apply 
+OK   theme unknown falls back 
+OK   theme fetch needs a real key unknown_token
+OK   theme fetch without key 
+OK   theme switch in the window 
+OK   vdf library paths ['D:\\SteamLibrary']
+OK   acf manifest ELDEN RING
+OK   epic manifest 
+OK   epic bad json 
+FAIL engine marker = game None
+OK   fullscreen alone is not a game 
+FAIL loose fullscreen opt-in None
+OK   loose mode still skips tools 
+FAIL game roots None
+OK   steam library name Nova Drift
+OK   save folder found score=64
+OK   variants 
+OK   auto save dir 
+OK   auto save none 
+OK   detect on non-windows 
 3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]
 IMPORT OK 2.3
