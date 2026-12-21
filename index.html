@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-21-4";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-21-5";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1739,7 +1739,7 @@ $('upgo').onclick=async()=>{
   const sha=f.size>8*1024*1024?'':await sha256(f);
   btn.textContent='بيرفع…';
   let b2key='';
-  if(B2_SAVES&&f.size>MAX_SAVE){const up=await wUpload(f,'s',f.name,function(p){btn.textContent='بيرفع '+p+'%'});b2key=up.key}
+  if(B2_SAVES){const up=await wUpload(f,'s',f.name,function(p){btn.textContent='بيرفع '+p+'%'});b2key=up.key}
   else await sbUp(path,f);
   const doc={gameId:curGame.id,name:nm,size:f.size,note:desc,desc:desc,hours:hours,vis:upVis,sha:sha,path:b2key?'':path,b2Key:b2key,at:TS()};
   await db.doc('users/'+me.uid+'/saveFiles/'+id).set(doc);
