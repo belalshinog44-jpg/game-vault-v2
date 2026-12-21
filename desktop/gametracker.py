@@ -1295,9 +1295,9 @@ class App(object):
     def _card(self, parent, title):
         tk = self.tk
         outer = tk.Frame(parent, bg=PANEL, highlightbackground=BORDER, highlightthickness=1)
-        outer.pack(fill="x", pady=(0, 6))
+        outer.pack(fill="x", pady=(0, 4))
         inner = tk.Frame(outer, bg=PANEL)
-        inner.pack(fill="x", padx=14, pady=8)
+        inner.pack(fill="x", padx=14, pady=6)
         self._title_lbl = tk.Label(inner, text=title, bg=PANEL, fg=MUTED,
                                    font=("Segoe UI", 9), anchor="e", justify="right")
         self._title_lbl.pack(fill="x")
@@ -1306,14 +1306,14 @@ class App(object):
     def _build(self):
         tk = self.tk
         outer = tk.Frame(self.root, bg=BG)
-        outer.pack(fill="both", expand=True, padx=16, pady=(12, 10))
+        outer.pack(fill="both", expand=True, padx=16, pady=(10, 8))
 
         # الشريط السفلي بيتحجز الأول عشان يفضل ظاهر مهما كان حجم الشاشة
         foot = tk.Frame(outer, bg=BG)
         foot.pack(side="bottom", fill="x")
         self.msg_lbl = tk.Label(foot, text="", bg=BG, fg=MUTED, font=("Segoe UI", 9),
                                 anchor="e", justify="right", wraplength=400)
-        self.msg_lbl.pack(fill="x", pady=(8, 6))
+        self.msg_lbl.pack(fill="x", pady=(6, 4))
         row = tk.Frame(foot, bg=BG)
         row.pack(fill="x")
         self.close_btn = tk.Button(row, text="تصغير", command=self.on_close, bg=BTN,
@@ -1337,7 +1337,7 @@ class App(object):
         body.pack(side="top", fill="both", expand=True)
 
         head = tk.Frame(body, bg=BG)
-        head.pack(fill="x", pady=(0, 8))
+        head.pack(fill="x", pady=(0, 6))
         tk.Label(head, text="نقطة حفظ — وقت اللعب", bg=BG, fg=TEXT, font=("Segoe UI", 15, "bold"),
                  anchor="e").pack(side="right")
         self.status_lbl = tk.Label(head, text="● لسه مجربش", bg=BG, fg=MUTED,
@@ -1404,9 +1404,9 @@ class App(object):
                                   insertbackground=TEXT, relief="flat", font=("Consolas", 9),
                                   highlightbackground=BORDER, highlightthickness=1, justify="left")
         self.key_entry.pack(fill="x", ipady=4)
-        tk.Label(c4, text="من الموقع: الإعدادات ← تتبع وقت اللعب ← مفتاح جديد للكمبيوتر",
+        tk.Label(c4, text="من الموقع: الإعدادات ← تتبع وقت اللعب ← مفتاح جديد",
                  bg=PANEL, fg=MUTED, font=("Segoe UI", 8), anchor="e", justify="right",
-                 wraplength=360).pack(fill="x", pady=(3, 7))
+                 wraplength=360).pack(fill="x", pady=(3, 5))
 
         btns = tk.Frame(c4, bg=PANEL)
         btns.pack(fill="x")
@@ -2145,7 +2145,6 @@ def demo_shot(path, theme="dark"):
         {"game": "Elden Ring", "seconds": 5220, "end": now - 900},
         {"game": "EA SPORTS FC 25", "seconds": 2700, "end": now - 7200},
         {"game": "God of War", "seconds": 10800, "end": now - 90000},
-        {"game": "It Takes Two", "seconds": 3900, "end": now - 180000},
     ]
     app.tracker.active = {"eldenring": {"id": "x", "key": "eldenring", "game": "Elden Ring",
                                         "exe": "eldenring.exe", "start": now - 1525, "pid": [1]}}
