@@ -4,8 +4,12 @@ Every change to the site is logged here with its date, newest at the top. Dates 
 
 ## 2026-12-22 (Tuesday)
 
-- Settings is one tidy window now: sections down one side, and only the settings for the chosen section on the other, so nothing sits crowded on top of everything else.
-- An Arabic/English switch for the whole site, on the sign-in screen and at the top of Settings. It remembers the choice on your device, and Arabic stays the default.
+- Playtime app 2.4.1: the update now opens the new build after the old one closes, so the program no longer ends up closed after updating itself.
+- Playtime app 2.4.1: a session that ended without a clean close (a crash or a power cut) is counted to its last signal instead of counting the time the program was closed.
+- Playtime app 2.4.1: the app no longer tries to upload the save folder by itself; that never worked. Save files are uploaded from the game page on the site.
+
+- Settings now has a single form for suggestions or complaints. It sends an email and keeps a private copy.
+- If a save file is still over 6 MB after compression, you can request an exception. An approval covers one upload for that player and game.
 - «بيلعب دلوقتي»: نقطة خضرا جنب اسم اللاعب وهو بيلعب، ومعاها اسم اللعبة، في البروفايل وصفحة اللاعبين. لو البرنامج قفل أو الجهاز نام، النقطة بتختفي لوحدها بعد ٣ دقايق.
 - إشعار في الجرس لما سعر لعبة في قائمة أمنياتك ينزل على ستيم. الموقع بيبص على الأسعار مرتين في اليوم، والألعاب اللي ملهاش سعر على ستيم بتتخطى.
 - برنامج وقت اللعب 2.4: بيبعت للموقع إنك بتلعب دلوقتي، وبطّله لما تقفل اللعبة.
