@@ -4,6 +4,13 @@ Every change to the site is logged here with its date, newest at the top. Dates 
 
 ## 2026-12-22 (Tuesday)
 
+- Replying to a comment no longer leaves two comment boxes on screen: the bottom box steps aside until you send the reply or close it.
+- Post images keep their detail: they are saved at a higher resolution and quality.
+- Tapping an image opens it full screen, with zoom and a close button.
+- Content from a deleted account no longer shows: posts, comments, reviews and notifications from a player whose account is gone are hidden.
+- Deleting a post from its own page closes that page, instead of leaving the deleted post on screen.
+- Archived save files stay reachable from your profile, in an «Archived» section with a restore button.
+- File sizes and times read in the right order in Arabic («59 KB», not «KB 59»).
 - The «share profile» button is gone, and sign out moved into Settings, so the profile page is one less button to scan.
 - English mode got the details too: times, playtime, device keys, badges, the brand name and the download label all read in English, not a mix.
 - Settings is one tidy window now: sections down one side, and only the settings for the chosen section on the other, so nothing sits crowded on top of everything else.
