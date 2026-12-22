@@ -1,3 +1,11 @@
+# Version 2.4.3: the window looks like the site
+
+- The window now uses the site's own typeface and colours, with the same rounded cards and spacing, so the program and the site look like one thing.
+- One card does one job: what you are playing now and today's time in the top card, your last sessions under it.
+- The PC key field is out of the main window. It lives in Settings, and once a key works you never see it again.
+- The save folder is found for you and shown as a single line. The picker only shows up when the folder was not found.
+- Fewer buttons: minimise, exit, Settings, and the site.
+
 # Version 2.4.2: your saves go up again, and only when they change
 
 - The save folder is uploaded after a session again, through the site's own save storage: it is signed with your PC key, stored with the rest of your saves, and shows on the game page like a save uploaded from the browser.
