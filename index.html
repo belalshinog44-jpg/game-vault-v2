@@ -674,7 +674,8 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 <label class="filebtn wide">اختار الملف<input id="upfile" type="file" class="hide"></label>
 <p class="mu" id="upfileinfo" style="margin-top:6px"></p>
 <button id="upgo" class="wide" style="margin-top:12px">ارفع</button>
-<p id="uperr" class="err"></p>
+<p id="uperr" class="err" role="status"></p>
+<button type="button" id="upask" class="g wide hide">اطلب رفع الملف</button>
 </div></div>
 
 <div id="dm" class="modal"><div class="box dmbox">
@@ -711,6 +712,11 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 <div class="row" style="margin-top:8px"><button class="g" id="saverBtn">تشغيل</button><span id="saverStat" class="mu"></span></div>
 <div class="h4">التطبيق على الشاشة الرئيسية</div>
 <button class="g" id="instBtn">إزاي أضيفه؟</button>
+<form id="cpFeedback" style="margin-top:14px">
+<label class="h4" for="cpFeedbackText" style="display:block">اقتراح أو شكوى</label>
+<textarea id="cpFeedbackText" rows="3" maxlength="1000" required placeholder="اكتب هنا"></textarea>
+<button class="pbtn primary" id="cpFeedbackSend" type="submit">إرسال</button>
+</form>
 <div class="h4">مساعدة</div>
 <div class="row" style="margin-top:6px"><button class="g" id="tourAgain">🎓 شوف الجولة تاني</button><button class="g" id="welAgain">▶️ شوف المقدمة</button></div>
 <div class="h4">تصفير</div>
@@ -848,7 +854,7 @@ function loadGames(){
 const WORKER_URL = "https://ffwwdpjdbbfpcbkvnblw.supabase.co/functions/v1/save-files";
 const B2ON = false;      /* مرفقات البوستات تفضل على Supabase */
 const B2_SAVES = true;   /* كل ملفات الحفظ بتروح Backblaze */
-const MAX_SAVE = 6*1024*1024, MAX_PHOTO = 100*1024, MAX_BIG = 25*1024*1024;
+const MAX_SAVE = 6*1024*1024, MAX_SAVE_APPROVED = 30*1024*1024, MAX_PHOTO = 100*1024, MAX_BIG = 25*1024*1024;
 
 function start(){
  loadGames();
@@ -1754,6 +1760,27 @@ $('gwish').onclick=async()=>{
 $('gshare').onclick=()=>{const u=location.origin+location.pathname+'?g='+curGame.id;shareLink('شوف لعبة '+curGame.title+' على نقطة حفظ:',u)};
 /* ================= ملفات الحفظ ================= */
 async function wTok(){const r=await SB.auth.getSession();const s=r.data&&r.data.session;if(!s)throw 'auth';return s.access_token}
+async function checkpointCall(route,{method='GET',params,body}={}){
+ const headers={Authorization:'Bearer '+await wTok()};
+ if(body)headers['Content-Type']=body instanceof Blob?'application/octet-stream':'application/json';
+ let reply;
+ try{reply=await fetch(WORKER_URL+'/checkpoint-'+route+(params?'?'+new URLSearchParams(params):''),{method,headers,body:body instanceof Blob?body:body?JSON.stringify(body):undefined})}catch(e){throw 'net'}
+ const data=await reply.json().catch(()=>({}));
+ if(!reply.ok)throw data.error||'net';
+ return data;
+}
+$('cpFeedback').onsubmit=async e=>{
+ e.preventDefault();
+ const box=$('cpFeedbackText'),btn=$('cpFeedbackSend'),message=box.value.trim();
+ if(!message||btn.disabled)return;
+ btn.disabled=true;
+ try{
+  const result=await checkpointCall('inbox',{method:'POST',body:{kind:'feedback',message}});
+  if(box.value.trim()===message)box.value='';
+  toast(result.emailed?'رسالتك اتبعتت':'رسالتك اتحفظت، بس الإيميل ما اتبعتش');
+ }catch(e){toast(e==='limit'?'استنى شوية قبل ما تبعت تاني':wErr(e))}
+ finally{btn.disabled=false}
+};
 function wErr(x){const m={quota:'مساحتك (100 ميجا) خلصت. امسح ملفات قديمة',type:'نوع الملف مش مسموح',size:'الملف أكبر من 6 ميجا',auth:'سجل دخول تاني',forbidden:'مش مسموحلك',notfound:'الملف مش موجود'};return m[x]||'حصلت مشكلة في الرفع، جرّب تاني'}
 function wUpload(file,kind,name,onp){return new Promise(async(res,rej)=>{let t;try{t=await wTok()}catch(e){return rej('auth')}
  let j;try{const r=await fetch(WORKER_URL+'/sign-upload',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({name:name,size:file.size,type:file.type||''})});
@@ -1865,9 +1892,25 @@ function loadSaves(){
 }
 
 /* رفع ملف */
-let upFile=null,upVis='friends';
+let upFile=null,upVis='friends',upAsk=null;
+function resetUpAsk(){upAsk=null;$('upask').classList.add('hide');$('upask').textContent='اطلب رفع الملف';$('upask').disabled=false}
+function needApproval(game,file,packed){
+ upAsk={kind:'oversize',game,file_bytes:file.size,stored_bytes:packed.size};
+ $('uperr').textContent='الملف أكبر من 6 ميجا بعد التجهيز';
+ $('upask').classList.remove('hide');
+}
+$('upask').onclick=async()=>{
+ const request=upAsk,btn=$('upask');
+ if(!request||btn.disabled)return;
+ btn.disabled=true;
+ try{
+  const r=await checkpointCall('inbox',{method:'POST',body:request});
+  if(upAsk!==request)return;
+  btn.textContent=r.duplicate?'الطلب اتسجل قبل كده':r.emailed?'الطلب اتبعت':'الطلب اتحفظ، بس الإيميل ما اتبعتش';
+ }catch(e){if(upAsk===request){$('uperr').textContent=e==='limit'?'استنى شوية قبل ما تبعت طلب تاني':wErr(e);btn.disabled=false}}
+};
 function openUpload(){
- upFile=null;upVis='friends';
+ upFile=null;upVis='friends';resetUpAsk();
  $('upname').value='';$('updesc').value='';$('uphours').value='';
  $('upfile').value='';$('upfileinfo').textContent='';$('uperr').textContent='';
  $('upgame').textContent=curGame?curGame.title:'';
@@ -1880,52 +1923,66 @@ $('upm').onclick=e=>{if(e.target===$('upm'))$('upm').classList.remove('on')};
 $('upvis').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;
  upVis=b.dataset.v;[...$('upvis').children].forEach(x=>x.classList.toggle('on',x===b))};
 $('upfile').onchange=e=>{
- const f=e.target.files[0];upFile=f||null;
+ const f=e.target.files[0];upFile=f||null;resetUpAsk();$('uperr').textContent='';
  $('upfileinfo').textContent=f?(f.name+' · '+fmt(f.size)):'';
  if(f&&!$('upname').value)$('upname').value=f.name.replace(/\.[^.]+$/,'').slice(0,80);
 };
 $('upgo').onclick=async()=>{
- const f=upFile;
- if(!f)return $('uperr').textContent='اختار الملف الأول';
- const cap=MAX_SAVE;
- if(f.size>cap)return $('uperr').textContent='الملف أكبر من '+Math.round(cap/1048576)+' ميجا';
+ const f=upFile,game=curGame,owner=me&&me.uid,btn=$('upgo');
+ if(!f||!game||!owner)return $('uperr').textContent='اختار الملف الأول';
+ if(btn.disabled)return;
+ resetUpAsk();btn.disabled=true;$('uperr').textContent='';
+ const chooser=$('upfile');chooser.disabled=true;
  const nm=($('upname').value.trim()||f.name).slice(0,80);
- const desc=$('updesc').value.trim().slice(0,140);
+ const desc=$('updesc').value.trim().slice(0,140),vis=upVis;
  const hours=Math.max(0,Math.min(9999,parseInt($('uphours').value||'0',10)||0));
- const btn=$('upgo');btn.disabled=true;$('uperr').textContent='';
- const id=uuid();
- const path=me.uid+'/'+id+'/'+(f.name.replace(/[^A-Za-z0-9._-]+/g,'_').slice(-64)||'save');
+ let id=uuid(),b2key='',stored=false,approved=false;
+ const path=owner+'/'+id+'/'+(f.name.replace(/[^A-Za-z0-9._-]+/g,'_').slice(-64)||'save');
  try{
-  const sha=f.size>8*1024*1024?'':await sha256(f);
   btn.textContent='بيجهّز…';
   const pz=await prepUpload(f),upF=pz.blob,gzf=pz.gz?1:0;
+  if(!me||me.uid!==owner||f!==upFile||curGame!==game)return;
+  if(upF.size>MAX_SAVE_APPROVED){$('uperr').textContent='الملف أكبر من 30 ميجا بعد التجهيز';return}
+  approved=upF.size>MAX_SAVE;
+  const params={game:game.id,original:f.size,stored:upF.size};
+  if(approved){
+   const check=await checkpointCall('eligible',{params});
+   if(!check.eligible){needApproval(game.id,f,upF);return}
+  }
   btn.textContent='بيرفع…';
-  let b2key='';
-  if(B2_SAVES){const up=await wUpload(upF,'s',f.name,function(p){btn.textContent='بيرفع '+p+'%'});b2key=up.key}
-  else await sbUp(path,upF);
-  const doc={gameId:curGame.id,name:nm,size:f.size,gz:gzf,csize:gzf?upF.size:0,note:desc,desc:desc,hours:hours,vis:upVis,sha:sha,path:b2key?'':path,b2Key:b2key,at:TS()};
-  await db.doc('users/'+me.uid+'/saveFiles/'+id).set(doc);
-  idxUpsert({id:id,owner:me.uid,gameId:curGame.id,name:nm,size:f.size,gz:gzf,note:desc,desc:desc,hours:hours,vis:upVis,sha:sha,arch:false,b2Key:b2key||path,at:Math.floor(Date.now()/1000)});
-  const same=idxAll().filter(m=>m.gameId===curGame.id&&!m.arch&&m.name===nm&&m.id!==id).sort((a,b)=>(a.at||0)-(b.at||0));
+  const sha=approved||f.size>8*1024*1024?'':await sha256(f);
+  if(approved){
+   let uploaded;
+   try{uploaded=await checkpointCall('upload',{method:'PUT',params:{...params,name:nm,filename:f.name,desc,hours,vis,gz:gzf},body:upF})}
+   catch(e){if(e==='approval'){needApproval(game.id,f,upF);return}throw e}
+   id=uploaded.id;b2key=uploaded.key;
+  }else{
+   if(B2_SAVES){const up=await wUpload(upF,'s',f.name,function(p){btn.textContent='بيرفع '+p+'%'});b2key=up.key}
+   else await sbUp(path,upF);
+   const doc={gameId:game.id,name:nm,size:f.size,gz:gzf,csize:gzf?upF.size:0,note:desc,desc:desc,hours:hours,vis,sha:sha,path:b2key?'':path,b2Key:b2key,at:TS()};
+   await db.doc('users/'+owner+'/saveFiles/'+id).set(doc);
+  }
+  stored=true;
+  idxUpsert({id:id,owner,gameId:game.id,name:nm,size:f.size,gz:gzf,note:desc,desc,hours,vis,sha,arch:false,b2Key:b2key||path,at:Math.floor(Date.now()/1000)});
+  const same=idxAll().filter(m=>m.gameId===game.id&&!m.arch&&m.name===nm&&m.id!==id).sort((a,b)=>(a.at||0)-(b.at||0));
   for(const m of same){
-   await db.doc('users/'+me.uid+'/saveFiles/'+m.id).update({arch:true,archAt:TS()}).catch(()=>{});
+   await db.doc('users/'+owner+'/saveFiles/'+m.id).update({arch:true,archAt:TS()}).catch(()=>{});
    idxSet(m.id,{arch:true});
   }
   if(same.length>2){
    for(const m of same.slice(0,same.length-2)){
     delSave(m.b2Key);
-    await db.doc('users/'+me.uid+'/saveFiles/'+m.id).delete().catch(()=>{});
+    await db.doc('users/'+owner+'/saveFiles/'+m.id).delete().catch(()=>{});
     idxDrop(m.id);
    }
   }
   $('upm').classList.remove('on');
   toast('اترفع ✅');
-  loadSaves();renderMySaves();renderGames();
+  if(curGame&&curGame.id===game.id)loadSaves();renderMySaves();renderGames();
  }catch(e){
-  if(b2key)wDel(b2key).catch(function(){});else sbDel(path);
+  if(!stored&&!approved){if(b2key)wDel(b2key).catch(()=>{});else if(!B2_SAVES)sbDel(path)}
   $('uperr').textContent=typeof e==='string'?wErr(e):errMsg(e);
- }
- btn.textContent='رفع';btn.disabled=false;
+ }finally{btn.textContent='ارفع';btn.disabled=false;chooser.disabled=false}
 };
 
 async function downloadSave(o,id){
