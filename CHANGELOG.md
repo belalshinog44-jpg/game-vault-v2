@@ -6,7 +6,7 @@ Every change to the site is logged here with its date, newest at the top. Dates 
 
 - Covers on the games page and on a game's page are sharp now: they come from Steam at a much bigger size than the small picture before, and a game with no picture there keeps the old one.
 - The game page reads like a Letterboxd page: the picture across the top, your rating out of five stars, «لعبتها» or «اتفرجت عليها», one box for your review, and the reviews under it.
-- Every game has a place for clips: upload a recording of your playthrough (up to 25 MB), it shows a still from the video, and a tap plays it.
+- A game card now shows the whole cover picture instead of a strip cut out of the middle of it.
 - The Settings button is off the profile page: the gear at the top already opens it, so the profile is one button instead of two.
 - The Friends tab on your profile lists your friends now: picture, name and username, and a tap on the row opens their profile. Remove is on the row itself, and an empty tab says «لسه مفيش أصدقاء» instead of showing nothing.
 - The small line at the bottom of the page now sits at the bottom of the screen when there is little on the page, instead of floating in the middle. On a long page it stays after the content.
