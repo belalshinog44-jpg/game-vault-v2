@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-21-11";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-22-1";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -544,12 +544,12 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 
 <section id="p-games" class="hide">
 <div class="box">
-<div class="mu" id="prog"></div>
-<div class="row" style="margin-top:10px">
-<input id="q" class="f ltr" placeholder="دوّر على لعبة">
-<select id="gen" class="f"><option value="">كل الأنواع</option></select>
+<div class="row" style="margin-top:2px">
+<input id="q" class="f" placeholder="دوّر على لعبة">
+<button class="g" id="gflt" aria-label="فلتر">فلتر<span id="gfltn" class="pill hide" style="margin-inline-start:6px"></span></button>
 </div>
-<div class="chips" id="flt"><button class="chip on" data-f="all">الكل</button><button class="chip" data-f="done">خلصتها</button><button class="chip" data-f="todo">لسه</button><button class="chip" data-f="mp">أونلاين</button><button class="chip" data-f="wish">أمنيات</button></div></div>
+<div class="mu" id="prog" style="margin-top:8px"></div>
+</div>
 <div class="grid" id="grid"></div>
 <button id="gmore" class="g hide" style="width:100%;margin-top:10px"></button>
 </section>
@@ -574,8 +574,7 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 <section id="p-players" class="hide">
 <div class="box">
 <h3>دور على لاعبين</h3>
-<p class="mu">اضغط على الاسم تشوف بروفايله.</p>
-<div class="row" style="margin-top:10px"><input id="plq" class="f" placeholder="فلتر باسم اللعبة أو اللاعب"></div>
+<div class="row" style="margin-top:10px"><input id="plq" class="f" placeholder="اسم اللعبة أو اللاعب"></div>
 </div>
 <div id="pllist"><div class="box"><div class="skel"></div><div class="skel" style="width:70%"></div></div></div>
 </section>
@@ -613,7 +612,7 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 
 <div id="ptfriends" class="hide">
 <div class="box"><h3>أصدقائي</h3>
-<div class="row" style="margin-top:10px"><input id="fq" class="f ltr" placeholder="اسم المستخدم"><button id="fgo">بحث</button></div>
+<div class="row" style="margin-top:10px"><input id="fq" class="f" placeholder="اكتب اسم صاحبك"></div>
 <div id="fres" style="margin-top:8px"></div>
 <div id="freqw" class="hide" style="margin-top:8px"><div class="h4" style="margin-top:0">طلبات صداقة</div><div id="freq" class="mu">مفيش</div></div></div>
 </div>
@@ -772,6 +771,13 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 <div class="row"><h3 class="f">اختار الثيم</h3><button class="g" id="thx">✕</button></div>
 <p class="mu" style="margin-top:6px"></p>
 <div id="thlist" style="margin-top:12px"></div>
+</div></div>
+
+<div id="gfm" class="modal"><div class="box">
+<div class="row"><h3 class="f">فلتر</h3><button class="g" id="gfx">✕</button></div>
+<select id="gen" class="f" style="margin-top:12px"><option value="">كل الأنواع</option></select>
+<div class="chips" id="flt"><button class="chip on" data-f="all">الكل</button><button class="chip" data-f="done">خلصتها</button><button class="chip" data-f="todo">لسه</button><button class="chip" data-f="mp">أونلاين</button><button class="chip" data-f="wish">أمنيات</button></div>
+<button class="g" id="gfok" style="width:100%;margin-top:14px">خلاص</button>
 </div></div>
 
 
@@ -1191,7 +1197,72 @@ function applyLook(){if(!THEMES.some(t=>t.id===S.theme)){S.theme='dark';saveS()}
 /* ================= أدوات ================= */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MODALS=['gm','upm','um','nm','sm','thm','dm','im','abm','cp','pd','epm','bgm'];
+
+/* ================= بحث ذكي: حروف قليلة، كابيتال مش فارقة، وحرف غلط مسموح ================= */
+function normTxt(v){
+ let s=String(v==null?'':v).toLowerCase();
+ try{s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'')}catch(e){}
+ s=s.replace(/[\u064B-\u0652\u0670\u0640]/g,'');
+ s=s.replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627');
+ s=s.replace(/[\u0649\u0626]/g,'\u064A');
+ s=s.replace(/\u0624/g,'\u0648').replace(/\u0629/g,'\u0647');
+ s=s.replace(/[^0-9a-z\u0600-\u06FF\u0750-\u077F]+/g,' ');
+ return s.trim();
+}
+function lev(a,b,max){
+ const m=a.length,n=b.length;if(Math.abs(m-n)>max)return max+1;
+ let prev=[],cur=[];
+ for(let j=0;j<=n;j++)prev[j]=j;
+ for(let i=1;i<=m;i++){
+  cur[0]=i;let best=cur[0];
+  for(let j=1;j<=n;j++){
+   const c=a.charAt(i-1)===b.charAt(j-1)?0:1;
+   cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+c);
+   if(cur[j]<best)best=cur[j];
+  }
+  if(best>max)return max+1;
+  const t=prev;prev=cur;cur=t;
+ }
+ return prev[n];
+}
+function typoBudget(n){return n<=2?0:(n<=4?1:(n<=7?2:3))}
+function fuzzyIn(q,t){
+ const n=q.length;let best=99;
+ for(let L=Math.max(1,n-1);L<=n+1;L++){
+  for(let i=0;i+L<=t.length;i++){
+   const d=lev(q,t.substr(i,L),best);
+   if(d<best)best=d;
+   if(!best)return 0;
+  }
+ }
+ return best;
+}
+function smartScore(q,text){
+ const nq=normTxt(q);if(!nq)return 0;
+ const nt=normTxt(text);if(!nt)return -1;
+ if(nt===nq)return 1000;
+ const at=nt.indexOf(nq);
+ if(at>=0)return (at===0||nt.charAt(at-1)===' ')?900-at:800-at;
+ const ws=nt.split(' ');
+ for(let i=0;i<ws.length;i++){if(ws[i]&&(ws[i].indexOf(nq)===0||nq.indexOf(ws[i])===0))return 700}
+ const qw=nq.split(' ').filter(Boolean);
+ if(qw.length>1&&qw.every(function(w){return nt.indexOf(w)>=0}))return 650;
+ const d=fuzzyIn(nq,nt);
+ if(d<=typoBudget(nq.length))return 600-d*60;
+ if(nq.length>=3){let p=0,ok=true;for(let i=0;i<nq.length;i++){const k=nt.indexOf(nq.charAt(i),p);if(k<0){ok=false;break}p=k+1}if(ok)return 300}
+ return -1;
+}
+function smartFilter(list,q,textOf){
+ const out=[];
+ for(let i=0;i<list.length;i++){const sc=smartScore(q,textOf(list[i]));if(sc>=0)out.push({x:list[i],s:sc,t:String(textOf(list[i]))})}
+ out.sort(function(a,b){return (b.s-a.s)||(a.t.length-b.t.length)});
+ const cut=out.length?Math.max(0,out[0].s-200):0;
+ const keep=[];
+ for(let i=0;i<out.length;i++){if(out[i].s>=cut)keep.push(out[i].x)}
+ return keep;
+}
+
+const MODALS=['gm','upm','um','nm','sm','thm','gfm','dm','im','abm','cp','pd','epm','bgm'];
 function closeModals(except){
  MODALS.forEach(function(m){if(m===except)return;const el=$(m);if(el)el.classList.remove('on')});
 }
@@ -1555,6 +1626,16 @@ let shown=40,FLT='all';
 $('flt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;
  FLT=b.dataset.f;[...$('flt').children].forEach(x=>x.classList.toggle('on',x===b));shown=40;renderGames()};
 $('gmore').onclick=()=>{shown+=40;renderGames()};
+$('gflt').onclick=()=>showModal('gfm');
+$('gfx').onclick=()=>$('gfm').classList.remove('on');
+$('gfok').onclick=()=>$('gfm').classList.remove('on');
+$('gfm').onclick=e=>{if(e.target===$('gfm'))$('gfm').classList.remove('on')};
+function paintGflt(){
+ const n=(FLT!=='all'?1:0)+($('gen').value?1:0);
+ const b=$('gfltn');if(!b)return;
+ b.textContent=n?String(n):'';
+ b.classList.toggle('hide',!n);
+}
 function saveCounts(){const m={};idxAll().forEach(x=>{if(!x.arch)m[x.gameId]=(m[x.gameId]||0)+1});return m}
 function agoSec(sec){if(!sec)return '';const d=Math.floor(Date.now()/1000)-sec;
  if(d<3600)return 'دلوقتي';
@@ -1569,9 +1650,11 @@ function shareSave(id){
  shareLink('ملف حفظ '+(g?g.title:'')+': '+m.name+(m.note?' — '+m.note:''),location.origin+location.pathname+'?g='+m.gameId);
 }
 function renderGames(){
- const q=$('q').value.trim().toLowerCase(),ge=$('gen').value,fl=FLT;
- let list=GAMES.filter(g=>(!q||g.title.toLowerCase().includes(q))&&(!ge||g.genre===ge)&&
+ const q=$('q').value.trim(),ge=$('gen').value,fl=FLT;
+ let list=GAMES.filter(g=>(!ge||g.genre===ge)&&
   (fl==='all'||(fl==='done'&&done.has(g.id))||(fl==='todo'&&!done.has(g.id))||(fl==='mp'&&g.multiplayer)||(fl==='wish'&&wish.has(g.id))));
+ if(q)list=smartFilter(list,q,g=>g.title+' '+(g.genre||''));
+ paintGflt();
  $('gmore').classList.toggle('hide',list.length<=shown);
  $('gmore').textContent='عرض المزيد ('+Math.max(0,list.length-shown)+' لعبة)';
  const SC=saveCounts();
@@ -1917,7 +2000,7 @@ function contactLinks(c){
 }
 async function renderPlayers(){
  const box=$('pllist');if(!box)return;
- const f=($('plq').value||'').trim().toLowerCase();
+ const f=($('plq').value||'').trim();
  box.innerHTML='<div class="box"><div class="skel"></div><div class="skel" style="width:65%"></div></div>';
  try{
   const r=await db.collection('gameStatus').where('state','==','lfg').limit(200).get();
@@ -1933,7 +2016,7 @@ async function renderPlayers(){
   const byGame={};
   rows.forEach(x=>{
    const title=x.gameTitle||'لعبة';
-   if(f&&!(String(title).toLowerCase().includes(f)||String(x.username||'').toLowerCase().includes(f)))return;
+   if(f&&smartScore(f,String(title)+' '+String(x.username||''))<0)return;
    const k=String(x.gameId!=null?x.gameId:title);
    if(!byGame[k])byGame[k]={title:title,list:[]};
    byGame[k].list.push(x);
@@ -1966,21 +2049,55 @@ document.addEventListener('click',e=>{
 });
 
 /* ================= الأصدقاء ================= */
-$('fgo').onclick=async()=>{
- const q=$('fq').value.trim().toLowerCase();if(!q)return;
+let UIDX=null;
+async function userIndex(){
+ if(UIDX)return UIDX;
+ let rows=[];
  try{
-  const r=await db.collection('users').where('usernameLower','==',q).limit(1).get();
-  if(r.empty){$('fres').textContent='مفيش لاعب بالاسم ده';return}
-  const u={uid:r.docs[0].id,...r.docs[0].data()};users[u.uid]=u;
-  if(u.uid===me.uid){$('fres').textContent='ده انت 🙂';return}
+  const r=await db.collection('users').limit(500).get();
+  r.docs.forEach(function(d){const v=d.data()||{};if(v.username)rows.push({uid:d.id,username:v.username,display:v.display||''})});
+ }catch(e){}
+ if(!rows.length){
+  try{
+   const r=await db.collection('usernames').limit(500).get();
+   r.docs.forEach(function(d){const v=d.data()||{};if(v.uid&&v.username)rows.push({uid:v.uid,username:v.username,display:''})});
+  }catch(e){}
+ }
+ UIDX=rows;return UIDX;
+}
+let fsq=0;
+async function searchPlayers(q){
+ const box=$('fres');if(!box)return;
+ q=String(q||'').trim();
+ if(!q){box.innerHTML='';return}
+ const my=++fsq;
+ box.innerHTML='<div class="skel" style="width:65%"></div>';
+ let hits=[];
+ try{
+  const idx=await userIndex();
+  hits=smartFilter(idx,q,u=>u.username+' '+(u.display||'')).slice(0,6);
+ }catch(e){}
+ if(my!==fsq)return;
+ if(!hits.length){box.innerHTML='<p class="mu">مفيش لاعب بالاسم ده</p>';return}
+ let profs={};
+ try{
+  const pr=await db.collection('users').where('id','in',hits.map(h=>h.uid)).get();
+  pr.docs.forEach(d=>{profs[d.id]=d.data()});
+ }catch(e){}
+ if(my!==fsq)return;
+ box.innerHTML=hits.map(function(h){
+  const u=Object.assign({uid:h.uid,username:h.username},profs[h.uid]||{});users[u.uid]=u;
   let btn;
-  if(friends.includes(u.uid))btn='<span class="mu">صديقك</span>';
-  else if(reqOut.includes(u.uid))btn='<span class="mu">الطلب اتبعت</span>';
-  else if(reqIn.includes(u.uid))btn='<button class="ok" data-acc="'+u.uid+'">اقبل</button>';
+  if(u.uid===me.uid)btn='<span class="mu">ده انت</span>';
+  else if(friends.indexOf(u.uid)>=0)btn='<span class="mu">صديقك</span>';
+  else if(reqOut.indexOf(u.uid)>=0)btn='<span class="mu">الطلب اتبعت</span>';
+  else if(reqIn.indexOf(u.uid)>=0)btn='<button class="ok" data-acc="'+u.uid+'">اقبل</button>';
   else btn='<button data-add="'+u.uid+'">أضف صديق</button>';
-  $('fres').innerHTML='<div class="li">'+avHtml(u)+'<span class="f">'+nameHtml(u)+'</span>'+btn+'</div>';
- }catch(e){toast(errMsg(e))}
-};
+  return '<div class="li">'+avHtml(u)+'<span class="f">'+nameHtml(u)+'</span>'+btn+'</div>';
+ }).join('');
+}
+$('fq').oninput=function(){clearTimeout(searchPlayers.t);searchPlayers.t=setTimeout(function(){searchPlayers($('fq').value)},260)};
+$('fq').onkeydown=function(e){if(e.key==='Enter'){clearTimeout(searchPlayers.t);searchPlayers($('fq').value)}};
 function renderChat(){
  if(chatSeg==='lfg'){renderLfg();return}
  renderFriends();loadChats();
@@ -2003,11 +2120,12 @@ async function friendAction(e){
  }catch(er){toast(errMsg(er))}
 }
 $('p-chat').onclick=friendAction;$('p-profile').addEventListener('click',friendAction);
+function resetUserIndex(){UIDX=null}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-u]');if(a){e.preventDefault();openUser(a.dataset.u)}});
 
 /* ================= دور على جروب ================= */
 async function renderLfg(){
- const f=($('lfgq').value||'').trim().toLowerCase();
+ const f=($('lfgq').value||'').trim();
  try{
   const [a,b]=await Promise.all([
    db.collection('gameStatus').where('state','==','lfg').limit(60).get(),
@@ -2017,7 +2135,7 @@ async function renderLfg(){
   const row=x=>{
    const ts=x.at&&x.at.toMillis?x.at.toMillis():0;
    if(ts&&ts<cut)return '';
-   if(f&&!(String(x.gameTitle||'').toLowerCase().includes(f)))return '';
+   if(f&&smartScore(f,String(x.gameTitle||''))<0)return '';
    return '<div class="li"><a href="#" data-u="'+esc(x.uid)+'" class="f ltr">'+esc(x.username)+'</a><span class="tag ltr">'+esc(x.gameTitle||'')+'</span><span class="mu">'+ago(x.at)+'</span></div>';
   };
   $('lfglist').innerHTML=a.docs.map(d=>row(d.data())).join('')||'<p class="mu">محدش بيدور على جروب دلوقتي</p>';
