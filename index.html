@@ -43,7 +43,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-22-24";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-22-25";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -677,7 +677,7 @@ main#main>.foot{margin-top:auto}
 <header class="appbar"><div class="in">
 <div class="brand">💾 نقطة <b>حفظ</b><span class="beta">بيتا</span></div>
 <div class="hrow">
-<button class="iconbtn" id="hSet" aria-label="الإعدادات" onclick="document.getElementById('pSet').click()">⚙️</button><button class="iconbtn" id="bell" aria-label="الإشعارات">🔔<span id="nbadge" class="badge hide">0</span></button>
+<button class="iconbtn" id="hSet" aria-label="الإعدادات" onclick="openSettings()">⚙️</button><button class="iconbtn" id="bell" aria-label="الإشعارات">🔔<span id="nbadge" class="badge hide">0</span></button>
 </div></div></header>
 
 <main id="main">
@@ -737,7 +737,6 @@ main#main>.foot{margin-top:auto}
 <div class="bgs pbgrow" id="badges"></div>
 </div>
 <button class="pbtn primary" id="pEdit">تعديل البروفايل</button>
-<button class="pbtn" id="pSet">⚙️ الإعدادات</button>
 <div class="seg ptabs" id="ptabs">
 <button data-pt="main" class="on">الملف</button>
 <button data-pt="stats">إحصائياتي</button>
@@ -3247,7 +3246,6 @@ $('bgm').onclick=e=>{if(e.target===$('bgm')){$('bgm').classList.remove('on');ret
 };
 $('epx').onclick=()=>$('epm').classList.remove('on');
 $('epm').onclick=e=>{if(e.target===$('epm'))$('epm').classList.remove('on')};
-$('pSet').onclick=()=>openSettings();
 $('ptabs').onclick=e=>{const b=e.target.closest('[data-pt]');if(!b)return;
  [...$('ptabs').querySelectorAll('[data-pt]')].forEach(x=>x.classList.toggle('on',x===b));
  ['main','stats','friends'].forEach(k=>$('pt'+k).classList.toggle('hide',k!==b.dataset.pt));

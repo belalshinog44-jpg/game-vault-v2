@@ -4,6 +4,7 @@ Every change to the site is logged here with its date, newest at the top. Dates 
 
 ## 2026-12-22 (Tuesday)
 
+- The Settings button is off the profile page: the gear at the top already opens it, so the profile is one button instead of two.
 - The Friends tab on your profile lists your friends now: picture, name and username, and a tap on the row opens their profile. Remove is on the row itself, and an empty tab says «لسه مفيش أصدقاء» instead of showing nothing.
 - The small line at the bottom of the page now sits at the bottom of the screen when there is little on the page, instead of floating in the middle. On a long page it stays after the content.
 - Posts have a new shape: one calm list with a hairline between posts, the vote column on the side, a two-line title and one quiet line of details under it. A small picture shows only when the post has one.
