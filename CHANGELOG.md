@@ -4,6 +4,7 @@ Every change to the site is logged here with its date, newest at the top. Dates 
 
 ## 2026-12-22 (Tuesday)
 
+- A profile link now opens the right profile: a link with a username in it looks the name up first, instead of opening an empty profile page.
 - File sizes read the right way round everywhere now: the image and file preview in the new-post sheet, the file line on the upload sheet, the attachment button on a post and the file space row all show «6 KB» instead of «KB 6».
 - The feed row got tight: it is only as tall as the post needs, the vote arrows and the score sit together inside the card with room from the edge, the score shows its sign in the right place, and the author, age and comment count read as one small line instead of floating pills. A post with a picture gets a fixed small thumbnail on the side.
 - The post list reads like a feed now: one compact row per post, the title first, the author, age and comment count under it, votes on the side, and a small picture when the post has one. Tap the row to open the post.
