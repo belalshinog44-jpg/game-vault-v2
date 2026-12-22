@@ -1,3 +1,13 @@
+# Version 2.4.1: counting that holds up, and an updater that comes back
+
+- The updater opened the new build too early, while the old one was still running. Windows could then turn the new one away as "already running" and you were left with nothing open. The new build now waits for the old one to close, then starts.
+- If the program stopped without closing properly (a crash, a power cut, a laptop that shut down), the next start counted the whole time it was closed as playtime. A session now ends at the last signal the program sent, so the hours are the real ones.
+- The green dot no longer sends a "stopped playing" signal every two minutes while you are not playing. It sends one when the game closes.
+- The save folder card now says where a save file is uploaded: the site, from the game page, where you are signed in. The program was trying to upload the folder after every session with a key the site does not accept, so it failed every time and showed an error.
+- A session the site refuses is dropped instead of blocking the queue forever; a network failure still keeps it and retries.
+- Settings are written safely when the window and the counter save at the same moment.
+- With two games open at once the window shows the newest one, and the recent list stays at 200 rows.
+
 # Version 2.4: your friends see you are playing
 
 - While a game is running the program sends one short signal to the site, and one more when the game closes. The site shows a green dot next to your name with the game you are on, on your profile and on the players list.
