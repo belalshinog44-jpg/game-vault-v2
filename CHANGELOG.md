@@ -1,49 +1,49 @@
-# آخر التحديثات (Changelog)
+# Changelog
 
-كل تعديل في الموقع بيتسجل هنا بتاريخه، والأحدث فوق. تواريخ اليوم بتوقيت القاهرة.
-الصفحة اللي الزوار بيشوفوها: [changelog.html](changelog.html).
+Every change to the site is logged here with its date, newest at the top. Dates are Cairo time. Things that don't make a difference to you as a visitor aren't listed, like reordering code files and cleaning up old file versions.
 
-## 2026-12-22 — الثلاثاء
+## 2026-12-22 (Tuesday)
 
-- البحث في صفحة الألعاب بقى أذكى، والسطح بقى أهدى (كروت أضيق وتفاصيل أقل).
-- خانة البحث بقت بتكتب لاتيني من الشمال.
-- تنضيف الصور والنسخ القديمة من ملفات الموقع.
-- صفحة «عن الموقع» (about.html).
-- رخصة MIT للمشروع.
+- Search on the games page got smarter, and the surface got calmer: narrower cards, less detail.
+- The search field now types Latin left to right, like any search field you're used to.
+- Old images and file versions that had piled up in the site files were removed, so the site loads lighter.
+- The write-up about the site and this changelog now live here on GitHub, in README.md and CHANGELOG.md, instead of as separate pages on the site.
+- MIT license for the project, so the code is open for anyone to read.
 
-## 2026-12-21 — الاثنين
+## 2026-12-21 (Monday)
 
-- تصميم جديد: سطح أهدى، شريط سفلي أصغر، وزرار + للنشر في الهيدر، حقل عنوان للمنشور، ورجوع الثيمات العشرة.
-- إصلاحات الموبايل: الشريط السفلي، التمرير في صفحة اللعبة، كارت ملفات الحفظ.
-- برنامج وقت اللعب 2.2: ثيمات الموقع جوه البرنامج، وتزامن الثيم مع الحساب، ونافذة بطول المحتوى.
-- برنامج 2.3: كشف ألعاب أدق (لانشرات ومحركات وقايمة معروفة)، ومجلدات الحفظ بتتلقى لوحدها، وشاشة كشف الألعاب.
-- برنامج 2.3.1: تحديث ذاتي (تحقق من التحديث، تنزيل، استبدال آمن).
-- عدّاد زيارات خاص بدون بيانات شخصية.
-- بناء واحد بس في المرة (concurrency) عشان ملفات الريليز ميتلخبطوش.
+- New look: calmer surface, smaller bottom bar, and the + post button moved up into the header.
+- A title field for posts, and the ten themes are back.
+- Mobile fixes: the bottom bar was cutting the end of the page, scrolling on the game page, and the save files card.
+- Playtime app 2.2: it uses the site's themes (all ten), the theme you pick syncs with your account, and the window opens at the height of the content without getting cut.
+- App 2.3: game detection is more accurate (launchers and engines, plus a known list), save folders are detected on their own, and there's a screen showing what it found.
+- App 2.3.1: the app updates itself (checks for the update, downloads it, replaces itself safely).
+- A private visit counter, counting visits with nothing about the visitor.
+- One build at a time on GitHub, so the release files don't get mixed up.
 
-## 2026-12-18 — الجمعة
+## 2026-12-18 (Friday)
 
-- الموقع اتسمى «نقطة حفظ».
-- ملفات الحفظ الأكبر من ٦ ميجا بقت تتخزن على Backblaze B2.
-- صفحة «دور على لاعبين» بدل الشات، ووسائل التواصل على البروفايل.
-- عشرة ثيمات من زرار واحد، وسكيلتون للتحميل.
-- وقت اللعب: مفاتيح أجهزة، وساعات كل لعبة في البروفايل وصفحة اللعبة.
-- برنامج ويندوز بواجهة حقيقية، بيتحول لـ exe في البناء.
-- منشورات زي ريدت: تصويت، تعليقات متداخلة، ترتيب.
-- بروفايل زي ديسكورد: غلاف، صورة، تبويبات، شارات بست مستويات.
-- جولة تعريفية للزائر الجديد.
-- الدخول باسم مستخدم وباسورد بس، من غير إيميل.
-- مراجعة أغلفة الألعاب واحدة واحدة على ستيم.
-- إصلاحات في النوافذ والتمرير والشريط السفلي وحساب وقت اللعب.
+- The site was named Checkpoint.
+- Save files over 6 MB are stored on Backblaze B2 instead of being rejected.
+- "Looking for players" page instead of chat, and contact methods moved to the profile.
+- Ten themes from one button, and a skeleton loading look.
+- Playtime: a key per device, and per-game hours on the profile and the game page.
+- A real Windows app with an interface, built into an exe at build time.
+- Reddit-style posts: votes, nested comments, sorting.
+- Discord-style profile: banner, picture, tabs, and badges with six levels.
+- A tour for a new visitor.
+- Login is username and password only, no email.
+- Game cover images reviewed one by one on Steam.
+- Fixes in the dialogs, scrolling, the bottom bar, and playtime that was being counted wrong.
 
-## 2026-12-13 — الأحد
+## 2026-12-13 (Sunday)
 
-- النسخة السابعة على Supabase: شات، وملفات حفظ على البروفايل، وتحديد مين ينزّل الملف.
+- Version seven on Supabase: chat, save files on the profile, and choosing who can download the file.
 
-## 2026-12-10 — الخميس
+## 2026-12-10 (Thursday)
 
-- نسخة محدّثة (v5): تحسينات في الشكل والتبويبات وملفات الحفظ.
+- Updated version (v5): improvements to the look, the tabs and save files.
 
-## 2026-11-27 — الجمعة
+## 2026-11-27 (Friday)
 
-- أول نسخة من الموقع: قايمة ألعاب، تسجيل ودخول، ملفات حفظ، أصدقاء، منشورات، تقييمات.
+- First version of the site: game list, sign up and login, save files, friends, posts, ratings.
