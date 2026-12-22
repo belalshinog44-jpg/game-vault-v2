@@ -23,7 +23,7 @@ import uuid
 
 APP_NAME = "GameLockerPlaytime"
 APP_TITLE = "نقطة حفظ — وقت اللعب"
-VERSION = "2.4.2"
+VERSION = "2.4.3"
 SITE = "https://belalshinog44-jpg.github.io/game-vault-v2/"
 LOCK_PORT = 50177
 
@@ -2090,6 +2090,103 @@ def start_tray(app):
         return None
 
 
+# ------------------------------------------------------------------ الخط
+FONT_FAMILY = "Segoe UI"
+FONT_MONO = "Consolas"
+
+
+FONT_URLS = (
+    "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-Regular.ttf",
+    "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-SemiBold.ttf",
+    "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-Bold.ttf",
+)
+
+
+def _font_dirs():
+    out = []
+    bundled = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), "fonts")
+    local = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
+    cache = os.path.join(BASE, "fonts")
+    for d in (bundled, local, cache):
+        if d not in out:
+            out.append(d)
+    return out
+
+
+def _download_fonts():
+    """أول مرة بس: ننزّل خط الموقع نفسه ونخزنه، عشان الشكل يبقى زي الموقع بالظبط."""
+    cache = os.path.join(BASE, "fonts")
+    try:
+        os.makedirs(cache, exist_ok=True)
+    except OSError:
+        return 0
+    got = 0
+    for url in FONT_URLS:
+        name = url.rsplit("/", 1)[-1]
+        dest = os.path.join(cache, name)
+        if os.path.isfile(dest) and os.path.getsize(dest) > 50000:
+            got += 1
+            continue
+        try:
+            blob = http_get(url, timeout=8, limit=4 * 1024 * 1024)
+            if blob and len(blob) > 50000:
+                tmp = dest + ".part"
+                with open(tmp, "wb") as f:
+                    f.write(blob)
+                os.replace(tmp, dest)
+                got += 1
+        except Exception as e:
+            log("font download %r" % (e,))
+    return got
+
+
+def load_fonts(download=True):
+    """يحمّل خط الموقع (IBM Plex Sans Arabic)، ويرجع لخط ويندوز لو مش موجود."""
+    global FONT_FAMILY
+    if os.name != "nt":
+        return FONT_FAMILY
+    try:
+        import ctypes
+        files = []
+        for d in _font_dirs():
+            if not os.path.isdir(d):
+                continue
+            files += [os.path.join(d, n) for n in sorted(os.listdir(d)) if n.lower().endswith(".ttf")]
+        if not files and download:
+            _download_fonts()
+            cache = os.path.join(BASE, "fonts")
+            if os.path.isdir(cache):
+                files = [os.path.join(cache, n) for n in sorted(os.listdir(cache)) if n.lower().endswith(".ttf")]
+        n = 0
+        for f in files:
+            if ctypes.windll.gdi32.AddFontResourceExW(f, 0x10, 0):
+                n += 1
+        if n:
+            FONT_FAMILY = "IBM Plex Sans Arabic"
+    except Exception as e:
+        log("fonts %r" % (e,))
+    return FONT_FAMILY
+
+
+def round_rect(cv, x0, y0, x1, y1, r, fill, outline, tag=""):
+    """مستطيل بحواف مدوّرة على Canvas: أربع زوايا دائرية + أربع حواف."""
+    r = max(2, min(int(r), int((x1 - x0) / 2), int((y1 - y0) / 2)))
+    cv.create_rectangle(x0 + r, y0, x1 - r, y1, fill=fill, outline="", tags=tag)
+    cv.create_rectangle(x0, y0 + r, x1, y1 - r, fill=fill, outline="", tags=tag)
+    for cx, cy, st in ((x0 + r, y0 + r, 90), (x1 - r, y0 + r, 0),
+                       (x1 - r, y1 - r, 270), (x0 + r, y1 - r, 180)):
+        cv.create_arc(cx - r, cy - r, cx + r, cy + r, start=st, extent=90,
+                      style="pieslice", fill=fill, outline="", tags=tag)
+    cv.create_line(x0 + r, y0, x1 - r, y0, fill=outline, tags=tag)
+    cv.create_line(x0 + r, y1, x1 - r, y1, fill=outline, tags=tag)
+    cv.create_line(x0, y0 + r, x0, y1 - r, fill=outline, tags=tag)
+    cv.create_line(x1, y0 + r, x1, y1 - r, fill=outline, tags=tag)
+    for cx, cy, st in ((x0 + r, y0 + r, 90), (x1 - r, y0 + r, 0),
+                       (x1 - r, y1 - r, 270), (x0 + r, y1 - r, 180)):
+        cv.create_arc(cx - r, cy - r, cx + r, cy + r, start=st, extent=90,
+                      style="arc", outline=outline, tags=tag)
+
+
 # ------------------------------------------------------------------ الثيمات
 # نفس ثيمات الموقع العشرة، وبنفس ألوانه بالظبط: القيم دي متقروة من
 # متغيرات الـ CSS في index.html (bg, card, line, b2, in, chip, tx, mu, p, lk, ok, rd)
@@ -2222,6 +2319,7 @@ def fmt_when(epoch):
 class App(object):
     def __init__(self, cfg, demo=False):
         import tkinter as tk
+        load_fonts()
         from tkinter import messagebox  # noqa: F401  (kept for dialogs)
         self.tk = tk
         self.cfg = cfg
@@ -2274,144 +2372,169 @@ class App(object):
             self.start_work()
 
     # -- بناء الشاشة ---------------------------------------------------
-    def _card(self, parent, title):
+    def _round_card(self, parent):
+        """كارت بحواف مدوّرة زي كروت الموقع، وفوقه فريم عادي للعناصر."""
         tk = self.tk
-        outer = tk.Frame(parent, bg=PANEL, highlightbackground=BORDER, highlightthickness=1)
-        outer.pack(fill="x", pady=(0, 4))
-        inner = tk.Frame(outer, bg=PANEL)
-        inner.pack(fill="x", padx=14, pady=6)
-        self._title_lbl = tk.Label(inner, text=title, bg=PANEL, fg=MUTED,
-                                   font=("Segoe UI", 9), anchor="e", justify="right")
-        self._title_lbl.pack(fill="x")
-        return inner
+        cv = tk.Canvas(parent, bg=BG, highlightthickness=0, bd=0, height=10)
+        cv.pack(fill="x", pady=(0, 10))
+        box = tk.Frame(cv, bg=PANEL)
+        win = cv.create_window(14, 14, window=box, anchor="nw")
+        state = {"w": 0, "h": 0}
+
+        def paint(_=None):
+            try:
+                w = max(60, cv.winfo_width())
+                h = max(24, box.winfo_reqheight() + 28)
+                if (w, h) != (state["w"], state["h"]):
+                    state.update({"w": w, "h": h})
+                    cv.configure(height=h)
+                    cv.delete("cardbg")
+                    round_rect(cv, 1, 1, w - 1, h - 1, 16, PANEL, BORDER, "cardbg")
+                    cv.tag_lower("cardbg")
+                cv.itemconfigure(win, width=max(20, w - 28))
+            except Exception as e:
+                log("card paint %r" % (e,))
+
+        cv.bind("<Configure>", paint)
+        box.bind("<Configure>", lambda e: self.root.after_idle(paint))
+        return box
+
+    def _small_link(self, parent, text, cmd, side="right", pad=0):
+        tk = self.tk
+        l = tk.Label(parent, text=text, bg=parent.cget("bg"), fg=ACCENT,
+                     font=(FONT_FAMILY, 9), cursor="hand2")
+        l.pack(side=side, padx=pad)
+        l.bind("<Button-1>", lambda e: cmd())
+        return l
 
     def _build(self):
         tk = self.tk
+        F = FONT_FAMILY
         outer = tk.Frame(self.root, bg=BG)
-        outer.pack(fill="both", expand=True, padx=16, pady=(10, 8))
+        outer.pack(fill="both", expand=True, padx=16, pady=(12, 10))
 
-        # الشريط السفلي بيتحجز الأول عشان يفضل ظاهر مهما كان حجم الشاشة
+        # الشريط السفلي بيتحجز الأول
         foot = tk.Frame(outer, bg=BG)
-        foot.pack(side="bottom", fill="x")
-        self.msg_lbl = tk.Label(foot, text="", bg=BG, fg=MUTED, font=("Segoe UI", 9),
-                                anchor="e", justify="right", wraplength=400)
-        self.msg_lbl.pack(fill="x", pady=(6, 4))
+        foot.pack(side="bottom", fill="x", pady=(6, 0))
+        self.msg_lbl = tk.Label(foot, text="", bg=BG, fg=MUTED, font=(F, 9),
+                                anchor="e", justify="right", wraplength=380)
+        self.msg_lbl.pack(fill="x", pady=(0, 8))
         row = tk.Frame(foot, bg=BG)
         row.pack(fill="x")
-        self.close_btn = tk.Button(row, text="تصغير", command=self.on_close, bg=BTN,
-                                   fg=TEXT, activebackground=BTN_ACT, activeforeground=TEXT,
-                                   relief="flat", font=("Segoe UI", 9), cursor="hand2",
-                                   padx=14, pady=5)
+        self.close_btn = tk.Button(row, text="تصغير", command=self.on_close, bg=BTN, fg=TEXT,
+                                   activebackground=BTN_ACT, activeforeground=TEXT, relief="flat",
+                                   font=(F, 9), cursor="hand2", padx=16, pady=6, bd=0,
+                                   highlightthickness=0)
         self.close_btn.pack(side="left")
-        self.quit_btn = tk.Button(row, text="خروج", command=self.quit_app, bg=BTN,
-                                  fg=TEXT, activebackground=BTN_ACT, activeforeground=TEXT,
-                                  relief="flat", font=("Segoe UI", 9), cursor="hand2",
-                                  padx=14, pady=5)
-        self.quit_btn.pack(side="left", padx=(8, 0))
-        link = tk.Label(row, text="افتح الموقع", bg=BG, fg=ACCENT,
-                        font=("Segoe UI", 9, "underline"), cursor="hand2")
-        link.pack(side="right")
-        det = tk.Label(row, text="كشف الألعاب", bg=BG, fg=ACCENT,
-                       font=("Segoe UI", 9, "underline"), cursor="hand2")
-        det.pack(side="right", padx=(0, 12))
-        det.bind("<Button-1>", lambda e: self.open_detect())
-        link.bind("<Button-1>", lambda e: self.open_site())
-        self.ver_lbl = tk.Label(row, text="v" + VERSION + " · تحديث", bg=BG, fg=MUTED,
-                                font=("Segoe UI", 8), cursor="hand2")
-        self.ver_lbl.pack(side="right", padx=(0, 10))
+        self.quit_btn = tk.Button(row, text="خروج", command=self.quit_app, bg=BG, fg=MUTED,
+                                  activebackground=BG, activeforeground=TEXT, relief="flat",
+                                  font=(F, 9), cursor="hand2", padx=10, pady=6, bd=0,
+                                  highlightthickness=0)
+        self.quit_btn.pack(side="left", padx=(4, 0))
+        self.ver_lbl = tk.Label(row, text="v" + VERSION, bg=BG, fg=MUTED, font=(F, 8), cursor="hand2")
+        self.ver_lbl.pack(side="right")
         self.ver_lbl.bind("<Button-1>", lambda e: self.on_update_click())
+        self._small_link(row, "الموقع", self.open_site, side="right", pad=14)
+        self._small_link(row, "إعدادات", self.open_settings, side="right", pad=0)
 
         body = tk.Frame(outer, bg=BG)
         body.pack(side="top", fill="both", expand=True)
 
         head = tk.Frame(body, bg=BG)
-        head.pack(fill="x", pady=(0, 6))
-        tk.Label(head, text="نقطة حفظ — وقت اللعب", bg=BG, fg=TEXT, font=("Segoe UI", 15, "bold"),
+        head.pack(fill="x", pady=(0, 10))
+        tk.Label(head, text="نقطة حفظ", bg=BG, fg=TEXT, font=(F, 16, "bold"),
                  anchor="e").pack(side="right")
         self.status_lbl = tk.Label(head, text="● لسه مجربش", bg=BG, fg=MUTED,
-                                   font=("Segoe UI", 9), anchor="w")
+                                   font=(F, 9), anchor="w")
         self.status_lbl.pack(side="left")
 
-        # اللعبة الحالية
-        c1 = self._card(body, "اللعبة اللي شغالة دلوقتي")
-        self.game_lbl = tk.Label(c1, text="مفيش لعبة مفتوحة", bg=PANEL, fg=MUTED,
-                                 font=("Segoe UI", 13, "bold"), anchor="e", justify="right")
-        self.game_lbl.pack(fill="x", pady=(4, 2))
-        self.game_time_lbl = tk.Label(c1, text="", bg=PANEL, fg=ACCENT, font=("Consolas", 11),
-                                      anchor="e")
-        self.game_time_lbl.pack(fill="x")
-
-        # مجلد الحفظ بتاع اللعبة اللي شغالة
-        c1b = self._card(body, "مجلد الحفظ بتاع اللعبة")
-        self.sdir_lbl = tk.Label(c1b, text="مش متحدد", bg=PANEL, fg=MUTED,
-                                 font=("Segoe UI", 9), anchor="e", justify="right",
-                                 wraplength=360)
-        self.sdir_lbl.pack(fill="x", pady=(2, 6))
-        srow = tk.Frame(c1b, bg=PANEL)
-        srow.pack(fill="x")
-        self.sdir_btn = tk.Button(srow, text="اختار فولدر", command=self.on_pick_savedir,
-                                  bg=BTN, fg=TEXT, relief="flat",
-                                  font=("Segoe UI", 9), cursor="hand2", padx=10, pady=4)
-        self.sdir_btn.pack(side="right")
-        self.sfind_btn = tk.Button(srow, text="دوّر لوحدك", command=self.on_find_savedir,
-                                   bg=BTN, fg=TEXT, relief="flat",
-                                   font=("Segoe UI", 9), cursor="hand2", padx=10, pady=4)
-        self.sfind_btn.pack(side="right", padx=(0, 6))
-        self.sdir_note = tk.Label(c1b, text="بيترفع لوحده بعد كل جلسة", bg=PANEL, fg=MUTED, font=("Segoe UI", 8),
-                                  anchor="e", justify="right", wraplength=360)
-        self.sdir_note.pack(fill="x", pady=(4, 0))
-
-        # وقت النهاردة: كل رقم في لابل لوحده عشان العربي ما يتلخبطش مع الأرقام
-        c2 = self._card(body, "وقت النهاردة على الجهاز ده")
-        line = tk.Frame(c2, bg=PANEL)
-        line.pack(fill="x", pady=(4, 0))
-        self.today_h = tk.Label(line, text="0", bg=PANEL, fg=TEXT, font=("Segoe UI", 17, "bold"))
+        # كارت واحد للعبة الشغالة ووقت النهاردة
+        c1 = self._round_card(body)
+        tk.Label(c1, text="بيلعب دلوقتي", bg=PANEL, fg=MUTED, font=(F, 9),
+                 anchor="e").pack(fill="x")
+        self.game_lbl = tk.Label(c1, text="مفيش لعبة مفتوحة", bg=PANEL, fg=TEXT,
+                                 font=(F, 19, "bold"), anchor="e", justify="right")
+        self.game_lbl.pack(fill="x", pady=(2, 0))
+        self.game_time_lbl = tk.Label(c1, text="", bg=PANEL, fg=ACCENT,
+                                      font=(FONT_MONO, 12), anchor="e")
+        self.game_time_lbl.pack(fill="x", pady=(2, 10))
+        tk.Frame(c1, bg=BORDER, height=1).pack(fill="x")
+        srow = tk.Frame(c1, bg=PANEL)
+        srow.pack(fill="x", pady=(9, 0))
+        self.today_h = tk.Label(srow, text="0", bg=PANEL, fg=TEXT, font=(F, 14, "bold"))
         self.today_h.pack(side="right")
-        tk.Label(line, text="ساعة", bg=PANEL, fg=MUTED,
-                 font=("Segoe UI", 9)).pack(side="right", padx=(6, 10))
-        self.today_m = tk.Label(line, text="0", bg=PANEL, fg=TEXT, font=("Segoe UI", 17, "bold"))
+        tk.Label(srow, text="ساعة", bg=PANEL, fg=MUTED, font=(F, 9)).pack(side="right", padx=(4, 8))
+        self.today_m = tk.Label(srow, text="0", bg=PANEL, fg=TEXT, font=(F, 14, "bold"))
         self.today_m.pack(side="right")
-        tk.Label(line, text="دقيقة", bg=PANEL, fg=MUTED,
-                 font=("Segoe UI", 9)).pack(side="right", padx=(6, 0))
-        self.today_sub = tk.Label(c2, text="لسه مفيش جلسات", bg=PANEL, fg=MUTED,
-                                  font=("Segoe UI", 9), anchor="e")
-        self.today_sub.pack(fill="x")
+        tk.Label(srow, text="دقيقة", bg=PANEL, fg=MUTED, font=(F, 9)).pack(side="right", padx=(4, 0))
+        self.today_sub = tk.Label(srow, text="لسه مفيش جلسات", bg=PANEL, fg=MUTED,
+                                  font=(F, 8), anchor="w")
+        self.today_sub.pack(side="left")
+        # سطر الحفظ: بيتملا لوحده، ومفيش أزرار زيادة
+        self.sdir_lbl = tk.Label(c1, text="", bg=PANEL, fg=MUTED, font=(F, 8), anchor="e",
+                                 justify="right", wraplength=360)
+        self.sdir_lbl.pack(fill="x", pady=(8, 0))
+        self.sdir_btn = tk.Label(c1, text="", bg=PANEL, fg=ACCENT, font=(F, 8), anchor="e",
+                                 cursor="hand2")
+        self.sdir_btn.pack(fill="x")
+        self.sdir_btn.bind("<Button-1>", lambda e: self.on_pick_savedir())
 
         # آخر الجلسات
-        c3 = self._card(body, "آخر الجلسات")
-        self.rows_box = tk.Frame(c3, bg=PANEL)
-        self.rows_box.pack(fill="x", pady=(4, 0))
+        c2 = self._round_card(body)
+        tk.Label(c2, text="آخر الجلسات", bg=PANEL, fg=MUTED, font=(F, 9), anchor="e").pack(fill="x")
+        self.rows_box = tk.Frame(c2, bg=PANEL)
+        self.rows_box.pack(fill="x", pady=(6, 0))
 
-        # الإعدادات
-        c4 = self._card(body, "إعدادات")
-        self.theme_lbl = self._title_lbl
-        tk.Label(c4, text="مفتاح الكمبيوتر · من إعدادات الموقع", bg=PANEL, fg=TEXT,
-                 font=("Segoe UI", 10), anchor="e").pack(fill="x", pady=(4, 2))
+    def open_settings(self):
+        tk = self.tk
+        F = FONT_FAMILY
+        win = tk.Toplevel(self.root)
+        win.title("إعدادات")
+        win.configure(bg=BG)
+        win.transient(self.root)
+        try:
+            win.geometry("420x300+%d+%d" % (self.root.winfo_rootx() + 20, self.root.winfo_rooty() + 60))
+        except Exception:
+            pass
+        body = tk.Frame(win, bg=BG)
+        body.pack(fill="both", expand=True, padx=16, pady=14)
+        tk.Label(body, text="مفتاح الكمبيوتر · من إعدادات الموقع", bg=BG, fg=MUTED,
+                 font=(F, 9), anchor="e").pack(fill="x")
         self.key_var = tk.StringVar(value=str(self.cfg.get("token") or ""))
-        self.key_entry = tk.Entry(c4, textvariable=self.key_var, bg=INPUT_BG, fg=TEXT,
-                                  insertbackground=TEXT, relief="flat", font=("Consolas", 9),
+        self.key_entry = tk.Entry(body, textvariable=self.key_var, bg=INPUT_BG, fg=TEXT,
+                                  insertbackground=TEXT, relief="flat", font=(FONT_MONO, 9),
                                   highlightbackground=BORDER, highlightthickness=1, justify="left")
-        self.key_entry.pack(fill="x", ipady=4)
-        btns = tk.Frame(c4, bg=PANEL)
+        self.key_entry.pack(fill="x", ipady=5, pady=(5, 8))
+        btns = tk.Frame(body, bg=BG)
         btns.pack(fill="x")
-        self.test_btn = tk.Button(btns, text="اختبار الاتصال", command=self.on_test,
-                                  bg=BTN, fg=TEXT, activebackground=BTN_ACT,
-                                  activeforeground=TEXT, relief="flat", font=("Segoe UI", 9),
-                                  cursor="hand2", padx=12, pady=5)
+        self.test_btn = tk.Button(btns, text="اختبار", command=self.on_test, bg=BTN, fg=TEXT,
+                                  activebackground=BTN_ACT, activeforeground=TEXT, relief="flat",
+                                  font=(F, 9), cursor="hand2", padx=14, pady=5, bd=0,
+                                  highlightthickness=0)
         self.test_btn.pack(side="right")
-        self.save_btn = tk.Button(btns, text="حفظ", command=self.on_save,
-                                  bg=ACCENT, fg=ON_ACCENT, activebackground=ACC_ACT,
-                                  activeforeground=ON_ACCENT, relief="flat",
-                                  font=("Segoe UI", 9, "bold"), cursor="hand2", padx=16, pady=5)
+        self.save_btn = tk.Button(btns, text="حفظ", command=self.on_save, bg=ACCENT, fg=ON_ACCENT,
+                                  activebackground=ACC_ACT, activeforeground=ON_ACCENT,
+                                  relief="flat", font=(F, 9, "bold"), cursor="hand2",
+                                  padx=18, pady=5, bd=0, highlightthickness=0)
         self.save_btn.pack(side="right", padx=(0, 8))
-
         self.auto_var = tk.BooleanVar(value=bool(self.cfg.get("autostart")))
-        tk.Checkbutton(btns, text="يفتح مع ويندوز", variable=self.auto_var, command=self.on_autostart,
-                       bg=PANEL, fg=TEXT, activebackground=PANEL, activeforeground=TEXT,
-                       selectcolor=INPUT_BG, font=("Segoe UI", 8), anchor="w",
-                       highlightthickness=0, bd=0).pack(side="left")
-
-        self.paint_theme_line()
+        tk.Checkbutton(body, text="يفتح مع ويندوز", variable=self.auto_var, command=self.on_autostart,
+                       bg=BG, fg=TEXT, activebackground=BG, activeforeground=TEXT,
+                       selectcolor=INPUT_BG, font=(F, 9), anchor="e",
+                       highlightthickness=0, bd=0).pack(fill="x", pady=(12, 0))
+        tk.Button(body, text="اقفل", command=win.destroy, bg=BTN, fg=TEXT, relief="flat",
+                  font=(F, 9), cursor="hand2", padx=16, pady=5, bd=0,
+                  highlightthickness=0).pack(side="bottom", anchor="e", pady=(10, 0))
+        try:
+            win.update_idletasks()
+            win.geometry("420x%d" % max(260, win.winfo_reqheight() + 16))
+        except Exception:
+            pass
+        try:
+            self.key_entry.focus_set()
+        except Exception:
+            pass
+        return win
 
     # -- أدوات ---------------------------------------------------------
     def open_site(self):
@@ -2461,10 +2584,7 @@ class App(object):
         self.start_update_check(auto=True)
         if not (self.cfg.get("token") or "").strip():
             self.flash("محتاج مفتاح الكمبيوتر الأول — من إعدادات الموقع", ACCENT, 12)
-            try:
-                self.key_entry.focus_set()
-            except Exception:
-                pass
+            self.ui_call(self.open_settings)
 
     def loop(self):
         last = time.time()
@@ -2929,16 +3049,16 @@ class App(object):
         rows = list(reversed(self.history[-5:]))
         if not rows:
             tk.Label(self.rows_box, text="لسه مفيش جلسات متسجلة", bg=PANEL, fg=MUTED,
-                     font=("Segoe UI", 9), anchor="e").pack(fill="x")
+                     font=(FONT_FAMILY, 9), anchor="e").pack(fill="x")
             return
         for h in rows:
             r = tk.Frame(self.rows_box, bg=PANEL)
             r.pack(fill="x", pady=2)
-            tk.Label(r, text=str(h.get("game") or ""), bg=PANEL, fg=TEXT, font=("Segoe UI", 9),
+            tk.Label(r, text=str(h.get("game") or ""), bg=PANEL, fg=TEXT, font=(FONT_FAMILY, 9),
                      anchor="e").pack(side="right")
             tk.Label(r, text="%s  ·  %s" % (fmt_hm(int(h.get("seconds") or 0)),
                                             fmt_when(float(h.get("end") or 0))),
-                     bg=PANEL, fg=MUTED, font=("Consolas", 8), anchor="w").pack(side="left")
+                     bg=PANEL, fg=MUTED, font=(FONT_MONO, 8), anchor="w").pack(side="left")
 
     # -- الأزرار -------------------------------------------------------
     def on_save(self):
@@ -2996,16 +3116,19 @@ class App(object):
         if not hasattr(self, "sdir_lbl"):
             return
         if not game:
-            self.sdir_lbl.config(text="مش متحدد · افتح لعبة الأول", fg=MUTED)
+            self.sdir_lbl.config(text="الحفظ بيتحدد لوحده أول ما تفتح لعبة", fg=MUTED)
+            self.sdir_btn.config(text="")
             return
-        path, how = self.tracker.save_dir_best_peek(game)
+        path, _how = self.tracker.save_dir_best_peek(game)
         if path:
-            tail = "  ·  لقيتها لوحدي" if how == "auto" else ""
-            self.sdir_lbl.config(text=path + tail, fg=TEXT)
+            self.sdir_lbl.config(text="الحفظ: " + path, fg=MUTED)
+            self.sdir_btn.config(text="بيترفع لوحده بعد كل جلسة")
         elif self.tracker.save_looking.get(_norm_name(game)):
             self.sdir_lbl.config(text="بدور على فولدر حفظ " + game + "…", fg=MUTED)
+            self.sdir_btn.config(text="")
         else:
-            self.sdir_lbl.config(text="مش متحدد لـ " + game, fg=MUTED)
+            self.sdir_lbl.config(text="مش لاقي فولدر حفظ " + game, fg=MUTED)
+            self.sdir_btn.config(text="اختار الفولدر")
 
     def on_pick_savedir(self):
         from tkinter import filedialog
