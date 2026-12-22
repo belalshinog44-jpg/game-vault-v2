@@ -23,13 +23,27 @@
 .pcrmeta a{color:var(--mu)}
 .pcrthumb{width:56px;height:56px;border-radius:8px;background:var(--b2);display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex:0 0 auto;overflow:hidden}
 .pcrthumb img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* feed rows: compact, content-height, no giant card */
+.box.pcr{padding:8px 10px;margin-bottom:8px;border-radius:12px;background:var(--card)}
+.pcr .pcrrow{gap:8px;align-items:center}
+.pcr .pcrv{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:24px;flex:0 0 auto;padding:0 2px}
+.pcr .pcrv button{background:0;border:0;padding:0 2px;min-height:16px;line-height:1;font-size:.62rem;color:var(--mu)}
+.pcr .pcrv button.on{color:var(--p)}
+.pcr .pcrv .sc{font-size:.76rem;font-weight:700;line-height:1.1;unicode-bidi:isolate;direction:ltr}
+.pcr .pcrmain{flex:1 1 auto;min-width:0}
+.pcr .pcrmain .ptitle{font-size:.92rem;font-weight:600;line-height:1.3;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pcr .pcrmeta,.pcr .pcrmeta a{margin-top:2px;font-size:.7rem;line-height:1.2;color:var(--mu)}
+.pcr .pcrmeta span{background:none;border-radius:0;padding:0;font-size:.7rem;color:var(--mu)}
+.pcr .pcrmeta .tag{background:var(--in);border-radius:999px;padding:1px 7px;font-size:.66rem}
+.pcr .pcrthumb{width:56px;height:56px;align-self:center;border-radius:8px}
 </style>
 <script>(function(){try{if(localStorage.getItem("gv_lang")==="en"){var h=document.documentElement;h.setAttribute("dir","ltr");h.setAttribute("lang","en");h.className="tr-wait"}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-22-14";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-22-15";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2622,7 +2636,7 @@ function compactCard(post,data){
   +'<div class="pcrrow">'
   +'<div class="pcrv">'
   +'<button data-vote="'+id+'" data-k="p" data-v="1" aria-label="تصويت لأعلى" class="'+(mine===1?'on':'')+'">▲</button>'
-  +'<span class="sc">'+score+'</span>'
+  +'<span class="sc ltr">'+iso(score)+'</span>'
   +'<button data-vote="'+id+'" data-k="p" data-v="-1" aria-label="تصويت لأسفل" class="'+(mine===-1?'on':'')+'">▼</button>'
   +'</div>'
   +'<div class="pcrmain">'

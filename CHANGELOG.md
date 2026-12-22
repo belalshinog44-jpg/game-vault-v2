@@ -4,6 +4,7 @@ Every change to the site is logged here with its date, newest at the top. Dates 
 
 ## 2026-12-22 (Tuesday)
 
+- The feed row got tight: it is only as tall as the post needs, the vote arrows and the score sit together inside the card with room from the edge, the score shows its sign in the right place, and the author, age and comment count read as one small line instead of floating pills. A post with a picture gets a fixed small thumbnail on the side.
 - The post list reads like a feed now: one compact row per post, the title first, the author, age and comment count under it, votes on the side, and a small picture when the post has one. Tap the row to open the post.
 - On a game page the cover fills the width of the screen, and tapping it opens it full screen like a post image.
 - Save files are one compact row each now: the save name and its game. Tap a row to see the size, date, play hours and the buttons; one row opens at a time. The game page list matches.
