@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-22-9";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-22-10";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -641,8 +641,6 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 <div class="box"><div class="row" style="justify-content:space-between"><h3 style="margin:0">ملفاتي <span id="mysavecount" class="mu"></span></h3><button class="g sm" id="msrld">تحديث</button></div>
 <div id="mysaves2" style="margin-top:8px"><div class="skel"></div><div class="skel" style="width:70%"></div></div></div>
 <div class="box"><h3>أكتر أنواع بتحبها</h3><div id="genrebars" style="margin-top:8px"></div></div>
-<div class="box"><button class="g" id="sharep" style="width:100%">🔗 شارك بروفايلي</button></div>
-<div class="box"><div class="row" style="justify-content:space-between"><span class="mu">عايز تخرج من الحساب؟</span><button class="g" id="out">خروج</button></div></div>
 </div>
 
 <div id="ptstats" class="hide"><div class="box"><h3>إحصائياتي</h3><div id="stats" style="margin-top:8px"></div></div>
@@ -743,6 +741,7 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 <div class="srow"><span class="sl">اللغة</span><div class="seg langseg" id="langSeg"><button data-l="ar">العربية</button><button data-l="en">English</button></div></div>
 <div class="srow"><span class="sl">الثيم</span><button class="g sctl" id="thOpen"><span id="thNow">غامق</span> ›</button></div>
 <div class="srow"><span class="sl">حجم الخط</span><div class="seg langseg" id="fsSeg"><button id="fs1">عادي</button><button id="fs2">كبير</button></div></div>
+<div class="srow"><span class="sl">الحساب</span><button class="g sctl" id="out">خروج</button></div>
 </div>
 <div class="setpane hide" data-sp="play">
 <div class="srow"><span class="sl">البرنامج</span><a class="pbtn primary sctl" id="ptDl" href="https://github.com/belalshinog44-jpg/game-vault-v2/releases/latest/download/GameLockerTracker.exe" rel="noopener">⬇️ تحميل (19 م.ب)</a></div>
@@ -2839,7 +2838,6 @@ $('pSave').onclick=async()=>{
   toast('اتحفظ');paintMe();renderProfile();$('epm').classList.remove('on');
  }catch(e){toast(errMsg(e))}
 };
-$('sharep').onclick=()=>{const u=location.origin+location.pathname+'?u='+me.uid;shareLink('شوف بروفايلي على نقطة حفظ:',u)};
 $('pColors').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;me.color=b.dataset.c;
  [...$('pColors').children].forEach(x=>x.classList.toggle('on',x===b));
  $('pPrev').style.color=me.color;$('pname').innerHTML=nameHtml(me);paintMe()};
