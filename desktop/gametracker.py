@@ -23,7 +23,7 @@ import uuid
 
 APP_NAME = "GameLockerPlaytime"
 APP_TITLE = "نقطة حفظ — وقت اللعب"
-VERSION = "2.4.0"
+VERSION = "2.4.1"
 SITE = "https://belalshinog44-jpg.github.io/game-vault-v2/"
 LOCK_PORT = 50177
 
@@ -40,7 +40,6 @@ DEFAULT_CFG = {
     "send_interval_seconds": 30,  # بين كل محاولة رفع والتانية لو فشلت
     "autostart": False,
     "save_dirs": {},
-    "save_cap_mb": 30,
     "game_roots": [],           # فولدرات زيادة فيها ألعاب
     "ignore_exe": [],           # برامج زيادة تتجاهل
     "last_ok": "",
@@ -104,11 +103,32 @@ def load_cfg():
     return cfg
 
 
+_IO_LOCK = threading.Lock()
+
+
+def _atomic_write(path, text):
+    """ملف مؤقت باسم مختلف كل مرة، وبعدين استبدال مرة واحدة.
+
+    الواجهة والخيط اللي بيعد بيكتبوا الإعدادات في نفس الوقت، ولو الاتنين
+    استخدموا نفس الملف المؤقت ممكن الملف يتكتب نصين ويضيع المفتاح.
+    """
+    tmp = "%s.%s.tmp" % (path, uuid.uuid4().hex[:8])
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+
+
 def save_cfg(cfg):
-    tmp = CFG_PATH + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, CFG_PATH)
+    text = json.dumps(cfg, ensure_ascii=False, indent=2)
+    with _IO_LOCK:
+        _atomic_write(CFG_PATH, text)
 
 
 def _load_list(path, cap):
@@ -121,10 +141,9 @@ def _load_list(path, cap):
 
 
 def _save_list(path, rows, cap):
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(rows[-cap:], f, ensure_ascii=False)
-    os.replace(tmp, path)
+    text = json.dumps(rows[-cap:], ensure_ascii=False)
+    with _IO_LOCK:
+        _atomic_write(path, text)
 
 
 def load_active():
@@ -138,10 +157,9 @@ def load_active():
 
 def save_active(active):
     try:
-        tmp = ACTIVE_PATH + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(active, f, ensure_ascii=False)
-        os.replace(tmp, ACTIVE_PATH)
+        text = json.dumps(active, ensure_ascii=False)
+        with _IO_LOCK:
+            _atomic_write(ACTIVE_PATH, text)
     except (OSError, ValueError):
         pass
 
@@ -1077,6 +1095,7 @@ def auto_save_dir(game, cfg=None, peek=False):
     if cached and now - cached[1] < 900:
         return cached[0]
     if peek:
+        # من غير قراية ديسك: اللي اتلقى قبل كده بس، وإلا سيب الخلفية تدوّر
         return ""
     best = ""
     try:
@@ -1088,81 +1107,6 @@ def auto_save_dir(game, cfg=None, peek=False):
     _SAVE_CACHE[key] = (best, now)
     return best
 
-
-def folder_size(path, cap):
-    """حجم الفولدر، ويقف عند الحد ويرجّع None لو عدّاه."""
-    total = 0
-    for base, _dirs, files in os.walk(path):
-        for f in files:
-            try:
-                total += os.path.getsize(os.path.join(base, f))
-            except OSError:
-                continue
-            if total > cap:
-                return None
-    return total
-
-
-def zip_folder(path, dest, cap):
-    """يضغط الفولدر في ملف zip. يرجّع (مسار, حجم) أو (None, سبب)."""
-    import zipfile
-    if not os.path.isdir(path):
-        return None, "الفولدر مش موجود"
-    size = folder_size(path, cap)
-    if size is None:
-        return None, "كبير"
-    try:
-        tmp = dest + ".part"
-        skip = set(os.path.abspath(x) for x in (dest, tmp))
-        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-            for base, _dirs, files in os.walk(path):
-                for f in files:
-                    full = os.path.join(base, f)
-                    if os.path.abspath(full) in skip:
-                        continue
-                    rel = os.path.relpath(full, path)
-                    try:
-                        z.write(full, rel)
-                    except OSError:
-                        continue
-        os.replace(tmp, dest)
-        return dest, os.path.getsize(dest)
-    except (OSError, RuntimeError) as e:
-        log("zip failed %r" % (e,))
-        return None, "خطأ في الضغط"
-
-
-def upload_save(cfg, zip_path, name, game):
-    """يرفع ملف الحفظ لحسابه على الموقع. يرجّع (ok, تفاصيل)."""
-    tok = (cfg.get("token") or "").strip()
-    if not tok:
-        return False, "no_token"
-    base = (cfg.get("worker_url") or cfg["supabase_url"].rstrip("/") + "/functions/v1/save-files").rstrip("/")
-    size = os.path.getsize(zip_path)
-    # البوابة بتقبل بس مفتاح المشروع في Authorization، ومفتاح الجهاز بيروح في هيدر لوحده
-    headers = {"Authorization": "Bearer " + (cfg.get("supabase_key") or ""), "X-Device-Token": tok}
-    ok, info = http_post_json(base + "/sign-upload",
-                             {"name": name, "size": size, "type": "application/zip", "game": game},
-                             headers, timeout=25)
-    if not ok:
-        return False, str(info)
-    url = info.get("url") if isinstance(info, dict) else None
-    key = info.get("key") if isinstance(info, dict) else None
-    if not url:
-        return False, "no_url"
-    import urllib.error
-    import urllib.request
-    try:
-        with open(zip_path, "rb") as f:
-            data = f.read()
-        req = urllib.request.Request(url, data=data, method="PUT")
-        req.add_header("Content-Type", "application/zip")
-        with urllib.request.urlopen(req, timeout=60) as r:
-            if r.status >= 300:
-                return False, "put_%s" % r.status
-    except Exception as e:
-        return False, "net %r" % (e,)
-    return True, {"key": key, "size": size}
 
 
 # ------------------------------------------------------------------ الرفع للموقع
@@ -1394,7 +1338,7 @@ def swap_with_helper(new_path, target, run=True):
     """خطة الاحتياط: ملف bat صغير يستنى البرنامج يقفل، يستبدل، ويفتحه تاني."""
     bat = os.path.join(os.path.dirname(target) or ".", "checkpoint-update.bat")
     try:
-        with open(bat, "w", encoding="ascii", errors="ignore") as f:
+        with open(bat, "w", encoding=_bat_encoding(), errors="ignore") as f:
             f.write(_swap_helper_script(new_path, target))
     except OSError as e:
         return False, "helper %r" % (e,)
@@ -1437,16 +1381,48 @@ def swap_exe(new_path, target=None, run_helper=True):
     return True, "swap"
 
 
-def restart_self(target=None):
+def _bat_encoding():
+    """cmd بيتعامل مع ترميز ويندوز القديم؛ العربي في مسار المستخدم لازم يتكتب بيه."""
+    return "mbcs" if os.name == "nt" else "utf-8"
+
+
+def _relaunch_script(target, pid):
+    """bat صغير يستنى العملية القديمة تقفل خالص، وبعدين يفتح النسخة الجديدة.
+
+    لو فتحناها على طول، القديمة بتكون لسه ماسكة بورت النسخة الواحدة،
+    والجديدة بتطلع «البرنامج شغال بالفعل» وتقفل، ويبقى مفيش حاجة شغالة.
+    """
+    return (
+        "@echo off\r\n"
+        ":wait\r\n"
+        "tasklist /FI \"PID eq %d\" 2>nul | find \"%d\" >nul\r\n"
+        "if not errorlevel 1 (\r\n"
+        "  ping 127.0.0.1 -n 2 >nul\r\n"
+        "  goto wait\r\n"
+        ")\r\n"
+        "start \"\" \"%s\"\r\n"
+        "del \"%%~f0\"\r\n" % (int(pid), int(pid), target)
+    )
+
+
+def relaunch_after_exit(target=None, pid=None):
+    """بعد التحديث: افتح النسخة الجديدة أول ما البرنامج الحالي يقفل."""
     target = target or sys.executable
+    pid = pid or os.getpid()
+    bat = os.path.join(BASE, "checkpoint-restart.bat")
+    try:
+        with open(bat, "w", encoding=_bat_encoding(), errors="ignore") as f:
+            f.write(_relaunch_script(target, pid))
+    except OSError as e:
+        return False, "restart bat %r" % (e,)
     try:
         import subprocess
-        subprocess.Popen([target], close_fds=True,
-                         cwd=os.path.dirname(target) or None)
-        return True
+        subprocess.Popen(["cmd", "/c", bat], creationflags=0x08000000,
+                         close_fds=True, cwd=os.path.dirname(target) or None)
+        return True, bat
     except Exception as e:
-        log("restart failed %r" % (e,))
-        return False
+        log("relaunch failed %r" % (e,))
+        return False, "restart run %r" % (e,)
 
 
 def _say(msg, out=None):
@@ -1537,6 +1513,29 @@ class Tracker(object):
         self.backoff = 0
         self.live = {"state": None, "at": 0.0, "try": 0.0, "game": "", "backoff": 0}
         self.on_event = on_event or (lambda kind, data: None)
+        self._recover_after_stop()
+
+    def _recover_after_stop(self):
+        """جلسة مفتوحة من مرة قبل كده (البرنامج قفل أو الجهاز نام) تتقفل عند آخر نبضة.
+
+        من غير ده، أول تشغيل بعد انقطاع كان بيحسب الوقت اللي البرنامج كان
+        قافل فيه كله وقت لعب.
+        """
+        if not self.active:
+            return
+        now = time.time()
+        gap = max(120.0, float(self.cfg.get("poll_seconds") or 5) * 6)
+        for key, s in list(self.active.items()):
+            try:
+                last = float(s.get("last") or s.get("start") or 0)
+            except (TypeError, ValueError):
+                last = 0.0
+            if not last or now - last <= gap:
+                continue
+            self.active.pop(key, None)
+            s["end"] = last
+            self.pending[key] = s
+            log("session recovered after a stop: %s, ended at the last heartbeat" % (s.get("game"),))
 
     def _new_session(self, key, info, start):
         return {
@@ -1595,7 +1594,6 @@ class Tracker(object):
             self.queue.append(row)
             save_queue(self.queue)
             self.on_event("queued", {"game": s["game"], "seconds": secs, "row": row})
-            self.maybe_save_upload(s["game"])
         self._persist(now)
         self.flush(now)
         self.presence(now)
@@ -1626,8 +1624,10 @@ class Tracker(object):
             self.on_event("sent", {"n": int(info.get("accepted") or 0), "rows": batch})
         else:
             code = str(info)
-            poison = code in ("rejected", "bad_rows", "bad_reply", "http_400", "http_422")
-            if poison and len(self.queue) > 1:
+            # صف السيرفر رافضه بنفسه (مش مشكلة نت ولا مفتاح): لو سيبنا الصف ده
+            # في الطابور، كل محاولة بعد كده هترجع نفس الرفض للأبد.
+            poison = code in ("bad_rows", "http_400", "http_422")
+            if poison and self.queue:
                 bad = self.queue.pop(0)
                 save_queue(self.queue)
                 log("dropped a row the server refuses: %r (%s)" % (bad.get("id"), code))
@@ -1663,6 +1663,9 @@ class Tracker(object):
             if now - float(self.live.get("try") or 0) < wait:
                 return
             if state == self.live.get("state") and now - float(self.live.get("at") or 0) < interval:
+                return
+            # «وقفت» بتتبعت مرة واحدة بس لما اللعبة تقفل، مش كل شوية واللاعب مش بيلعب
+            if state == "stop" and self.live.get("state") == "stop":
                 return
         self.live["try"] = now
         ok, info = presence_ping(self.cfg, game, state)
@@ -1715,39 +1718,12 @@ class Tracker(object):
         auto = auto_save_dir(game, self.cfg)
         return (auto, "auto") if auto else ("", "")
 
-    def maybe_save_upload(self, game):
-        """بعد ما الجلسة تقفل: اضغط مجلد الحفظ وارفعه، لو اللعبة ليها مجلد ومفيش لعبة شغالة."""
-        path = self.save_dir_best(game)[0]
-        if not path:
-            return
-        if self.active:
-            self.on_event("save_skip", {"game": game, "why": "في لعبة شغالة"})
-            return
-        cap = int(self.cfg.get("save_cap_mb") or 30) * 1024 * 1024
-
-        def work():
-            stamp = time.strftime("%Y-%m-%d %H-%M")
-            tmp = os.path.join(BASE, "upload.zip")
-            zp, info = zip_folder(path, tmp, cap)
-            if not zp:
-                self.on_event("save_fail", {"game": game,
-                                            "msg": "المجلد أكبر من %d ميجا" % (cap // 1048576)
-                                            if info == "كبير" else info})
-                return
-            ok, res = upload_save(self.cfg, zp, "%s - %s.zip" % (game, stamp), game)
-            try:
-                os.remove(zp)
-            except OSError:
-                pass
-            if ok:
-                self.on_event("save_ok", {"game": game, "size": res.get("size") if isinstance(res, dict) else 0})
-            else:
-                self.on_event("save_fail", {"game": game, "msg": str(res)})
-
-        threading.Thread(target=work, daemon=True).start()
-
     def running(self, now):
-        return [{"game": s["game"], "seconds": sess_secs(s, now)} for s in self.active.values()]
+        rows = [{"game": s["game"], "seconds": sess_secs(s, now),
+                 "start": float(s.get("start") or 0)} for s in self.active.values()]
+        # الأحدث الأول، عشان النافذة تعرض نفس اللعبة اللي الموقع بيقول عليها «بيلعب دلوقتي»
+        rows.sort(key=lambda r: -r["start"])
+        return rows
 
     def finish_all(self, now):
         """عند الخروج: اقفل الجلسات الشغالة والمعلّقة وأرفعها بأقصى محاولة."""
@@ -2182,7 +2158,7 @@ class App(object):
         self.game_time_lbl.pack(fill="x")
 
         # مجلد الحفظ بتاع اللعبة اللي شغالة
-        c1b = self._card(body, "ملف الحفظ بتاع اللعبة")
+        c1b = self._card(body, "مجلد الحفظ بتاع اللعبة")
         self.sdir_lbl = tk.Label(c1b, text="مش متحدد", bg=PANEL, fg=MUTED,
                                  font=("Segoe UI", 9), anchor="e", justify="right",
                                  wraplength=360)
@@ -2197,7 +2173,7 @@ class App(object):
                                    bg=BTN, fg=TEXT, relief="flat",
                                    font=("Segoe UI", 9), cursor="hand2", padx=10, pady=4)
         self.sfind_btn.pack(side="right", padx=(0, 6))
-        self.sdir_note = tk.Label(c1b, text="", bg=PANEL, fg=MUTED, font=("Segoe UI", 8),
+        self.sdir_note = tk.Label(c1b, text="الرفع من الموقع", bg=PANEL, fg=MUTED, font=("Segoe UI", 8),
                                   anchor="e", justify="right", wraplength=360)
         self.sdir_note.pack(fill="x", pady=(4, 0))
 
@@ -2358,6 +2334,7 @@ class App(object):
                 self.history.append({"id": r.get("id"), "game": r.get("game"),
                                      "seconds": int(r.get("seconds") or 0),
                                      "end": epoch_of(r.get("endedAt")) or time.time()})
+            self.history = self.history[-200:]
             save_history(self.history)
             self.flash("اترفع %d جلسة للموقع" % data.get("n", 0), OKC, 5)
         elif kind == "queued":
@@ -2366,13 +2343,8 @@ class App(object):
                 self.history.append({"id": row.get("id"), "game": row.get("game"),
                                      "seconds": int(row.get("seconds") or 0),
                                      "end": epoch_of(row.get("endedAt")) or time.time()})
+                self.history = self.history[-200:]
                 save_history(self.history)
-        elif kind == "save_ok":
-            self.flash("ملف حفظ %s اترفع (%s)" % (data.get("game"), fmt(int(data.get("size") or 0))), OKC, 6)
-        elif kind == "save_fail":
-            self.flash("ملف الحفظ مرفعش: " + str(data.get("msg") or ""), ERRC, 8)
-        elif kind == "save_skip":
-            self.flash("سيبته المرة دي: " + str(data.get("why") or ""), MUTED, 6)
         elif kind == "fail":
             self.flash("الرفع فشل (%s) — الجلسات محفوظة وهنعيد" % data.get("msg"), ERRC, 8)
         elif kind == "theme":
@@ -2634,8 +2606,13 @@ class App(object):
                 self.flash("مقدرتش أستبدل الملف (%s) — النسخة القديمة زي ما هي" % how, ERRC, 12)
                 return
             self.flash("التحديث جاهز — البرنامج هيفتح تاني لوحده", OKC, 8)
+            # مينفعش نفتح النسخة الجديدة قبل ما القديمة تقفل: القديمة ماسكة
+            # بورت النسخة الواحدة، فالجديدة كانت بتقول «البرنامج شغال بالفعل» وتقفل.
+            # (لو الاستبدال حصل بـ bat، الـ bat نفسه بيفتحها بعد ما يستبدل.)
             if how == "swap":
-                restart_self()
+                ok2, how2 = relaunch_after_exit()
+                if not ok2:
+                    self.flash("النسخة الجديدة اتسطبت — افتح البرنامج تاني بإيدك (%s)" % how2, MUTED, 20)
             self.ui_call(self.quit_app)
 
     def apply_theme(self, tid):
@@ -2860,7 +2837,7 @@ class App(object):
             self.flash("مش قادر يحفظ: %s" % e, ERRC, 8)
             return
         self.paint_savedir()
-        self.flash("اتحفظ: هرفع مجلد " + game + " بعد كل جلسة", OKC, 8)
+        self.flash("اتحفظ: ده مجلد حفظ " + game, OKC, 8)
 
     def on_find_savedir(self):
         game = self.current_game_name()
@@ -3026,34 +3003,46 @@ def selftest(out_path=None):
         save_queue(tr.queue)
         ok("queue persist") if len(load_queue()) == 1 else bad("queue persist")
 
-        # 6b) مجلدات الحفظ: الحجم، الضغط، الحد، وربط اللعبة بالفولدر
+        # 6b) مجلد الحفظ: الربط بين اسم اللعبة والفولدر
         try:
             import tempfile
-            import zipfile
             sd = tempfile.mkdtemp(prefix="saves-")
             os.makedirs(os.path.join(sd, "sub"))
             with open(os.path.join(sd, "slot1.sav"), "wb") as f:
                 f.write(b"x" * 4096)
-            with open(os.path.join(sd, "sub", "slot2.sav"), "wb") as f:
-                f.write(b"y" * 2048)
-            total = folder_size(sd, 10 * 1024 * 1024)
-            ok("save folder size") if total == 6144 else bad("save folder size", str(total))
-            zp = os.path.join(sd, "out.zip")
-            made, info = zip_folder(sd, zp, 10 * 1024 * 1024)
-            if made and os.path.getsize(made) > 0:
-                with zipfile.ZipFile(made) as z:
-                    names = sorted(z.namelist())
-                ok("save zip") if names == ["slot1.sav", "sub/slot2.sav"] else bad("save zip", str(names))
-            else:
-                bad("save zip", str(info))
-            capped, why = zip_folder(sd, os.path.join(sd, "big.zip"), 1024)
-            ok("save cap") if capped is None and why == "كبير" else bad("save cap", str(why))
             t2 = Tracker(dict(cfg, save_dirs={"Elden Ring": sd}))
             ok("save dir match") if t2.save_dir_for("eldenring") == sd else bad("save dir match")
             ok("save dir none") if t2.save_dir_for("FIFA 23") == "" else bad("save dir none")
             ok("find saves safe") if isinstance(find_save_candidates("zzzznotagame"), list) else bad("find saves safe")
+            ok("no dead save upload") if "upload_save" not in globals() else bad("no dead save upload")
         except Exception as e:
             bad("save folders", repr(e))
+
+        # 6ج) الواجهة والخيط اللي بيعد بيكتبوا الإعدادات في نفس الوقت
+        try:
+            import threading as _th
+            base_cfg = {"token": "gl_" + "d" * 30, "theme": "dark"}
+            errs = []
+
+            def _w(i):
+                try:
+                    for k in range(60):
+                        save_cfg(dict(base_cfg, last_ok=iso(1000 + i * 100 + k), note="x" * 200))
+                except Exception as e:
+                    errs.append(repr(e))
+
+            ths = [_th.Thread(target=_w, args=(i,)) for i in range(2)]
+            for t in ths:
+                t.start()
+            for t in ths:
+                t.join()
+            got_cfg = load_cfg()
+            if not errs and got_cfg.get("token") == base_cfg["token"]:
+                ok("config writes from two threads")
+            else:
+                bad("config writes from two threads", "%r %r" % (errs, got_cfg.get("token")))
+        except Exception as e:
+            bad("config writes from two threads", repr(e))
 
         # 7) الرفع بمفتاح غلط -> الموقع يرفض
         bad_cfg = dict(cfg)
@@ -3097,13 +3086,74 @@ def selftest(out_path=None):
             t3.tick(2150.0, {})
             want = [("Elden Ring", "play"), ("Elden Ring", "play"), ("", "stop")]
             ok("live heartbeat", repr(calls)) if calls == want else bad("live heartbeat", repr(calls))
-            t3.finish_all(2200.0)
+            t3.tick(2400.0, {})
+            ok("no repeated stop") if len(calls) == 3 else bad("no repeated stop", repr(calls))
+            t3.finish_all(2500.0)
             ok("live stops on quit") if calls and calls[-1] == ("", "stop") else bad("live stops on quit", repr(calls))
         except Exception as e:
             bad("live heartbeat", repr(e))
         finally:
             globals()["presence_ping"] = real_ping
             globals()["upload"] = real_up
+
+        # 8د) الجهاز قفل والبرنامج كان شغال: الجلسة تتقفل عند آخر نبضة مش عند التشغيل
+        try:
+            now = time.time()
+            save_active({"eldenring": {"id": "s1", "key": "eldenring", "game": "Elden Ring",
+                                       "exe": "eldenring.exe", "start": now - 7200,
+                                       "last": now - 3600, "pid": [1]}})
+            t4 = Tracker(dict(cfg, token="", min_seconds=1, merge_seconds=10))
+            t4.queue = []
+            if "eldenring" in t4.pending and not t4.active:
+                ok("crash recovery pending")
+            else:
+                bad("crash recovery pending", repr((t4.active, t4.pending)))
+            t4.tick(now, {})
+            secs = int(t4.queue[0]["seconds"]) if t4.queue else -1
+            ok("crash recovery seconds", "seconds=%s" % secs) if secs == 3600 else bad("crash recovery seconds", str(secs))
+            save_active({"eldenring": {"id": "s2", "key": "eldenring", "game": "Elden Ring",
+                                       "exe": "eldenring.exe", "start": now - 600,
+                                       "last": now - 5, "pid": [1]}})
+            t5 = Tracker(dict(cfg, token="", min_seconds=1))
+            ok("recent session stays open") if t5.active and not t5.pending else bad("recent session stays open", repr((t5.active, t5.pending)))
+            save_active({})
+        except Exception as e:
+            bad("crash recovery", repr(e))
+
+        # 8هـ) صف السيرفر رافضه لوحده يتشال، ومشكلة النت ما تشيلش حاجة
+        try:
+            real_up2 = globals()["upload"]
+            row1 = {"id": "bad1", "game": "X", "key": "x", "exe": "", "seconds": 60,
+                    "startedAt": iso(1000), "endedAt": iso(1060), "src": "tracker"}
+            pq = dict(cfg, token="gl_" + "c" * 30, send_interval_seconds=0, min_seconds=1, merge_seconds=10)
+            t6 = Tracker(pq)
+            try:
+                globals()["upload"] = lambda c, rows: (False, "bad_rows")
+                t6.queue = [dict(row1)]
+                t6.backoff = 0
+                t6.flush(10 ** 6)
+                ok("poison row dropped") if not t6.queue else bad("poison row dropped", repr(t6.queue))
+                globals()["upload"] = lambda c, rows: (False, "net")
+                t6.queue = [dict(row1, id="net1")]
+                t6.backoff = 0
+                t6.flush(2 * 10 ** 6)
+                ok("network row kept") if len(t6.queue) == 1 else bad("network row kept", repr(t6.queue))
+            finally:
+                globals()["upload"] = real_up2
+                save_queue([])
+        except Exception as e:
+            bad("poison row", repr(e))
+
+        # 8و) النافذة بتعرض أحدث لعبة مفتوحة
+        try:
+            t7 = Tracker(dict(cfg, token=""))
+            t7.active = {"a": {"game": "Old", "start": 100, "key": "old", "exe": ""},
+                         "b": {"game": "New", "start": 200, "key": "new", "exe": ""}}
+            rows7 = t7.running(260.0)
+            ok("newest session first") if rows7 and rows7[0]["game"] == "New" else bad("newest session first", repr(rows7))
+            save_active({})
+        except Exception as e:
+            bad("newest session first", repr(e))
 
         # 9) قفل النسخة الواحدة
         s1 = take_lock()
@@ -3329,6 +3379,16 @@ def selftest(out_path=None):
             txt = open(bat, encoding="ascii", errors="ignore").read() if okk else ""
             ok("swap helper script") if ("move /Y" in txt and "start" in txt) else bad("swap helper script", txt[:60])
             ok("swap keeps old") if os.path.exists(a1 + ".old") else bad("swap keeps old")
+            # بعد التحديث: النسخة الجديدة تفتح بعد ما القديمة تقفل، مش قبلها
+            rl = _relaunch_script(r"C:\Tools\GameLockerTracker.exe", 4321)
+            if "PID eq 4321" in rl and "goto wait" in rl and 'start "" "C:\\Tools\\GameLockerTracker.exe"' in rl:
+                ok("relaunch waits for the old process")
+            else:
+                bad("relaunch waits for the old process", rl.replace("\r\n", " | ")[:160])
+            if "restart_self" not in globals():
+                ok("no early restart")
+            else:
+                bad("no early restart")
         except Exception as e:
             bad("update checks", repr(e))
 
