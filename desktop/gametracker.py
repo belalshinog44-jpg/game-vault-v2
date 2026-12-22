@@ -23,7 +23,7 @@ import uuid
 
 APP_NAME = "GameLockerPlaytime"
 APP_TITLE = "نقطة حفظ — وقت اللعب"
-VERSION = "2.4.1"
+VERSION = "2.4.2"
 SITE = "https://belalshinog44-jpg.github.io/game-vault-v2/"
 LOCK_PORT = 50177
 
@@ -40,6 +40,8 @@ DEFAULT_CFG = {
     "send_interval_seconds": 30,  # بين كل محاولة رفع والتانية لو فشلت
     "autostart": False,
     "save_dirs": {},
+    "save_cap_mb": 30,
+    "save_sig": {},
     "game_roots": [],           # فولدرات زيادة فيها ألعاب
     "ignore_exe": [],           # برامج زيادة تتجاهل
     "last_ok": "",
@@ -1109,6 +1111,128 @@ def auto_save_dir(game, cfg=None, peek=False):
 
 
 
+def folder_size(path, cap):
+    """حجم الفولدر، ويقف عند الحد ويرجّع None لو عدّاه."""
+    total = 0
+    for base, _dirs, files in os.walk(path):
+        for f in files:
+            try:
+                total += os.path.getsize(os.path.join(base, f))
+            except OSError:
+                continue
+            if total > cap:
+                return None
+    return total
+
+
+def dir_signature(path):
+    """بصمة سريعة للفولدر (أسماء وأحجام وتواريخ): لو ما اتغيرش مش محتاج نرفعه تاني."""
+    import hashlib
+    h = hashlib.sha1()
+    n = 0
+    for base, _dirs, files in os.walk(path):
+        for f in sorted(files):
+            full = os.path.join(base, f)
+            try:
+                st = os.stat(full)
+            except OSError:
+                continue
+            rel = os.path.relpath(full, path)
+            h.update(("%s|%d|%d\n" % (rel, st.st_size, int(st.st_mtime))).encode("utf-8", "replace"))
+            n += 1
+        if n > 800:
+            break
+    return h.hexdigest() if n else ""
+
+
+def zip_folder(path, dest, cap):
+    """يضغط الفولدر في ملف zip. يرجّع (مسار, حجم) أو (None, سبب)."""
+    import zipfile
+    if not os.path.isdir(path):
+        return None, "الفولدر مش موجود"
+    if folder_size(path, cap) is None:
+        return None, "كبير"
+    try:
+        tmp = dest + ".part"
+        skip = set(os.path.abspath(x) for x in (dest, tmp))
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+            for base, _dirs, files in os.walk(path):
+                for f in files:
+                    full = os.path.join(base, f)
+                    if os.path.abspath(full) in skip:
+                        continue
+                    try:
+                        z.write(full, os.path.relpath(full, path))
+                    except OSError:
+                        continue
+        os.replace(tmp, dest)
+        return dest, os.path.getsize(dest)
+    except (OSError, RuntimeError) as e:
+        log("zip failed %r" % (e,))
+        return None, "خطأ في الضغط"
+
+
+def upload_save(cfg, zip_path, name, game):
+    """يرفع ملف الحفظ بحساب صاحب مفتاح الكمبيوتر: توقيع -> رفع لـ B2 -> تسجيل على الموقع."""
+    import hashlib
+    import urllib.request
+    tok = (cfg.get("token") or "").strip()
+    if not tok:
+        return False, "no_token"
+    base = cfg["supabase_url"].rstrip("/") + "/functions/v1/save-files"
+    size = os.path.getsize(zip_path)
+    hdr = {"apikey": cfg.get("supabase_key") or "", "X-Device-Token": tok}
+    status, body = http_post_json(base + "/sign-upload",
+                                  {"name": name, "size": size, "type": "application/zip", "game": game},
+                                  hdr, timeout=25)
+    if status == 0:
+        return False, "net"
+    if status in (401, 403):
+        return False, "auth"
+    if status == 413:
+        return False, "big"
+    if status != 200:
+        return False, "http_%s" % status
+    try:
+        info = json.loads(body)
+    except ValueError:
+        return False, "bad_reply"
+    if not isinstance(info, dict) or not info.get("url") or not info.get("key"):
+        return False, str((info or {}).get("error") or "no_url")
+    key = info["key"]
+    try:
+        with open(zip_path, "rb") as f:
+            data = f.read()
+    except OSError as e:
+        return False, "read %r" % (e,)
+    req = urllib.request.Request(info["url"], data=data, method="PUT")
+    req.add_header("Content-Type", "application/zip")
+    try:
+        with urllib.request.urlopen(req, timeout=180) as r:
+            if r.status >= 300:
+                return False, "put_%s" % r.status
+    except Exception as e:
+        return False, "net %r" % (e,)
+    status, body = http_post_json(base + "/device-save",
+                                  {"key": key, "game": game, "name": name, "size": size,
+                                   "desc": "", "hours": 0, "vis": "friends", "gz": 0,
+                                   "sha": hashlib.sha256(data).hexdigest()},
+                                  hdr, timeout=25)
+    if status == 0:
+        return False, "net"
+    if status == 400:
+        return False, "game"
+    if status != 200:
+        return False, "save_http_%s" % status
+    try:
+        res = json.loads(body)
+    except ValueError:
+        return False, "bad_reply"
+    if not isinstance(res, dict) or not res.get("ok"):
+        return False, str((res or {}).get("error") or "rejected")
+    return True, {"key": key, "size": size, "id": res.get("id")}
+
+
 # ------------------------------------------------------------------ الرفع للموقع
 def http_post_json(url, payload, headers, timeout=20):
     import urllib.error
@@ -1134,6 +1258,10 @@ ERROR_AR = {
     "orphan_token": "المفتاح مش مربوط بحساب",
     "bad_rows": "بيانات الجلسة مش مظبوطة",
     "too_many": "جلسات كتير في مرة واحدة",
+    "auth": "المفتاح مش مقبول — اتأكد إنه شغال على الموقع",
+    "big": "الملف أكبر من 30 ميجا",
+    "game": "اللعبة مش موجودة على الموقع",
+    "no_url": "الموقع رفض طلب الرفع",
 }
 
 
@@ -1594,6 +1722,7 @@ class Tracker(object):
             self.queue.append(row)
             save_queue(self.queue)
             self.on_event("queued", {"game": s["game"], "seconds": secs, "row": row})
+            self.maybe_save_upload(s["game"])
         self._persist(now)
         self.flush(now)
         self.presence(now)
@@ -1717,6 +1846,52 @@ class Tracker(object):
             return manual, "manual"
         auto = auto_save_dir(game, self.cfg)
         return (auto, "auto") if auto else ("", "")
+
+    def maybe_save_upload(self, game):
+        """بعد ما الجلسة تقفل: لو مجلد الحفظ اتغير، اضغطه وارفعه لحساب صاحب المفتاح."""
+        if not (self.cfg.get("token") or "").strip():
+            return
+        path = self.save_dir_best(game)[0]
+        if not path or not os.path.isdir(path):
+            return
+        if self.active:
+            return
+        key = _norm_name(game)
+        sig = dir_signature(path)
+        if not sig:
+            return
+        if (self.cfg.get("save_sig") or {}).get(key) == sig:
+            return          # نفس الملفات زي آخر مرة: مفيش داعي نرفع تاني
+        cap = int(self.cfg.get("save_cap_mb") or 30) * 1024 * 1024
+
+        def work():
+            stamp = time.strftime("%Y-%m-%d %H-%M")
+            tmp = os.path.join(BASE, "upload.zip")
+            zp, info = zip_folder(path, tmp, cap)
+            if not zp:
+                self.on_event("save_fail", {"game": game,
+                                            "msg": "المجلد أكبر من %d ميجا" % (cap // 1048576)
+                                            if info == "كبير" else info})
+                return
+            ok, res = upload_save(self.cfg, zp, "%s - %s.zip" % (game, stamp), game)
+            try:
+                os.remove(zp)
+            except OSError:
+                pass
+            if ok:
+                sigs = dict(self.cfg.get("save_sig") or {})
+                sigs[key] = sig
+                self.cfg["save_sig"] = sigs
+                try:
+                    save_cfg(self.cfg)
+                except OSError:
+                    pass
+                self.on_event("save_ok", {"game": game,
+                                          "size": res.get("size") if isinstance(res, dict) else 0})
+            else:
+                self.on_event("save_fail", {"game": game, "msg": err_ar(str(res))})
+
+        threading.Thread(target=work, daemon=True).start()
 
     def running(self, now):
         rows = [{"game": s["game"], "seconds": sess_secs(s, now),
@@ -2028,6 +2203,15 @@ def fmt_clock(sec):
     return "%02d:%02d:%02d" % (sec // 3600, (sec % 3600) // 60, sec % 60)
 
 
+def fmt_size(n):
+    n = int(n or 0)
+    if n >= 1024 * 1024:
+        return "%.1f ميجا" % (n / 1048576.0)
+    if n >= 1024:
+        return "%d كيلو" % (n // 1024)
+    return "%d بايت" % n
+
+
 def fmt_when(epoch):
     try:
         return time.strftime("%d/%m  %H:%M", time.localtime(epoch))
@@ -2173,7 +2357,7 @@ class App(object):
                                    bg=BTN, fg=TEXT, relief="flat",
                                    font=("Segoe UI", 9), cursor="hand2", padx=10, pady=4)
         self.sfind_btn.pack(side="right", padx=(0, 6))
-        self.sdir_note = tk.Label(c1b, text="الرفع من الموقع", bg=PANEL, fg=MUTED, font=("Segoe UI", 8),
+        self.sdir_note = tk.Label(c1b, text="بيترفع لوحده بعد كل جلسة", bg=PANEL, fg=MUTED, font=("Segoe UI", 8),
                                   anchor="e", justify="right", wraplength=360)
         self.sdir_note.pack(fill="x", pady=(4, 0))
 
@@ -2345,6 +2529,10 @@ class App(object):
                                      "end": epoch_of(row.get("endedAt")) or time.time()})
                 self.history = self.history[-200:]
                 save_history(self.history)
+        elif kind == "save_ok":
+            self.flash("ملف حفظ %s اترفع (%s)" % (data.get("game"), fmt_size(data.get("size"))), OKC, 6)
+        elif kind == "save_fail":
+            self.flash("ملف الحفظ مرفعش: " + str(data.get("msg") or ""), ERRC, 8)
         elif kind == "fail":
             self.flash("الرفع فشل (%s) — الجلسات محفوظة وهنعيد" % data.get("msg"), ERRC, 8)
         elif kind == "theme":
@@ -2435,7 +2623,7 @@ class App(object):
         if demo:
             tk.Label(c3, text=found, bg=PANEL, fg=TEXT, font=("Consolas", 8), anchor="e",
                      wraplength=380, justify="right").pack(fill="x", pady=(3, 2))
-            tk.Label(c3, text="لقيتها لوحدي · ارفعها من الموقع", bg=PANEL, fg=OKC,
+            tk.Label(c3, text="لقيتها لوحدي · بتترفع بعد كل جلسة", bg=PANEL, fg=OKC,
                      font=("Segoe UI", 8), anchor="e").pack(fill="x")
         elif game and found:
             tk.Label(c3, text=found, bg=PANEL, fg=TEXT, font=("Consolas", 8), anchor="e",
@@ -2837,7 +3025,7 @@ class App(object):
             self.flash("مش قادر يحفظ: %s" % e, ERRC, 8)
             return
         self.paint_savedir()
-        self.flash("اتحفظ: ده مجلد حفظ " + game, OKC, 8)
+        self.flash("اتحفظ: هرفع مجلد " + game + " بعد كل جلسة", OKC, 8)
 
     def on_find_savedir(self):
         game = self.current_game_name()
@@ -3014,7 +3202,74 @@ def selftest(out_path=None):
             ok("save dir match") if t2.save_dir_for("eldenring") == sd else bad("save dir match")
             ok("save dir none") if t2.save_dir_for("FIFA 23") == "" else bad("save dir none")
             ok("find saves safe") if isinstance(find_save_candidates("zzzznotagame"), list) else bad("find saves safe")
-            ok("no dead save upload") if "upload_save" not in globals() else bad("no dead save upload")
+            import zipfile as _zf
+            with open(os.path.join(sd, "sub", "slot2.sav"), "wb") as f:
+                f.write(b"y" * 2048)
+            total = folder_size(sd, 10 * 1024 * 1024)
+            ok("save folder size") if total == 6144 else bad("save folder size", str(total))
+            zp = os.path.join(sd, "out.zip")
+            made, why = zip_folder(sd, zp, 10 * 1024 * 1024)
+            if made and os.path.getsize(made) > 0:
+                with _zf.ZipFile(made) as z:
+                    names = sorted(z.namelist())
+                ok("save zip") if names == ["slot1.sav", "sub/slot2.sav"] else bad("save zip", str(names))
+            else:
+                bad("save zip", str(why))
+            capped, why2 = zip_folder(sd, os.path.join(sd, "big.zip"), 1024)
+            ok("save cap") if capped is None and why2 == "كبير" else bad("save cap", str(why2))
+            sig1 = dir_signature(sd)
+            ok("folder signature") if len(sig1) == 40 else bad("folder signature", sig1)
+            with open(os.path.join(sd, "slot1.sav"), "ab") as f:
+                f.write(b"more")
+            ok("signature changes") if dir_signature(sd) != sig1 else bad("signature changes")
+            # الرفع: الترتيب توقيع -> رفع -> تسجيل، والمفتاح بيروح في هيدر لوحده
+            calls = []
+            real_post = globals()["http_post_json"]
+
+            def fake_post(url, payload, headers, timeout=20):
+                calls.append((url.split("/functions/v1/save-files")[-1], dict(headers), dict(payload)))
+                if url.endswith("/sign-upload"):
+                    return 200, json.dumps({"key": "b2/u/x/f.zip", "url": "http://127.0.0.1:9/nope"})
+                return 200, json.dumps({"ok": True, "id": "sid"})
+
+            globals()["http_post_json"] = fake_post
+            try:
+                okk, res = upload_save(dict(cfg, token="gl_" + "e" * 30), zp, "Elden Ring.zip", "Elden Ring")
+                ok("save upload tries the put") if (okk is False and str(res).startswith("net")) else bad("save upload tries the put", repr((okk, res)))
+                first = calls[0] if calls else ("", {}, {})
+                hdr_ok = first[1].get("X-Device-Token") == "gl_" + "e" * 30
+                body_ok = first[2].get("game") == "Elden Ring" and first[2].get("size") == os.path.getsize(zp)
+                ok("save upload request shape") if hdr_ok and body_ok else bad("save upload request shape", repr(first))
+                okk, res = upload_save(dict(cfg, token=""), zp, "x.zip", "Elden Ring")
+                ok("save upload needs key") if (okk is False and res == "no_token") else bad("save upload needs key", str(res))
+                globals()["http_post_json"] = lambda *a, **k: (401, '{"error":"auth"}')
+                okk, res = upload_save(dict(cfg, token="gl_" + "e" * 30), zp, "x.zip", "Elden Ring")
+                ok("save upload revoked key") if (okk is False and res == "auth") else bad("save upload revoked key", str(res))
+                globals()["http_post_json"] = lambda *a, **k: (413, '{"error":"size"}')
+                okk, res = upload_save(dict(cfg, token="gl_" + "e" * 30), zp, "x.zip", "Elden Ring")
+                ok("save upload too big") if (okk is False and res == "big") else bad("save upload too big", str(res))
+                globals()["http_post_json"] = lambda *a, **k: (200, '{"key":"k"}')
+                okk, res = upload_save(dict(cfg, token="gl_" + "e" * 30), zp, "x.zip", "Elden Ring")
+                ok("save upload no url") if (okk is False and res == "no_url") else bad("save upload no url", str(res))
+            finally:
+                globals()["http_post_json"] = real_post
+            # نفس الفولدر من غير تغيير: مش بنرفع تاني
+            sent = []
+            real_save = globals()["upload_save"]
+            globals()["upload_save"] = lambda *a, **k: (sent.append(1) or (True, {"size": 1}))
+            try:
+                tu = Tracker(dict(cfg, token="gl_" + "f" * 30, save_dirs={"Elden Ring": sd},
+                                  save_sig={"eldenring": dir_signature(sd)}))
+                tu.maybe_save_upload("Elden Ring")
+                import time as _t
+                _t.sleep(0.4)
+                ok("unchanged folder skipped") if not sent else bad("unchanged folder skipped", str(len(sent)))
+                tu.cfg["save_sig"] = {"eldenring": "old"}
+                tu.maybe_save_upload("Elden Ring")
+                _t.sleep(0.8)
+                ok("changed folder uploaded") if sent else bad("changed folder uploaded", str(len(sent)))
+            finally:
+                globals()["upload_save"] = real_save
         except Exception as e:
             bad("save folders", repr(e))
 
