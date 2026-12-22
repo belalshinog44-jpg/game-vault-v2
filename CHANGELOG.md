@@ -4,6 +4,7 @@ Every change to the site is logged here with its date, newest at the top. Dates 
 
 ## 2026-12-22 (Tuesday)
 
+- A game page shows the first two reviews; tapping the «الآراء» header opens the rest and tapping it again closes them. The number stays on the header.
 - Covers on the games page and on a game's page are sharp now: they come from Steam at a much bigger size than the small picture before, and a game with no picture there keeps the old one.
 - The game page reads like a Letterboxd page: the picture across the top, your rating out of five stars, «لعبتها» or «اتفرجت عليها», one box for your review, and the reviews under it.
 - A game card now shows the whole cover picture instead of a strip cut out of the middle of it.

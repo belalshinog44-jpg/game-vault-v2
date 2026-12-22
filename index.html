@@ -207,6 +207,9 @@ h3{font-size:1.02rem}
 .gseg button.on{background:var(--p);color:#fff;border-color:transparent}
 .revbox{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
 .revbox textarea{width:100%;min-height:62px;background:var(--in);border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:10px 12px;font:inherit;resize:vertical}
+#grevh{cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none}
+#grevh.more:after{content:'▾';font-size:.8rem;color:var(--mu);transition:transform .15s ease}
+#grevh.open:after{transform:rotate(180deg)}
 .rv{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .rv:last-child{border:0}
 .rv .rvb{flex:1 1 auto;min-width:0}
@@ -810,7 +813,7 @@ main#main>.foot{margin-top:auto}
 </div>
 <div class="gseg" id="gseen"><button data-s="played">لعبتها</button><button data-s="watched">اتفرجت عليها</button></div>
 <div class="revbox"><textarea id="rt" maxlength="300" placeholder="اكتب رأيك (اختياري)"></textarea><button id="rgo" class="wide">انشر رأيي</button></div>
-<h4>الآراء <span id="grevc" class="mu"></span></h4>
+<h4 id="grevh" role="button" tabindex="0">الآراء <span id="grevc" class="mu"></span></h4>
 <div id="revs" style="margin-bottom:10px"></div>
 <div class="savecard" id="gsave">
 <div class="svh"><span>💾</span><b>ملفات الحفظ</b><span class="mu" id="savenote"></span></div>
@@ -2024,7 +2027,7 @@ async function openGameCover(g){
 }
 async function openGame(id){
  const g=GMAP[id];if(!g)return;
- curGame=g;showModal('gm');
+ curGame=g;REVS_OPEN=false;showModal('gm');
  $('gt').textContent=g.title;
  $('gi').textContent=g.genre+(g.year?' · '+g.year:'')+(g.multiplayer?' · أونلاين':'');
  setGameCover(g);
@@ -2381,7 +2384,7 @@ function refreshSaves(){
 }
 
 /* ================= التقييمات ================= */
-let MYREV=null;
+let MYREV=null,REVLIST=[],REVS_OPEN=false;
 async function loadRevs(){
  const g=curGame;if(!g)return;
  $('revs').textContent='...';$('gavg').textContent='—';$('gcnt').textContent='';$('grevc').textContent='';
@@ -2403,15 +2406,23 @@ async function loadRevs(){
   paintStars();paintSeen();
   $('rt').value=MYREV?(MYREV.text||''):'';
   $('rgo').textContent=(MYREV&&MYREV.text)?'حدّث رأيي':'انشر رأيي';
-  const list=l.filter(x=>x.text);
-  $('grevc').textContent=list.length?'('+list.length+')':'';
-  $('revs').innerHTML=list.sort((a,b)=>((b.at&&b.at.seconds)||0)-((a.at&&a.at.seconds)||0)).map(function(x){
-   const stars=(+x.stars||0)>0?'<span class="rvs">'+'★'.repeat(+x.stars)+'</span>':'';
-   const st=x.played?'لعبتها':(x.watched?'اتفرجت عليها':'');
-   return '<div class="rv"><span class="av">'+esc((x.username||'?').slice(0,1).toUpperCase())+'</span><div class="rvb"><a href="#" class="rvn" data-u="'+esc(x.uid)+'">'+esc(x.username)+'</a> '+stars+(st?' <span class="rvm">'+st+'</span>':'')+'<div class="rvt">'+esc(x.text)+'</div></div></div>';
-  }).join('')||'<p class="mu">لسه مفيش آراء</p>';
+  REVLIST=l.filter(x=>x.text).sort((a,b)=>((b.at&&b.at.seconds)||0)-((a.at&&a.at.seconds)||0));
+  paintRevs();
  }catch(e){$('revs').textContent=''}
 }
+function paintRevs(){
+ const list=REVLIST||[];
+ $('grevc').textContent=list.length?'('+list.length+')':'';
+ const h=$('grevh');
+ if(h){h.classList.toggle('more',list.length>2);h.classList.toggle('open',REVS_OPEN&&list.length>2);h.setAttribute('aria-expanded',REVS_OPEN?'true':'false')}
+ const show=REVS_OPEN?list:list.slice(0,2);
+ $('revs').innerHTML=show.map(function(x){
+  const stars=(+x.stars||0)>0?'<span class="rvs">'+'★'.repeat(+x.stars)+'</span>':'';
+  const st=x.played?'لعبتها':(x.watched?'اتفرجت عليها':'');
+  return '<div class="rv"><span class="av">'+esc((x.username||'?').slice(0,1).toUpperCase())+'</span><div class="rvb"><a href="#" class="rvn" data-u="'+esc(x.uid)+'">'+esc(x.username)+'</a> '+stars+(st?' <span class="rvm">'+st+'</span>':'')+'<div class="rvt">'+esc(x.text)+'</div></div></div>';
+ }).join('')||'<p class="mu">لسه مفيش آراء</p>';
+}
+$('grevh').onclick=function(){if(REVLIST.length<=2)return;REVS_OPEN=!REVS_OPEN;paintRevs()};
 function paintStars(){
  const box=$('gstars');if(!box)return;
  const n=MYREV?(+MYREV.stars||0):0;
