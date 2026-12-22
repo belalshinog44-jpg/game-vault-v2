@@ -8,16 +8,28 @@
 .imgvx{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));inset-inline-end:12px;width:44px;height:44px;min-height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:1.1rem;z-index:121}
 .svrow{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0}
 .svhead{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;background:0;border:0;color:var(--tx);padding:10px 4px;text-align:start;min-height:44px;font:inherit}
-.svhead .f{font-weight:700}
+.svhead .f{font-weight:700;flex:0 0 auto}
 .svhead.on .f{color:var(--p)}
 .svbody{padding:2px 4px 10px}
+.pcr{padding:10px 12px}
+.pcrrow{display:flex;gap:10px;align-items:flex-start}
+.pcrv{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:30px;flex:0 0 auto}
+.pcrv button{background:0;padding:2px 4px;min-height:24px;font-size:.8rem;color:var(--mu);line-height:1}
+.pcrv button.on{color:var(--p)}
+.pcrv .sc{font-size:.8rem;font-weight:700;line-height:1}
+.pcrmain{flex:1 1 auto;min-width:0}
+.pcrmain .ptitle{font-size:.98rem;font-weight:700;line-height:1.35;margin:0}
+.pcrmeta{font-size:.75rem;margin-top:3px;display:flex;flex-wrap:wrap;align-items:center;gap:2px;color:var(--mu)}
+.pcrmeta a{color:var(--mu)}
+.pcrthumb{width:56px;height:56px;border-radius:8px;background:var(--b2);display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex:0 0 auto;overflow:hidden}
+.pcrthumb img{width:100%;height:100%;object-fit:cover;display:block}
 </style>
 <script>(function(){try{if(localStorage.getItem("gv_lang")==="en"){var h=document.documentElement;h.setAttribute("dir","ltr");h.setAttribute("lang","en");h.className="tr-wait"}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-22-13";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-22-14";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -76,7 +88,7 @@ input,select,textarea{background:var(--in);border:1px solid var(--line);border-r
 .gc .im{aspect-ratio:176/66;background:var(--ph);display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;font-weight:700;font-size:.85rem;overflow:hidden}
 .gc img{width:100%;height:100%;object-fit:cover;display:block}
 .cov{width:100%;height:100%;background-repeat:no-repeat;background-color:var(--ph)}
-.gbig{width:100%;max-width:231px;margin:0 auto 8px;aspect-ratio:176/66;border-radius:12px;background-repeat:no-repeat;background-color:var(--ph)}
+.gbig{width:100%;max-width:none;margin:0 0 8px;aspect-ratio:176/66;border-radius:12px;background-repeat:no-repeat;background-color:var(--ph);cursor:zoom-in}
 .gc .t{padding:6px 8px;font-size:.78rem;color:var(--mu);direction:ltr;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gc.done{border-color:var(--ok)}.gc .b{position:absolute;top:6px;left:6px;background:var(--ok);color:#06240f;border-radius:8px;padding:1px 7px;font-size:.75rem;font-weight:700}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -1827,13 +1839,24 @@ $('grid').onclick=e=>{const c=e.target.closest('.gc');if(c)openGame(+c.dataset.i
 $('gx').onclick=()=>$('gm').classList.remove('on');
 $('gm').onclick=e=>{if(e.target===$('gm'))$('gm').classList.remove('on')};
 
+async function openGameCover(g){
+ try{
+  const img=new Image();
+  img.src='cv'+g.s+'.webp?v='+COVER_V;
+  await new Promise(function(res,rej){img.onload=res;img.onerror=rej});
+  const w=Math.round(img.naturalWidth/10),h=Math.round(img.naturalHeight/10);
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  cv.getContext('2d').drawImage(img,g.c*w,g.r*h,w,h,0,0,w,h);
+  openViewer(cv.toDataURL('image/jpeg',.92));
+ }catch(e){toast('الصورة مش متاحة')}
+}
 async function openGame(id){
  const g=GMAP[id];if(!g)return;
  curGame=g;showModal('gm');
  $('gt').textContent=g.title;
  $('gi').textContent=g.genre+(g.year?' · '+g.year:'')+(g.multiplayer?' · أونلاين':'');
  const gb=$('gbig');const tc=tileCss(g);
- if(tc&&!S.saver){gb.setAttribute('style',tc);gb.classList.remove('hide')}else{gb.classList.add('hide')}
+ if(tc&&!S.saver){gb.setAttribute('style',tc);gb.classList.remove('hide');gb.onclick=function(){openGameCover(g)};gb.setAttribute('role','button');gb.setAttribute('tabindex','0')}else{gb.classList.add('hide')}
  const st=$('gsteam');
  st.classList.toggle('hide',!g.steamId);
  st.onclick=()=>{if(g.steamId)window.open('https://store.steampowered.com/app/'+g.steamId+'/','_blank')};
@@ -2589,18 +2612,51 @@ function compactCard(post,data){
  const p=post.p,id=post.id;
  const g=p.gameId?GMAP[p.gameId]:null;
  const score=voteScore(data.votes,id);
+ const mine=myVoteP(data.votes,id);
  const n=data.comments.filter(c=>c.parent===id).length;
- const u=users[p.uid]||{uid:p.uid,username:p.username};
- const first=String(p.title||String(p.text||'').split('\n')[0]).slice(0,90);
- return '<div class="box pc" data-open="'+id+'">'
-  +'<div class="row"><span class="pav">'+avHtml(u)+'</span><a href="#" data-u="'+esc(p.uid)+'" class="f">'+esc(p.username)+'</a><span class="mu">'+iso(ago(p.at))+'</span></div>'
+ const first=String(p.title||String(p.text||'').split('\n')[0]).slice(0,110);
+ const thumb=p.attKind==='image'
+  ?'<div class="pcrthumb" data-th="'+esc(id)+'" data-key="'+esc(p.attKey||'')+'">🖼</div>'
+  :(p.attKind?'<div class="pcrthumb">📎</div>':'');
+ return '<div class="box pc pcr" data-open="'+id+'">'
+  +'<div class="pcrrow">'
+  +'<div class="pcrv">'
+  +'<button data-vote="'+id+'" data-k="p" data-v="1" aria-label="تصويت لأعلى" class="'+(mine===1?'on':'')+'">▲</button>'
+  +'<span class="sc">'+score+'</span>'
+  +'<button data-vote="'+id+'" data-k="p" data-v="-1" aria-label="تصويت لأسفل" class="'+(mine===-1?'on':'')+'">▼</button>'
+  +'</div>'
+  +'<div class="pcrmain">'
   +'<div class="ptitle">'+esc(first||'(من غير نص)')+'</div>'
-  +'<div class="row pmeta">'+(g?'<span class="tag ltr">🎮 '+esc(g.title)+'</span>':'')+'<span class="mu">▲ '+score+'</span><span class="mu">💬 '+n+'</span>'+(p.attKind?'<span class="mu">'+(p.attKind==='image'?'🖼':'📎')+'</span>':'')+'</div></div>';
+  +'<div class="pmeta pcrmeta"><a href="#" data-u="'+esc(p.uid)+'">'+esc(p.username)+'</a><span class="mu"> · '+iso(ago(p.at))+'</span><span class="mu"> · 💬 '+n+'</span>'+(g?'<span class="tag ltr" style="margin-inline-start:6px">🎮 '+esc(g.title)+'</span>':'')+'</div>'
+  +'</div>'+thumb+'</div></div>';
+}
+function loadThumbs(){
+ const els=[...document.querySelectorAll('.pcrthumb[data-th]')].filter(e=>!e.dataset.done);
+ if(!els.length)return;
+ const load=function(el){
+  if(el.dataset.done)return;
+  el.dataset.done='1';
+  const id=el.dataset.th,key=el.dataset.key;
+  (async function(){
+   try{
+    let url='';
+    if(key){const bl=await wGet(key);url=URL.createObjectURL(bl)}
+    else{const m=await db.doc('posts/'+id+'/media/m').get();if(m.exists)url='data:image/jpeg;base64,'+m.data().data}
+    if(url)el.innerHTML='<img alt="" src="'+url+'">';
+   }catch(e){}
+  })();
+ };
+ if(!('IntersectionObserver' in window)){els.forEach(load);return}
+ const io=new IntersectionObserver(function(en){
+  en.forEach(function(x){if(x.isIntersecting){io.unobserve(x.target);load(x.target)}});
+ },{rootMargin:'200px'});
+ els.forEach(function(e){io.observe(e)});
 }
 function paintFeed(){
  if(!FEED_DATA)return;
  $('feed').innerHTML=FEED_DATA.posts.map(p=>compactCard(p,FEED_DATA)).join('')||'<div class="box mu">لسه مفيش حاجة هنا.<br>ارمي أول منشور وابدأ انت.</div>';
  $('more').classList.toggle('hide',!FEED_DATA.more);
+ try{loadThumbs()}catch(e){}
 }
 let PD_ID=null,BGUID=null;
 function paintPost(){
