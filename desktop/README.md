@@ -10,7 +10,7 @@ The time it sends shows up on your profile on the Checkpoint site: <https://bela
 - **Counts the session.** It looks at the running programs every few seconds and starts counting when a game opens. Sessions shorter than 30 seconds are dropped. If the same game reopens within 90 seconds, it continues the same session instead of starting a new one.
 - **Sends the session to your account.** When the game closes, the session (game name, start, end, seconds) goes to the site with your PC key, so the playtime lands on your profile.
 - **Works offline.** If the network is down, sessions wait in a local queue and upload on their own once the connection is back. Closing the program does not lose them.
-- **Backs up the save folder.** The tracker looks for the game's save folder on its own (Documents, My Games, Saved Games, AppData Roaming / Local / LocalLow, Steam user data, the game's install folder) or you pick the folder in the window. After a session it zips that folder (up to 30 MB) and uploads it to your account.
+- **Shows the save folder.** The tracker finds the game's save folder on its own (Documents, My Games, Saved Games, AppData Roaming / Local / LocalLow, Steam user data, the game's install folder) or you pick the folder in the window, so you know where the files are. Uploading a save file is done from the game page on the site, where you are signed in.
 - **Follows your site theme.** All ten site themes are built in. The one you picked on the site is used by the program, and it changes while the program is running.
 - **Tray and autostart.** The minimize button sends the window to the tray and the tracker keeps counting. "Open with Windows" starts it with the PC.
 
