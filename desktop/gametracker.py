@@ -2435,7 +2435,7 @@ class App(object):
         if demo:
             tk.Label(c3, text=found, bg=PANEL, fg=TEXT, font=("Consolas", 8), anchor="e",
                      wraplength=380, justify="right").pack(fill="x", pady=(3, 2))
-            tk.Label(c3, text="لقيتها لوحدي · اترفع بعد آخر جلسة", bg=PANEL, fg=OKC,
+            tk.Label(c3, text="لقيتها لوحدي · ارفعها من الموقع", bg=PANEL, fg=OKC,
                      font=("Segoe UI", 8), anchor="e").pack(fill="x")
         elif game and found:
             tk.Label(c3, text=found, bg=PANEL, fg=TEXT, font=("Consolas", 8), anchor="e",
