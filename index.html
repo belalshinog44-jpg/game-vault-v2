@@ -43,7 +43,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-22-15";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-22-16";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2084,7 +2084,7 @@ $('upvis').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;
  upVis=b.dataset.v;[...$('upvis').children].forEach(x=>x.classList.toggle('on',x===b))};
 $('upfile').onchange=e=>{
  const f=e.target.files[0];upFile=f||null;resetUpAsk();$('uperr').textContent='';
- $('upfileinfo').textContent=f?(f.name+' · '+fmt(f.size)):'';
+ $('upfileinfo').textContent=f?(f.name+' · '+iso(fmt(f.size))):'';
  if(f&&!$('upname').value)$('upname').value=f.name.replace(/\.[^.]+$/,'').slice(0,80);
 };
 $('upgo').onclick=async()=>{
@@ -2449,12 +2449,12 @@ function shrinkImage(file){
 $('pf').onchange=async e=>{
  const f=e.target.files[0];att=null;$('pfi').textContent='';if(!f)return;
  try{
-  if(f.type.startsWith('image/')){$('pfi').textContent='بجهز الصورة...';att=await shrinkImage(f);$('pfi').textContent='🖼 صورة جاهزة ('+fmt(att.size)+')'}
+  if(f.type.startsWith('image/')){$('pfi').textContent='بجهز الصورة...';att=await shrinkImage(f);$('pfi').textContent='🖼 صورة جاهزة ('+iso(fmt(att.size))+')'}
   else{
    if(!EXT.test(f.name))throw 'type';
    if(f.size>(B2ON?MAX_BIG:FILE_MAX))throw 'size';
    att=B2ON?{kind:'file',name:f.name.slice(0,80),size:f.size,blob:f}:{kind:'file',name:f.name.slice(0,80),size:f.size,data:b64(await f.arrayBuffer())};
-   $('pfi').textContent='📎 '+f.name+' ('+fmt(f.size)+')';
+   $('pfi').textContent='📎 '+f.name+' ('+iso(fmt(f.size))+')';
   }
  }catch(er){att=null;e.target.value='';$('pfi').textContent='';toast(er==='size'?(B2ON?'الملف أكبر من 25 ميجا':'الملف أكبر من 200 كيلوبايت'):er==='type'?'نوع الملف مش مسموح':'مقدرتش أجهز الصورة')}
 };
@@ -2574,7 +2574,7 @@ function postCard(post,data){
  +(g?'<span class="tag ltr">🎮 '+esc(g.title)+'</span>':'')
  +(p.title?'<div class="ptitle">'+esc(p.title)+'</div>':'')
  +(p.text?'<p style="margin:8px 0;white-space:pre-wrap;word-break:break-word">'+esc(p.text)+'</p>':'')
- +(p.attKind?'<button class="g" data-md="'+id+'" data-k="'+esc(p.attKind)+'"'+(p.attKey?' data-key="'+esc(p.attKey)+'"':'')+' data-n="'+esc(p.attName||'file')+'">'+(p.attKind==='image'?'🖼 عرض الصورة':'📎 '+esc(p.attName||'ملف'))+(p.attSize>0?' ('+fmt(p.attSize)+')':'')+'</button>':'')
+ +(p.attKind?'<button class="g" data-md="'+id+'" data-k="'+esc(p.attKind)+'"'+(p.attKey?' data-key="'+esc(p.attKey)+'"':'')+' data-n="'+esc(p.attName||'file')+'">'+(p.attKind==='image'?'🖼 عرض الصورة':'📎 '+esc(p.attName||'ملف'))+(p.attSize>0?' ('+iso(fmt(p.attSize))+')':'')+'</button>':'')
  +'<div class="row" style="margin-top:8px">'+voteRow('p',id,score,mine)+'<span class="mu">'+(total?total+' تعليق':'')+'</span></div>'
  +(thread.length?'<div style="margin-top:8px">'+thread.join('')+'</div>':'')
  +'<div class="row" style="margin-top:8px"><input class="f" maxlength="300" placeholder="اكتب تعليق" data-ci="'+id+'"><button data-cs="'+id+'">رد</button></div></div>';
@@ -3012,7 +3012,7 @@ async function renderStats(){
  const known=!!LS.get('mySaves',null);
  const saves=idx.filter(m=>!m.arch);
  const sz=saves.reduce((s,m)=>s+(+m.size||0),0);
- const kv=[['ألعاب خلصتها',done.size],['قائمة الأمنيات',wish.size],['ملفات الحفظ',known?saves.length:'—'],['مساحة الملفات',known?fmt(sz):'—'],['أصدقاء',friends.length],['حالات لعب',Object.keys(stat).length]];
+ const kv=[['ألعاب خلصتها',done.size],['قائمة الأمنيات',wish.size],['ملفات الحفظ',known?saves.length:'—'],['مساحة الملفات',known?iso(fmt(sz)):'—'],['أصدقاء',friends.length],['حالات لعب',Object.keys(stat).length]];
  $('stats').innerHTML='<div class="kv">'+kv.map(x=>'<div><b>'+esc(x[1])+'</b><span class="mu">'+esc(x[0])+'</span></div>').join('')+'</div>';
  const c={};
  [...done].forEach(id=>{const g=GMAP[id];if(!g)return;c[g.genre]=(c[g.genre]||0)+1});
