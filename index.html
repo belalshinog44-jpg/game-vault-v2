@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-22-5";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-22-6";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1777,6 +1777,26 @@ async function sha256(file){
  }catch(e){return ''}
 }
 
+/* ضغط ملفات الحفظ في المتصفح قبل الرفع (gzip) */
+const GZ_SKIP=/\.(zip|rar|7z|gz|xz|bz2|zst|tar|tgz|jpe?g|png|gif|webp|avif|heic|mp4|mov|mkv|webm|avi|mp3|m4a|aac|ogg|opus|flac|wav|woff2?|docx|xlsx|pptx|apk|jar)$/i;
+function gzOK(){return typeof CompressionStream==='function'&&typeof DecompressionStream==='function'}
+async function gzipBlob(b,type){
+ const o=await new Response(b.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+ return type?new Blob([o],{type:type}):o;
+}
+async function gunzipBlob(b){return await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob()}
+async function prepUpload(f){
+ if(!gzOK()||GZ_SKIP.test(f.name))return{blob:f,gz:false};
+ try{
+  const g=await gzipBlob(f,f.type||'');
+  if(g.size<f.size*0.92)return{blob:g,gz:true};
+ }catch(e){}
+ return{blob:f,gz:false};
+}
+async function unPk(v,blob){
+ if(!v||!v.gz)return blob;
+ try{return await gunzipBlob(blob)}catch(e){return blob}
+}
 function delSave(k){if(!k)return;if(String(k).indexOf('b2/')===0)return wDel(k).catch(function(){});return sbDel(k)}
 
 /* فهرس محلي لبيانات الملفات: عشان التطبيق ما ينزّلش محتوى الملفات كل مرة */
@@ -1877,13 +1897,15 @@ $('upgo').onclick=async()=>{
  const path=me.uid+'/'+id+'/'+(f.name.replace(/[^A-Za-z0-9._-]+/g,'_').slice(-64)||'save');
  try{
   const sha=f.size>8*1024*1024?'':await sha256(f);
+  btn.textContent='بيجهّز…';
+  const pz=await prepUpload(f),upF=pz.blob,gzf=pz.gz?1:0;
   btn.textContent='بيرفع…';
   let b2key='';
-  if(B2_SAVES){const up=await wUpload(f,'s',f.name,function(p){btn.textContent='بيرفع '+p+'%'});b2key=up.key}
-  else await sbUp(path,f);
-  const doc={gameId:curGame.id,name:nm,size:f.size,note:desc,desc:desc,hours:hours,vis:upVis,sha:sha,path:b2key?'':path,b2Key:b2key,at:TS()};
+  if(B2_SAVES){const up=await wUpload(upF,'s',f.name,function(p){btn.textContent='بيرفع '+p+'%'});b2key=up.key}
+  else await sbUp(path,upF);
+  const doc={gameId:curGame.id,name:nm,size:f.size,gz:gzf,csize:gzf?upF.size:0,note:desc,desc:desc,hours:hours,vis:upVis,sha:sha,path:b2key?'':path,b2Key:b2key,at:TS()};
   await db.doc('users/'+me.uid+'/saveFiles/'+id).set(doc);
-  idxUpsert({id:id,owner:me.uid,gameId:curGame.id,name:nm,size:f.size,note:desc,desc:desc,hours:hours,vis:upVis,sha:sha,arch:false,b2Key:b2key||path,at:Math.floor(Date.now()/1000)});
+  idxUpsert({id:id,owner:me.uid,gameId:curGame.id,name:nm,size:f.size,gz:gzf,note:desc,desc:desc,hours:hours,vis:upVis,sha:sha,arch:false,b2Key:b2key||path,at:Math.floor(Date.now()/1000)});
   const same=idxAll().filter(m=>m.gameId===curGame.id&&!m.arch&&m.name===nm&&m.id!==id).sort((a,b)=>(a.at||0)-(b.at||0));
   for(const m of same){
    await db.doc('users/'+me.uid+'/saveFiles/'+m.id).update({arch:true,archAt:TS()}).catch(()=>{});
@@ -1916,8 +1938,8 @@ async function downloadSave(o,id){
    const url=await sbUrl(v.path);
    const res=await fetch(url);
    if(!res.ok)throw{message:'الملف مش موجود'};
-   saveBlob(v.name,await res.blob());
-  }else if(v.b2Key){toast('بنزّل...');saveBlob(v.name,await wGet(v.b2Key))}
+   saveBlob(v.name,await unPk(v,await res.blob()));
+  }else if(v.b2Key){toast('بنزّل...');saveBlob(v.name,await unPk(v,await wGet(v.b2Key)))}
   else if(v.data)dl(v.name,v.data);
   else toast('الملف مش موجود');
  }catch(er){toast(typeof er==='string'?wErr(er):errMsg(er))}
@@ -3069,3 +3091,4 @@ start();
 </script>
 </body>
 </html>
+
