@@ -4,6 +4,9 @@ Every change to the site is logged here with its date, newest at the top. Dates 
 
 ## 2026-12-22 (Tuesday)
 
+- «بيلعب دلوقتي»: نقطة خضرا جنب اسم اللاعب وهو بيلعب، ومعاها اسم اللعبة، في البروفايل وصفحة اللاعبين. لو البرنامج قفل أو الجهاز نام، النقطة بتختفي لوحدها بعد ٣ دقايق.
+- إشعار في الجرس لما سعر لعبة في قائمة أمنياتك ينزل على ستيم. الموقع بيبص على الأسعار مرتين في اليوم، والألعاب اللي ملهاش سعر على ستيم بتتخطى.
+- برنامج وقت اللعب 2.4: بيبعت للموقع إنك بتلعب دلوقتي، وبطّله لما تقفل اللعبة.
 - Search on the games page got smarter, and the surface got calmer: narrower cards, less detail.
 - The search field now types Latin left to right, like any search field you're used to.
 - Old images and file versions that had piled up in the site files were removed, so the site loads lighter.

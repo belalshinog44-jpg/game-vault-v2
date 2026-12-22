@@ -1,0 +1,25 @@
+name: Wishlist price alerts
+# مرتين في اليوم: ٧:١٧ الصبح و٧:١٧ بالليل بتوقيت القاهرة (UTC+2)
+on:
+  schedule:
+    - cron: "17 5,17 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: price-alerts
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Steam prices
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check wishlist prices
+        run: python scripts/price_alerts.py

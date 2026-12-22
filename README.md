@@ -12,7 +12,7 @@ Not a store, and not a big platform. A simple place for three things.
 
 **Save files.** Every PC game has a file with your progress, and that's the file you lose when the machine gets formatted or the game gets deleted to free up space. You upload it, write its name, a short description and your play hours, and set who can download it: your friends only, or anyone. So if a friend is stuck at a hard part in a game you finished, he downloads your file and continues from where you got to instead of starting it over.
 
-**Your games.** Mark a game as finished, as on your wishlist, or as online and you play it with people. Rate it with stars and write what you think of it.
+**Your games.** Mark a game as finished, as on your wishlist, or as online and you play it with people. Rate it with stars and write what you think of it. The site checks the Steam price of every game on a wishlist twice a day and puts a notification in the bell when one drops. Games with no Steam page are skipped.
 
 **People.** A "Looking for players" page shows who's playing the same game and wants people to play with, with the contact they put there themselves. Profiles show playtime, the save files someone uploaded and their posts. Posts work like any social place: you write, you vote on what you like, and you comment on what you don't.
 
@@ -48,7 +48,7 @@ You set who sees each save file. "Friends only" means only your accepted friends
 
 ## The playtime tracker
 
-A small Windows app. You open the game, the app starts counting, and when you close the game it sends the session to the site, so your playtime shows on your profile without you counting anything yourself. It can also upload the game's save file after the session if you set it up that way. It connects to your account with a key you get from Settings on the site, never asks for your password, and runs in the background.
+A small Windows app. You open the game, the app starts counting, and when you close the game it sends the session to the site, so your playtime shows on your profile without you counting anything yourself. It can also upload the game's save file after the session if you set it up that way. It connects to your account with a key you get from Settings on the site, never asks for your password, and runs in the background. While a game is running it also tells the site, so your name shows a green dot with the game you are on. If it stops without saying goodbye, the dot clears itself after three minutes.
 
 Source is in `desktop/gametracker.py`; GitHub Actions builds it into an exe and publishes it on the releases page.
 
