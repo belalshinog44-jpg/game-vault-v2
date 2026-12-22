@@ -6,13 +6,18 @@
 .imgv.on{display:flex}
 .imgv img{max-width:100vw;max-height:100vh;object-fit:contain;transform-origin:center;transition:transform .16s ease;touch-action:pinch-zoom}
 .imgvx{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));inset-inline-end:12px;width:44px;height:44px;min-height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:1.1rem;z-index:121}
+.svrow{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0}
+.svhead{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;background:0;border:0;color:var(--tx);padding:10px 4px;text-align:start;min-height:44px;font:inherit}
+.svhead .f{font-weight:700}
+.svhead.on .f{color:var(--p)}
+.svbody{padding:2px 4px 10px}
 </style>
 <script>(function(){try{if(localStorage.getItem("gv_lang")==="en"){var h=document.documentElement;h.setAttribute("dir","ltr");h.setAttribute("lang","en");h.className="tr-wait"}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-22-12";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-22-13";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1971,18 +1976,20 @@ function saveRow(m,own){
  const g=GMAP[m.gameId];
  const fresh=(!own&&m.at&&m.at>LASTSEEN)?'<span class="pill new">جديد</span>':'';
  const when=m.at?'<span class="mu">'+iso(agoSec(m.at))+'</span>':'';
- return '<div class="li'+(m.arch?' arch':'')+'"><span class="f">'+who+
-  '<span class="ltr" style="word-break:break-all">'+esc(m.name)+'</span> <span class="mu">'+iso(fmt(m.size))+'</span> '+when+' '+fresh+
-  (own?'':'<div class="mu">'+(g?'<a href="#" data-go="'+g.id+'">'+esc(g.title)+'</a>':'')+'</div>')+
-  (m.hours?'<span class="pill">'+m.hours+' ساعة</span>':'')+
-  ((m.desc||m.note)?'<div class="note">'+esc(m.desc||m.note)+'</div>':'')+
-  (own&&m.vis==='all'?'<span class="pill">للجميع</span>':'')+
-  (m.sha?'<div class="sha" data-sha="'+esc(m.sha)+'"># '+esc(m.sha.slice(0,16))+'</div>':'')+
-  '</span>'+
-  '<button class="g" data-dl="'+m.id+'" data-o="'+(m.owner||me.uid)+'"'+(m.b2Key?' data-k="'+esc(m.b2Key)+'"':'')+'>تنزيل</button>'+
-  '<button class="g" data-sh="'+m.id+'">مشاركة</button>'+
-  (own?(m.arch?'<button class="g" data-unarch="'+m.id+'">استرجاع</button>':'<button class="g" data-arch="'+m.id+'">أرشفة</button>')+'<button class="rd" data-del="'+m.id+'"'+(m.b2Key?' data-k="'+esc(m.b2Key)+'"':'')+'>حذف</button>':'')+
-  '</div>';
+ const sz=(+m.size>0)?'<span class="mu">'+iso(fmt(m.size))+'</span>':'';
+ return '<div class="li svrow">'
+  +'<button class="svhead" data-svo="'+esc(m.id)+'" aria-expanded="false">'
+  +'<span class="f">'+who+'<span class="ltr" style="word-break:break-all">'+esc(m.name)+'</span> '+fresh+'</span>'
+  +(g?'<span class="mu">'+esc(g.title)+'</span>':'')
+  +'</button>'
+  +'<div class="svbody hide" id="svb-'+esc(m.id)+'">'
+  +'<div class="row" style="gap:8px;flex-wrap:wrap">'+sz+when+(m.hours?'<span class="pill">'+m.hours+' ساعة</span>':'')+(own&&m.vis==='all'?'<span class="pill">للجميع</span>':'')+'</div>'
+  +((m.desc||m.note)?'<div class="note">'+esc(m.desc||m.note)+'</div>':'')
+  +'<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">'
+  +'<button class="g" data-dl="'+m.id+'" data-o="'+(m.owner||me.uid)+'"'+(m.b2Key?' data-k="'+esc(m.b2Key)+'"':'')+'>تنزيل</button>'
+  +'<button class="g" data-sh="'+m.id+'">مشاركة</button>'
+  +(own?(m.arch?'<button class="g" data-unarch="'+m.id+'">استرجاع</button>':'<button class="g" data-arch="'+m.id+'">أرشفة</button>')+'<button class="rd" data-del="'+m.id+'"'+(m.b2Key?' data-k="'+esc(m.b2Key)+'"':'')+'>حذف</button>':'')
+  +'</div></div></div>';
 }
 
 /* ملفات اللعبة اللي فاتحة */
@@ -2165,6 +2172,15 @@ document.addEventListener('click',e=>{
  if(!d)return;
  if(d.dm)return openDM(d.dm);
  if(d.go||d.sh||d.sha||d.dl||d.arch||d.unarch||d.del){e.preventDefault();saveAction(d,refreshSaves)};
+});
+document.addEventListener('click',function(e){
+ const h=e.target.closest('[data-svo]');if(!h)return;
+ e.preventDefault();
+ const body=h.nextElementSibling;if(!body)return;
+ const open=!body.classList.contains('hide');
+ document.querySelectorAll('.svbody').forEach(function(b){b.classList.add('hide')});
+ document.querySelectorAll('.svhead').forEach(function(b){b.classList.remove('on');b.setAttribute('aria-expanded','false')});
+ if(!open){body.classList.remove('hide');h.classList.add('on');h.setAttribute('aria-expanded','true')}
 });
 function refreshSaves(){
  if($('gm').classList.contains('on'))loadSaves();
@@ -2381,7 +2397,7 @@ async function renderLfg(){
 $('lfgq').oninput=()=>{clearTimeout(renderLfg.t);renderLfg.t=setTimeout(renderLfg,400)};
 $('p-chat').addEventListener('click',e=>{const u=e.target.dataset.u;if(u){e.preventDefault();openUser(u)}});
 /* ================= المنشورات ================= */
-const IMG_MAX=100*1024, FILE_MAX=200*1024, EXT=/\.(txt|pdf|zip|rar|7z|sav|save|json|ini|cfg|dat|log)$/i;
+const IMG_MAX=350*1024, FILE_MAX=200*1024, EXT=/\.(txt|pdf|zip|rar|7z|sav|save|json|ini|cfg|dat|log)$/i;
 function shrinkBig(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const img=new Image;img.onerror=()=>rej();img.onload=()=>{
  const sc=Math.min(1,2048/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
@@ -2389,9 +2405,9 @@ function shrinkBig(file){return new Promise((res,rej)=>{const u=URL.createObject
 function shrinkImage(file){
  if(B2ON)return shrinkBig(file);
  return new Promise((res,rej)=>{const r=new FileReader;r.onerror=()=>rej();r.onload=()=>{const img=new Image();img.onerror=()=>rej();img.onload=()=>{
-  for(const maxd of [900,700,520,380]){const s=Math.min(1,maxd/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+  for(const maxd of [1600,1200,900,700]){const s=Math.min(1,maxd/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
-   for(const q of [.8,.65,.5,.4]){const u=c.toDataURL('image/jpeg',q);const b=u.split(',')[1];if(b.length*0.75<=IMG_MAX)return res({kind:'image',name:'image.jpg',size:Math.round(b.length*0.75),data:b})}}
+   for(const q of [.9,.82,.72,.6]){const u=c.toDataURL('image/jpeg',q);const b=u.split(',')[1];if(b.length*0.75<=IMG_MAX)return res({kind:'image',name:'image.jpg',size:Math.round(b.length*0.75),data:b})}}
   rej()};img.src=r.result};r.readAsDataURL(file)})}
 $('pf').onchange=async e=>{
  const f=e.target.files[0];att=null;$('pfi').textContent='';if(!f)return;
@@ -2521,7 +2537,7 @@ function postCard(post,data){
  +(g?'<span class="tag ltr">🎮 '+esc(g.title)+'</span>':'')
  +(p.title?'<div class="ptitle">'+esc(p.title)+'</div>':'')
  +(p.text?'<p style="margin:8px 0;white-space:pre-wrap;word-break:break-word">'+esc(p.text)+'</p>':'')
- +(p.attKind?'<button class="g" data-md="'+id+'" data-k="'+esc(p.attKind)+'"'+(p.attKey?' data-key="'+esc(p.attKey)+'"':'')+' data-n="'+esc(p.attName||'file')+'">'+(p.attKind==='image'?'🖼 عرض الصورة':'📎 '+esc(p.attName||'ملف'))+' ('+fmt(p.attSize||0)+')</button>':'')
+ +(p.attKind?'<button class="g" data-md="'+id+'" data-k="'+esc(p.attKind)+'"'+(p.attKey?' data-key="'+esc(p.attKey)+'"':'')+' data-n="'+esc(p.attName||'file')+'">'+(p.attKind==='image'?'🖼 عرض الصورة':'📎 '+esc(p.attName||'ملف'))+(p.attSize>0?' ('+fmt(p.attSize)+')':'')+'</button>':'')
  +'<div class="row" style="margin-top:8px">'+voteRow('p',id,score,mine)+'<span class="mu">'+(total?total+' تعليق':'')+'</span></div>'
  +(thread.length?'<div style="margin-top:8px">'+thread.join('')+'</div>':'')
  +'<div class="row" style="margin-top:8px"><input class="f" maxlength="300" placeholder="اكتب تعليق" data-ci="'+id+'"><button data-cs="'+id+'">رد</button></div></div>';
