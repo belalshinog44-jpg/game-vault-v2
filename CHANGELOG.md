@@ -4,6 +4,7 @@ Every change to the site is logged here with its date, newest at the top. Dates 
 
 ## 2026-12-22 (Tuesday)
 
+- The small line at the bottom of the page now sits at the bottom of the screen when there is little on the page, instead of floating in the middle. On a long page it stays after the content.
 - Posts have a new shape: one calm list with a hairline between posts, the vote column on the side, a two-line title and one quiet line of details under it. A small picture shows only when the post has one.
 - The post page is rebuilt the same way: title, author, body, picture, one action row, then the comments with a single box at the bottom.
 - The new-post sheet is three things: a title, a body, and one row with the game picker and the picture button, then one button to publish.
