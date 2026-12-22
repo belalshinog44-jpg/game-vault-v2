@@ -4,7 +4,7 @@ Every change to the site is logged here with its date, newest at the top. Dates 
 
 ## 2026-12-22 (Tuesday)
 
-- English mode got the details too: times, playtime, badges, the brand name and the download label all read in English, not a mix.
+- English mode got the details too: times, playtime, device keys, badges, the brand name and the download label all read in English, not a mix.
 - Settings is one tidy window now: sections down one side, and only the settings for the chosen section on the other, so nothing sits crowded on top of everything else.
 - An Arabic/English switch for the whole site, on the sign-in screen and at the top of Settings. It remembers the choice on your device, and Arabic stays the default.
 - Playtime app 2.4.1: the update now opens the new build after the old one closes, so the program no longer ends up closed after updating itself.
