@@ -43,7 +43,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-22-23";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-22-24";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -760,6 +760,7 @@ main#main>.foot{margin-top:auto}
 <div class="box"><h3>أصدقائي</h3>
 <div class="row" style="margin-top:10px"><input id="fq" class="f ltr" placeholder="اكتب اسم صاحبك"></div>
 <div id="fres" style="margin-top:8px"></div>
+<div id="flist" style="margin-top:8px"></div>
 <div id="freqw" class="hide" style="margin-top:8px"><div class="h4" style="margin-top:0">طلبات صداقة</div><div id="freq" class="mu">مفيش</div></div></div>
 </div>
 </section>
@@ -1706,6 +1707,7 @@ async function loadFriends(snap){
   if(f.status==='accepted')friends.push(o);else if(f.to===me.uid)reqIn.push(o);else reqOut.push(o)});
  await Promise.all([...ids].filter(i=>!users[i]).map(async i=>{const d=await db.doc('users/'+i).get().catch(()=>null);if(d&&d.exists)users[i]={uid:i,...d.data()}}));
  $('fbadge').textContent=reqIn.length?String(reqIn.length):'';
+ renderMyFriends();
 }
 function render(){
  paintMe();
@@ -1878,6 +1880,7 @@ function animIn(p){
 let ptN=0;
 function ptIn(p){
  if(!p)return;
+ if(p.id==='ptfriends')renderMyFriends();
  p.classList.remove('tin','a','b','c');
  void p.offsetWidth;
  p.classList.add('tin',['a','b','c'][(ptN++)%3]);
@@ -2489,6 +2492,16 @@ function renderFriends(){
  paintChatList();
  const fw=$('freqw');if(fw)fw.classList.toggle('hide',!(reqIn.length||reqOut.length));
  $('fbadge').textContent=reqIn.length?String(reqIn.length):'';
+}
+function renderMyFriends(){
+ const box=$('flist');if(!box)return;
+ if(!friends.length){box.innerHTML='<div class="mu" style="padding:12px 2px">لسه مفيش أصدقاء.</div>';return}
+ box.innerHTML=friends.map(function(uid){
+  const u=users[uid]||{uid:uid,username:'?'};
+  return '<div class="li" data-view="'+esc(uid)+'">'+avHtml(u)
+   +'<span class="f">'+nameHtml(u)+'<br><span class="mu ltr">'+esc(u.username||'')+'</span></span>'
+   +'<button class="g" data-rm="'+esc(uid)+'">امسح</button></div>';
+ }).join('');
 }
 async function friendAction(e){
  const d=e.target.dataset;if(!d)return;
