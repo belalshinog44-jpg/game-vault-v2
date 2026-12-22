@@ -4,20 +4,8 @@ Every change to the site is logged here with its date, newest at the top. Dates 
 
 ## 2026-12-22 (Tuesday)
 
-- Save files are one compact row each now: the save name and its game. Tap a row to see the size, date, play hours and the buttons; one row opens at a time. The game page list matches.
-- The long hash line is gone from save cards.
-- A save with no known size no longer shows a «0 B» label.
-- Replying to a comment no longer leaves two comment boxes on screen: the bottom box steps aside until you send the reply or close it.
-- Post images keep their detail: they are saved at a higher resolution and quality.
-- Tapping an image opens it full screen, with zoom and a close button.
-- Content from a deleted account no longer shows: posts, comments, reviews and notifications from a player whose account is gone are hidden.
-- Deleting a post from its own page closes that page, instead of leaving the deleted post on screen.
-- Archived save files stay reachable from your profile, in an «Archived» section with a restore button.
-- File sizes and times read in the right order in Arabic («59 KB», not «KB 59»).
-- The «share profile» button is gone, and sign out moved into Settings, so the profile page is one less button to scan.
-- English mode got the details too: times, playtime, device keys, badges, the brand name and the download label all read in English, not a mix.
-- Settings is one tidy window now: sections down one side, and only the settings for the chosen section on the other, so nothing sits crowded on top of everything else.
-- An Arabic/English switch for the whole site, on the sign-in screen and at the top of Settings. It remembers the choice on your device, and Arabic stays the default.
+- Playtime app 2.4.3: the window now uses the site's own font and colours, one card per thing, and the PC key moved into Settings.
+- Playtime app 2.4.2: the save folder goes up after a session again, and only when it changed. A revoked PC key now really stops working.
 - Playtime app 2.4.1: the update now opens the new build after the old one closes, so the program no longer ends up closed after updating itself.
 - Playtime app 2.4.1: a session that ended without a clean close (a crash or a power cut) is counted to its last signal instead of counting the time the program was closed.
 - Playtime app 2.4.1: the app no longer tries to upload the save folder by itself; that never worked. Save files are uploaded from the game page on the site.
