@@ -43,7 +43,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-22-26";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-22-27";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -193,6 +193,33 @@ h3{font-size:1.02rem}
 .hero h3{font-size:1.05rem;color:#fff;line-height:1.35}
 .hero p{font-size:.8rem;color:#cfd2ea;margin-top:2px}
 .hero .close{position:absolute;top:8px;inset-inline-start:8px;background:rgba(0,0,0,.55);color:#fff;padding:2px 10px;min-height:32px;border-radius:10px;font-size:.9rem}
+.hero img.gbig{width:100%;display:block;aspect-ratio:460/215;object-fit:cover;cursor:zoom-in}
+.hero img.gbig.wide{aspect-ratio:1920/620}
+.hero div.gbig{background-repeat:no-repeat;background-color:var(--ph);cursor:zoom-in}
+.grating{display:flex;align-items:center;gap:14px;margin:2px 0 10px;flex-wrap:wrap}
+.gscore{display:flex;align-items:baseline;gap:6px}
+.gscore b{font-size:1.45rem;line-height:1;color:var(--tx)}
+.gstars{display:flex;gap:2px}
+.gstars button{background:0;border:0;color:var(--mu);font-size:1.5rem;line-height:1;padding:0 2px;min-height:0;box-shadow:none}
+.gstars button.on{color:#f5b301}
+.gseg{display:flex;gap:6px;margin-bottom:10px}
+.gseg button{flex:1 1 0;background:var(--b2);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:10px;font-weight:600;font-size:.9rem}
+.gseg button.on{background:var(--p);color:#fff;border-color:transparent}
+.revbox{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.revbox textarea{width:100%;min-height:62px;background:var(--in);border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:10px 12px;font:inherit;resize:vertical}
+.rv{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rv:last-child{border:0}
+.rv .rvb{flex:1 1 auto;min-width:0}
+.rv .rvs{color:#f5b301;font-size:.9rem;letter-spacing:1px}
+.rv .rvn{font-weight:700;color:var(--lk);text-decoration:none}
+.rv .rvt{font-size:.9rem;margin-top:3px;white-space:pre-wrap;word-break:break-word}
+.rv .rvm{font-size:.75rem;color:var(--mu)}
+.clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:8px}
+.clip{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:3/4;cursor:pointer}
+.clip img{width:100%;height:100%;object-fit:cover;display:block}
+.clip .pl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.4rem;text-shadow:0 1px 6px #000}
+.clip .cn{position:absolute;inset-inline:0;bottom:0;padding:3px 6px;font-size:.66rem;color:#fff;background:linear-gradient(to top,rgba(0,0,0,.85),transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 .gc .sc{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.62);color:#fff;border-radius:8px;padding:1px 7px;font-size:.7rem;font-weight:700}
 .pill.new{background:var(--ok);color:#06240f;font-weight:700}
 button:active{filter:brightness(.94)}
@@ -778,20 +805,17 @@ main#main>.foot{margin-top:auto}
 
 <div id="gm" class="modal"><div class="box">
 <div class="hero">
-<div id="gbig" class="gbig hide"></div>
+<img id="gbig" class="gbig hide" alt=""><div id="gbigs" class="gbig hide"></div>
 <button class="close" id="gx">✕</button>
 <div class="htxt"><h3 id="gt" class="ltr"></h3><p id="gi"></p><p id="gptime" class="mu hide" style="margin-top:4px"></p></div>
 </div>
-<div class="row" style="margin:10px 0">
-<button id="gdone">علّم إني خلصتها</button>
-<button id="gplay" class="g hide">أنا بلعبها دلوقتي</button>
-<button id="glfg" class="g hide">بدور على جروب</button>
-<button id="gshare" class="g">🔗 شارك</button>
-<button id="gsteam" class="g hide">ستيم</button>
-<button id="gwish" class="g">أمنيات</button>
+<div class="grating">
+<div class="gscore"><b id="gavg">—</b><span id="gcnt" class="mu"></span></div>
+<div class="gstars" id="gstars" role="radiogroup" aria-label="تقييمك"></div>
 </div>
-<h4>التقييمات <span id="gavg" class="mu"></span></h4>
-<div class="row" style="margin:8px 0"><select id="rs" style="width:90px"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select><input id="rt" class="f" maxlength="300" placeholder="رأيك في اللعبة (اختياري)"><button id="rgo">تقييم</button></div>
+<div class="gseg" id="gseen"><button data-s="played">لعبتها</button><button data-s="watched">اتفرجت عليها</button></div>
+<div class="revbox"><textarea id="rt" maxlength="300" placeholder="اكتب رأيك (اختياري)"></textarea><button id="rgo" class="wide">انشر رأيي</button></div>
+<h4>الآراء <span id="grevc" class="mu"></span></h4>
 <div id="revs" style="margin-bottom:10px"></div>
 <div class="savecard" id="gsave">
 <div class="svh"><span>💾</span><b>ملفات الحفظ</b><span class="mu" id="savenote"></span></div>
@@ -799,6 +823,21 @@ main#main>.foot{margin-top:auto}
 <button id="upbtn" class="wide svup">ارفع ملف حفظ</button>
 <div id="archw" class="hide"><div class="h4" id="archh">نسخ قديمة</div><div id="archs" class="svlist"></div></div>
 </div>
+<div class="clipsbox"><div class="row" style="justify-content:space-between"><h4 style="margin:0">لقطات اللاعبين <span id="clipc" class="mu"></span></h4><label class="filebtn" id="clipbtn">ارفع لقطة<input id="clipfile" type="file" accept="video/*" class="hide"></label></div><div id="clips" class="clips"></div></div>
+<div class="row" style="margin-top:10px">
+<button id="gwish" class="g">أمنيات</button>
+<button id="gplay" class="g hide">بلعبها دلوقتي</button>
+<button id="glfg" class="g hide">بدور على جروب</button>
+<button id="gsteam" class="g hide">ستيم</button>
+<button id="gshare" class="g">🔗 شارك</button>
+</div>
+</div></div>
+
+<div id="cvm" class="modal"><div class="box">
+<div class="mh"><h3 id="cvmt">لقطة</h3><button class="close" id="cvmx">✕</button></div>
+<video id="cvmv" controls playsinline preload="metadata" style="width:100%;border-radius:12px;background:#000"></video>
+<p id="cvme" class="mu" style="margin-top:8px"></p>
+<button id="cvmdel" class="rd hide" style="margin-top:8px">امسح اللقطة</button>
 </div></div>
 
 <div id="upm" class="modal"><div class="box">
@@ -989,7 +1028,7 @@ main#main>.foot{margin-top:auto}
 /* ================= اللغة: عربي / English ================= */
 const LANG=(function(){try{return localStorage.getItem('gv_lang')==='en'?'en':'ar'}catch(e){return 'ar'}})();
 const ARRX=/[\u0600-\u06FF]/;
-const EN={"دلوقتي":"now","الملف مش موجود":"File not found","مسار غير معروف، اتجاهل":"Unknown path, ignored","الطلب اتبعت":"Request sent","دور على لاعبين":"Find players","تعديل البروفايل":"Edit profile","الملف":"Profile","إحصائياتي":"My stats","أصدقائي":"My friends","تحديث":"Refresh","مفيش":"None","الألعاب":"Games","علّم إني خلصتها":"Mark as finished","أنا بلعبها دلوقتي":"I'm playing it now","بدور على جروب":"Looking for a group","أمنيات":"Wishlist","ارفع ملف حفظ":"Upload a save file","ارفع":"Upload","اطلب رفع الملف":"Request the upload","الإعدادات":"Settings","عام":"General","غامق":"Dark","فاتح":"Light","عادي":"Normal","تشغيل":"On","إيقاف":"Off","خلاص":"Done","اكتب منشور":"New post","تخطي":"Skip","التالي":"Next","السابق":"Back","الإشعارات":"Notifications","اسم المستخدم":"Username","فلتر باسم اللعبة":"Filter by game","اتنسخ ✅":"Copied ✅","انسخ بنفسك":"Copy it yourself","الاسم ده محجوز، جرّب حاجة تانية":"That name is taken, try another","نوع الملف مش مسموح":"File type not allowed","بنزّل...":"Downloading...","اتحفظ":"Saved","بقيتوا أصدقاء":"You are friends now","ملف":"file","شوف بروفايلي على نقطة حفظ:":"Check out my profile on Checkpoint:","محترف":"Pro","قائمة الأمنيات":"Wishlist","أصدقاء":"Friends","شغال":"On","اسمك":"Your name","⏱ وقت اللعب:":"⏱ Playtime: ","كمبيوتر":"PC","تخطَّ إلى المحتوى":"Skip to content","مفيش نت — بتشوف آخر حاجة محفوظة على جهازك":"No connection — showing what's saved on your device","الموقع محتاج إعداد Firebase":"The site needs setup","افتح ملف index.html وحط رابط مشروع Supabase والمفتاح العام (sb_publishable) في أول السكربت.":"Open index.html and put the Supabase project URL and public key (sb_publishable) at the top of the script.","💾 نقطة حفظ":"💾 Checkpoint","خزنة ألعابك وملفات حفظك، ومكان تلاقي فيه ناس تلعب معاك.":"Your game vault and save files, and a place to find people to play with.","حساب جديد":"Sign up","نسيت كلمة السر؟ مفيش استرجاع تلقائي. كلّمني وأنا بشوف لو ينفع نتأكد إنه حسابك، وإلا الطريق هو حساب جديد.":"Forgot your password? There is no automatic reset. Message me and I will see if we can confirm the account is yours; otherwise the way is a new account.","💾 نقطة":"💾 Check","حفظ":"point","بيتا":"beta","الأحدث":"Newest","الأفضل":"Top","شوف منشورات أقدم":"Show older posts","الشات":"Chat","جروبات":"Groups","＋ أضف صديق":"＋ Add friend","اللاعبين اللي بيدوروا على جروب":"Players looking for a group","الحالات الأقدم من 3 ساعات بتتشال لوحدها.":"Statuses older than 3 hours clear on their own.","بيلعبوا دلوقتي":"Playing now","⚙️ الإعدادات":"⚙️ Settings","ملفاتي":"My files","أكتر أنواع بتحبها":"Your top genres","🔗 شارك بروفايلي":"🔗 Share my profile","عايز تخرج من الحساب؟":"Want to sign out?","خروج":"Sign out","⏱ وقت اللعب":"⏱ Playtime","طلبات صداقة":"Friend requests","اتعمل بإيد واحدة في":"Made by one hand in","المنصورة":"Mansoura","· نقطة حفظ ٢٠٢٦":"· Checkpoint 2026","لسه بيتا، فلو لقيت حاجة مكسورة قولّي":"Still beta, so tell me if you find something broken","البوستات":"Posts","لاعبين":"Players","أنا":"Me","🔗 شارك":"🔗 Share","ستيم":"Steam","التقييمات":"Reviews","تقييم":"Rate","نسخ قديمة":"Older versions","رفع ملف حفظ":"Upload save file","اسم الملف":"File name","وصف (اختياري)":"Description (optional)","ساعات اللعب (اختياري)":"Play hours (optional)","مين يقدر ينزّله؟":"Who can download it?","أصدقائي بس":"My friends only","أي حد":"Anyone","اختار الملف":"Choose file","يلا":"Go","🔗 شارك البروفايل":"🔗 Share profile","منشوراته":"Their posts","ملفات حفظه":"Their save files","الشكل":"Appearance","🎨 الثيم":"🎨 Theme","حجم الخط":"Font size","كبير":"Large","⏱ تتبع وقت اللعب":"⏱ Playtime tracking","نزّل البرنامج، شغّله على الكمبيوتر، والصق المفتاح فيه.":"Download the app, run it on your PC, and paste the key in it.","⬇️ تحميل البرنامج (19 م.ب)":"⬇️ Download the app (19 MB)","تحميل (19 م.ب)":"Download (19 MB)","+ مفتاح جديد للكمبيوتر":"+ New PC key","موفر البيانات":"Data saver","الصور مش بتتحمل غير لما تضغط عليها.":"Images only load when you tap them.","التطبيق على الشاشة الرئيسية":"App on home screen","إزاي أضيفه؟":"How do I add it?","اقتراح أو شكوى":"Suggestion or complaint","إرسال":"Send","مساعدة":"Help","🎓 شوف الجولة تاني":"🎓 Replay the tour","▶️ شوف المقدمة":"▶️ Replay the intro","تصفير":"Reset","امسح الكاش المحلي":"Clear local cache","الشارات":"Badges","صورة الغلاف":"Cover image","اختار صورة غلاف":"Choose a cover image","شيل الغلاف":"Remove cover","الصورة الشخصية":"Profile picture","اختار صورة":"Choose a picture","الاسم الظاهر":"Display name","اسم المستخدم:":"Username:","· ثابت مش بيتغير":"· fixed, cannot change","نبذة عنك (150 حرف)":"About you (150 characters)","لون اسمك":"Your name colour","شكل اسمك":"Your name style","معاينة":"Preview","وسائل التواصل":"Contact methods","+ أضف وسيلة تواصل":"+ Add a contact method","من غير لعبة":"No game","📎 صورة/ملف":"📎 Image/file","انشر":"Post","المنشور":"Post","اختار الثيم":"Choose a theme","كل الأنواع":"All genres","الكل":"All","خلصتها":"Finished","لسه":"Not yet","أونلاين":"Online","أهلاً بيك في نقطة حفظ":"Welcome to Checkpoint","خزنة ألعابك وملفات حفظك، والناس اللي بيلعبوا زييك.":"Your game vault and save files, and the people who play like you.","ارفع ملف حفظك، وأصحابك ينزّلوه لما يحتاجوه.":"Upload your save file, and your friends download it when they need it.","علّم اللي خلصته وقيّم الألعاب اللي لعبتها.":"Mark what you finished and rate the games you played.","لاقي ناس تلعب معاك، وكلّمهم على ديسكورد أو واتساب.":"Find people to play with, and talk to them on Discord or WhatsApp.","يلا بينا 👋":"Let's go 👋","أضف نقطة حفظ للشاشة الرئيسية":"Add Checkpoint to your home screen","أندرويد (كروم):":"Android (Chrome):","اضغط على التلات نقط فوق ← \"إضافة إلى الشاشة الرئيسية\".":"Tap the three dots at the top ← \"Add to home screen\".","آيفون (سفاري):":"iPhone (Safari):","اضغط زر المشاركة ← \"إضافة إلى الشاشة الرئيسية\".":"Tap the share button ← \"Add to Home Screen\".","بعد كده هتفتح زي تطبيق عادي، والنت الضعيف مش هيوقف الشغل لأن آخر بيانات محفوظة على جهازك.":"After that it opens like a normal app, and a weak connection won't stop you because the last data is saved on your device.","الباسورد (6 حروف على الأقل)":"Password (6 characters or more)","دوّر على لعبة":"Search for a game","اسم اللعبة أو اللاعب":"Game or player name","اكتب اسم صاحبك":"Type your friend's name","رأيك في اللعبة (اختياري)":"Your review (optional)","مثال: حفظة نهاية اللعبة":"Example: end of game save","فين بالظبط في اللعبة؟":"Where exactly in the game?","مثال: 42":"Example: 42","اكتب رسالة":"Write a message","اكتب هنا":"Type here","الاسم اللي الناس تشوفه":"The name people see","عنوان المنشور":"Post title","بتلعب إيه؟ عايز تسأل أو تنصح؟":"What are you playing? Want to ask or recommend something?","الاسم ده محجوز":"That name is taken","سجّل دخول تاني":"Sign in again","سجل دخول تاني":"Sign in again","حصلت مشكلة في الاتصال":"Connection problem","اسم المستخدم ده واخده حد. جرّب غيره":"That username is taken. Try another","افتح إيميلك وأكد الحساب الأول":"Open your email and confirm the account first","حصلت مشكلة":"Something went wrong","الحساب اتعمل. افتح إيميلك وأكد الحساب وبعدها سجّل دخول":"Account created. Confirm it from your email, then sign in","زجاجي":"Glass","منتصف الليل":"Midnight","غابة":"Forest","غروب":"Sunset","محيط":"Ocean","ورق":"Paper","جرافيت":"Graphite","نيون":"Neon","مختار":"Selected","ص":"AM","م":"PM","امبارح":"Yesterday ","الإيميل ده مسجل قبل كده":"That email is already registered","الإيميل مش صحيح":"Email is not valid","الباسورد ضعيف (6 حروف على الأقل)":"Weak password (6 characters or more)","الإيميل أو الباسورد غلط":"Wrong email or password","محاولات كتير، استنى شوية":"Too many attempts, wait a bit","مفيش صلاحية. اتأكد إنك شغّلت سكربت قاعدة البيانات في Supabase":"No permission. Make sure you ran the database script in Supabase","النت واقع، جرّب تاني":"You're offline, try again","محتاج فهرس (Index) في Firebase":"Needs an index in Firebase","حصل خطأ":"Something went wrong","الرابط اتنسخ ✅":"Link copied ✅","الصورة مش متاحة":"Image not available","الباسورد":"Password","نص المنشور":"Post text","اسم ملف الحفظ":"Save file name","وصف الملف":"File description","ساعات اللعب":"Play hours","نبذة عنك":"About you","اسم المستخدم للبحث":"Username to search","فلتر اللاعبين":"Filter players","رأيك في اللعبة":"Your review","سجّل":"Sign up","اكتب اسم المستخدم":"Type the username","الاسم أو كلمة السر غلط":"Wrong name or password","الاسم من ٣ لـ ٢٠ حرف، حروف أو أرقام أو _ بس":"Name must be 3-20 characters, letters, numbers or _ only","الباسورد ٦ حروف على الأقل":"Password must be at least 6 characters","رجع النت ✅":"Back online ✅","لحد 6 ميجا":"Up to 6 MB","تقدر تشوف المقدمة والجولة تاني من الإعدادات":"You can replay the intro and tour from Settings","المنشورات":"Posts","هنا تكتب رأيك في لعبة، أو تسأل عن حاجة. جرّب تكتب أول منشور.":"Write your take on a game, or ask something. Try posting first.","من هنا تختار لعبة: ترفع ملف حفظها، تقيّمها، أو تعلّم إنك خلصتها.":"Pick a game here: upload its save, rate it, or mark it finished.","اضغط هنا واختار ملف الحفظ. لحد 6 ميجا.":"Tap here and choose the save file. Up to 6 MB.","كل لعبة واللاعبين اللي بيدوروا على حد يلعب معاهم، ووسائل التواصل بتاعتهم.":"Each game with the players looking for someone to play with, and their contacts.","وسيلة تواصل":"Contact method","ضيف ديسكورد أو واتساب أو أي حاجة، عشان الناس توصلك من صفحة اللاعبين.":"Add Discord, WhatsApp or anything, so people can reach you from the players page.","الثيم":"Theme","فيه 10 ثيمات، منهم الزجاجي والورق. اختار اللي يريحك.":"There are 10 themes, including glass and paper. Pick what suits you.","خلصنا":"Done","تقدر تشوف الجولة تاني من الإعدادات":"You can replay the tour from Settings","عرض المزيد (":"Show more (","أضف لقائمة الأمنيات":"Add to wishlist","✓ في قائمة الأمنيات":"✓ On the wishlist","✓ خلصتها (اضغط للإلغاء)":"✓ Finished (tap to undo)","✓ بلعبها دلوقتي":"✓ I'm playing it now","✓ بدور على جروب":"✓ Looking for a group","شوف لعبة":"Check out the game ","على نقطة حفظ:":" on Checkpoint:","رسالتك اتبعتت":"Your message was sent","رسالتك اتحفظت، بس الإيميل ما اتبعتش":"Your message was saved, but the email did not go out","استنى شوية قبل ما تبعت تاني":"Wait a bit before sending again","مساحتك (100 ميجا) خلصت. امسح ملفات قديمة":"Your space (100 MB) is full. Delete old files","الملف أكبر من 6 ميجا":"File is bigger than 6 MB","مش مسموحلك":"Not allowed","حصلت مشكلة في الرفع، جرّب تاني":"Upload failed, try again","جديد":"New","للجميع":"Everyone","تنزيل":"Download","مشاركة":"Share","استرجاع":"Restore","أرشفة":"Archive","حذف":"Delete","لسه ما رفعتش حاجة":"You haven't uploaded anything yet","نسخ قديمة (":"Older versions (","الملف أكبر من 6 ميجا بعد التجهيز":"File is bigger than 6 MB after packing","الطلب اتسجل قبل كده":"That request was already made","الطلب اتحفظ، بس الإيميل ما اتبعتش":"Request saved, but the email did not go out","استنى شوية قبل ما تبعت طلب تاني":"Wait a bit before sending another request","اختار الملف الأول":"Choose the file first","بيجهّز…":"Preparing…","الملف أكبر من 30 ميجا بعد التجهيز":"File is bigger than 30 MB after packing","بيرفع…":"Uploading…","بيرفع":"Uploading ","اترفع ✅":"Uploaded ✅","الملف اتمسح":"File deleted","تحذف الملف ده؟":"Delete this file?","لسه مفيش ملفات. ارفع من صفحة أي لعبة.":"No files yet. Upload from any game page.","بيحدّث…":"Updating…","اتحدّث ✅":"Updated ✅","لسه مفيش آراء":"No reviews yet","ديسكورد / واتساب / أي حاجة":"Discord / WhatsApp / anything","الاسم أو الرقم أو الرابط":"Name, number or link","امسح":"Remove","تواصل":"Contact","الحد الأقصى 6 وسائل":"Maximum 6 methods","مفيش حد بيدور دلوقتي.":"Nobody is looking right now.","لسه محطش وسيلة تواصل":"No contact method yet","مقدرتش أجيب القائمة. جرّب تاني.":"Couldn't load the list. Try again.","مفيش لاعب بالاسم ده":"No player with that name","ده انت":"That's you","قبول":"Accept","رفض":"Decline","(مستني الرد)":"(waiting for a reply)","إلغاء":"Cancel","متأكد؟":"Are you sure?","محدش بيدور على جروب دلوقتي":"Nobody is looking for a group right now","لا أحد":"Nobody","بجهز الصورة...":"Preparing the image...","🖼 صورة جاهزة (":"🖼 Image ready (","الملف أكبر من 25 ميجا":"File is bigger than 25 MB","الملف أكبر من 200 كيلوبايت":"File is bigger than 200 KB","مقدرتش أجهز الصورة":"Couldn't prepare the image","اكتب حاجة الأول":"Write something first","اتنشر":"Posted","نشر":"Post","تصويت لأعلى":"Upvote","تصويت لأسفل":"Downvote","🖼 عرض الصورة":"🖼 View image","اكتب تعليق":"Write a comment","(من غير نص)":"(no text)","المنشور اتشال.":"Post removed.","رد على التعليق":"Reply to the comment","تحذف المنشور؟":"Delete the post?","اللاعب مش موجود":"Player not found","مفيش منشورات":"No posts","مفيش ملفات حفظ متاحة":"No save files available","مش متاح":"Not available","ألعاب خلّصتها":"Games finished","ألعاب خلصتها":"Games finished","بداية":"Start","علّم ألعاب إنها خلصت من صفحة أي لعبة.":"Mark games as finished from any game page.","أول ملف":"First file","جامع":"Collector","خبير":"Expert","ارفع ملف حفظ من صفحة اللعبة.":"Upload a save file from the game page.","وقت اللعب":"Playtime","مبتدئ":"Beginner","هاوي":"Amateur","مخلص":"Dedicated","جاد":"Serious","سجّل وقت لعبك بالبرنامج على الكمبيوتر.":"Log your playtime with the app on your PC.","بادي":"Starter","حالم":"Dreamer","طامع":"Greedy","شارس":"Fierce","ضيف ألعاب لقائمة الأمنيات.":"Add games to your wishlist.","صاحب":"Buddy","معارف":"Acquaintances","شلة":"Crew","صحاب":"Pals","دايرة":"Circle","عيلة":"Family","ضيف أصحابك من تاب الأصدقاء.":"Add your friends from the Friends tab.","بيلعب دلوقتي":"Playing now","نشيط":"Active","متفاعل":"Engaged","علّم اللعبة اللي بتلعبها دلوقتي.":"Mark the game you're playing now.","شاراتك":"Your badges","اللاعب":"Player","واخدها":"Earned","لسه بتتفتح":"Still locked","لسه مفتوحتش":"Not unlocked yet","مش معروف":"Unknown","وصلت لآخر مستوى":"You've reached the last level","رجوع":"Back","الصورة كبيرة":"Image is too big","الصورة جاهزة، اضغط حفظ":"Image ready, tap save","مش قادر أجهز الصورة":"Can't prepare the image","بيرفع الغلاف...":"Uploading the cover...","الغلاف اتغير":"Cover updated","مفيش غلاف":"No cover","الغلاف اتشال":"Cover removed","مساحة الملفات":"File space","حالات لعب":"Play states","علّم ألعاب خلصتها عشان تشوف الأنواع المفضلة":"Mark finished games to see your favourite genres","مفيش إشعارات جديدة":"No new notifications","حمّلت":"Loaded ","مفيش صور اتحملت لحد دلوقتي":"No images loaded yet","موفر البيانات شغال":"Data saver on","موفر البيانات اتوقف":"Data saver off","هيمسح الإعدادات والكاش المحلي (مش بياناتك على السيرفر)":"This clears settings and local cache (not your data on the server)","أنا:":"Me: ","ابدأ محادثة":"Start a conversation","لسه مفيش أصدقاء.":"No friends yet.","بنحمّل…":"Loading…","مفيش رسائل. ابدأ انت.":"No messages. Start it yourself.","كلاسيك":"Classic","كتابة":"Mono","عريض":"Bold","أقل من دقيقة":"Less than a minute","مش قادر أجيب وقت اللعب دلوقتي. جرّب تحديث الصفحة.":"Can't load playtime right now. Try refreshing the page.","لسه مفيش وقت متسجل.":"No time logged yet.","إجمالي وقت اللعب":"Total playtime","لعبة متسجلة":"Games logged","وقت لعبك:":"Your playtime: ","اللاعبين هنا:":"Players here: ","المفتاح بتاعك":"Your key","حطه في البرنامج على الكمبيوتر.":"Put it in the app on your PC.","نسخ المفتاح":"Copy key","اضغط «مفتاح جديد» وانسخه للبرنامج.":"Tap «New key» and copy it into the app.","اتقفل":"Revoked","تقفل المفتاح ده؟ البرنامج هيفضل شغال بس مش هيقدر يرفع وقت.":"Revoke this key? The app keeps running but cannot upload playtime.","المفتاح اتقفل":"Key revoked","خالد":"Khaled","لاعب":"player","مدمن":"Addict","أسطورة":"Legend","دخول":"Sign in","فلتر":"Filter","ملفات الحفظ":"Save files","لعبة":"game","بيدور":"is looking","ساعة":"hour","أضف صديق":"Add friend","ارمي أول منشور وابدأ انت.":"throw in the first post and start.","اقبل":"Accept","رد":"Reply","صديقك":"your friend","لسه مفيش حاجة هنا.":"Nothing here yet.","من ":"from "," د":"m"," س":"h","و":"and","اللغة":"Language","البيانات":"Data","البرنامج":"App","الصور":"Images","على الشاشة الرئيسية":"Home screen","الجولة":"Tour","المقدمة":"Intro","الكاش المحلي":"Local cache","⬇️ تحميل (19 م.ب)":"⬇️ Download (19 MB)","نقطة حفظ | خزنة الألعاب":"Checkpoint | Game Vault","المؤرشفة":"Archived","إغلاق":"Close"};
+const EN={"دلوقتي":"now","الملف مش موجود":"File not found","مسار غير معروف، اتجاهل":"Unknown path, ignored","الطلب اتبعت":"Request sent","دور على لاعبين":"Find players","تعديل البروفايل":"Edit profile","الملف":"Profile","إحصائياتي":"My stats","أصدقائي":"My friends","تحديث":"Refresh","مفيش":"None","الألعاب":"Games","علّم إني خلصتها":"Mark as finished","أنا بلعبها دلوقتي":"I'm playing it now","بدور على جروب":"Looking for a group","أمنيات":"Wishlist","ارفع ملف حفظ":"Upload a save file","ارفع":"Upload","اطلب رفع الملف":"Request the upload","الإعدادات":"Settings","عام":"General","غامق":"Dark","فاتح":"Light","عادي":"Normal","تشغيل":"On","إيقاف":"Off","خلاص":"Done","اكتب منشور":"New post","تخطي":"Skip","التالي":"Next","السابق":"Back","الإشعارات":"Notifications","اسم المستخدم":"Username","فلتر باسم اللعبة":"Filter by game","اتنسخ ✅":"Copied ✅","انسخ بنفسك":"Copy it yourself","الاسم ده محجوز، جرّب حاجة تانية":"That name is taken, try another","نوع الملف مش مسموح":"File type not allowed","بنزّل...":"Downloading...","اتحفظ":"Saved","بقيتوا أصدقاء":"You are friends now","ملف":"file","شوف بروفايلي على نقطة حفظ:":"Check out my profile on Checkpoint:","محترف":"Pro","قائمة الأمنيات":"Wishlist","أصدقاء":"Friends","شغال":"On","اسمك":"Your name","⏱ وقت اللعب:":"⏱ Playtime: ","كمبيوتر":"PC","تخطَّ إلى المحتوى":"Skip to content","مفيش نت — بتشوف آخر حاجة محفوظة على جهازك":"No connection — showing what's saved on your device","الموقع محتاج إعداد Firebase":"The site needs setup","افتح ملف index.html وحط رابط مشروع Supabase والمفتاح العام (sb_publishable) في أول السكربت.":"Open index.html and put the Supabase project URL and public key (sb_publishable) at the top of the script.","💾 نقطة حفظ":"💾 Checkpoint","خزنة ألعابك وملفات حفظك، ومكان تلاقي فيه ناس تلعب معاك.":"Your game vault and save files, and a place to find people to play with.","حساب جديد":"Sign up","نسيت كلمة السر؟ مفيش استرجاع تلقائي. كلّمني وأنا بشوف لو ينفع نتأكد إنه حسابك، وإلا الطريق هو حساب جديد.":"Forgot your password? There is no automatic reset. Message me and I will see if we can confirm the account is yours; otherwise the way is a new account.","💾 نقطة":"💾 Check","حفظ":"point","بيتا":"beta","الأحدث":"Newest","الأفضل":"Top","شوف منشورات أقدم":"Show older posts","الشات":"Chat","جروبات":"Groups","＋ أضف صديق":"＋ Add friend","اللاعبين اللي بيدوروا على جروب":"Players looking for a group","الحالات الأقدم من 3 ساعات بتتشال لوحدها.":"Statuses older than 3 hours clear on their own.","بيلعبوا دلوقتي":"Playing now","⚙️ الإعدادات":"⚙️ Settings","ملفاتي":"My files","أكتر أنواع بتحبها":"Your top genres","🔗 شارك بروفايلي":"🔗 Share my profile","عايز تخرج من الحساب؟":"Want to sign out?","خروج":"Sign out","⏱ وقت اللعب":"⏱ Playtime","طلبات صداقة":"Friend requests","اتعمل بإيد واحدة في":"Made by one hand in","المنصورة":"Mansoura","· نقطة حفظ ٢٠٢٦":"· Checkpoint 2026","لسه بيتا، فلو لقيت حاجة مكسورة قولّي":"Still beta, so tell me if you find something broken","البوستات":"Posts","لاعبين":"Players","أنا":"Me","🔗 شارك":"🔗 Share","ستيم":"Steam","التقييمات":"Reviews","تقييم":"Rate","نسخ قديمة":"Older versions","رفع ملف حفظ":"Upload save file","اسم الملف":"File name","وصف (اختياري)":"Description (optional)","ساعات اللعب (اختياري)":"Play hours (optional)","مين يقدر ينزّله؟":"Who can download it?","أصدقائي بس":"My friends only","أي حد":"Anyone","اختار الملف":"Choose file","يلا":"Go","🔗 شارك البروفايل":"🔗 Share profile","منشوراته":"Their posts","ملفات حفظه":"Their save files","الشكل":"Appearance","🎨 الثيم":"🎨 Theme","حجم الخط":"Font size","كبير":"Large","⏱ تتبع وقت اللعب":"⏱ Playtime tracking","نزّل البرنامج، شغّله على الكمبيوتر، والصق المفتاح فيه.":"Download the app, run it on your PC, and paste the key in it.","⬇️ تحميل البرنامج (19 م.ب)":"⬇️ Download the app (19 MB)","تحميل (19 م.ب)":"Download (19 MB)","+ مفتاح جديد للكمبيوتر":"+ New PC key","موفر البيانات":"Data saver","الصور مش بتتحمل غير لما تضغط عليها.":"Images only load when you tap them.","التطبيق على الشاشة الرئيسية":"App on home screen","إزاي أضيفه؟":"How do I add it?","اقتراح أو شكوى":"Suggestion or complaint","إرسال":"Send","مساعدة":"Help","🎓 شوف الجولة تاني":"🎓 Replay the tour","▶️ شوف المقدمة":"▶️ Replay the intro","تصفير":"Reset","امسح الكاش المحلي":"Clear local cache","الشارات":"Badges","صورة الغلاف":"Cover image","اختار صورة غلاف":"Choose a cover image","شيل الغلاف":"Remove cover","الصورة الشخصية":"Profile picture","اختار صورة":"Choose a picture","الاسم الظاهر":"Display name","اسم المستخدم:":"Username:","· ثابت مش بيتغير":"· fixed, cannot change","نبذة عنك (150 حرف)":"About you (150 characters)","لون اسمك":"Your name colour","شكل اسمك":"Your name style","معاينة":"Preview","وسائل التواصل":"Contact methods","+ أضف وسيلة تواصل":"+ Add a contact method","من غير لعبة":"No game","📎 صورة/ملف":"📎 Image/file","انشر":"Post","المنشور":"Post","اختار الثيم":"Choose a theme","كل الأنواع":"All genres","الكل":"All","خلصتها":"Finished","لسه":"Not yet","أونلاين":"Online","أهلاً بيك في نقطة حفظ":"Welcome to Checkpoint","خزنة ألعابك وملفات حفظك، والناس اللي بيلعبوا زييك.":"Your game vault and save files, and the people who play like you.","ارفع ملف حفظك، وأصحابك ينزّلوه لما يحتاجوه.":"Upload your save file, and your friends download it when they need it.","علّم اللي خلصته وقيّم الألعاب اللي لعبتها.":"Mark what you finished and rate the games you played.","لاقي ناس تلعب معاك، وكلّمهم على ديسكورد أو واتساب.":"Find people to play with, and talk to them on Discord or WhatsApp.","يلا بينا 👋":"Let's go 👋","أضف نقطة حفظ للشاشة الرئيسية":"Add Checkpoint to your home screen","أندرويد (كروم):":"Android (Chrome):","اضغط على التلات نقط فوق ← \"إضافة إلى الشاشة الرئيسية\".":"Tap the three dots at the top ← \"Add to home screen\".","آيفون (سفاري):":"iPhone (Safari):","اضغط زر المشاركة ← \"إضافة إلى الشاشة الرئيسية\".":"Tap the share button ← \"Add to Home Screen\".","بعد كده هتفتح زي تطبيق عادي، والنت الضعيف مش هيوقف الشغل لأن آخر بيانات محفوظة على جهازك.":"After that it opens like a normal app, and a weak connection won't stop you because the last data is saved on your device.","الباسورد (6 حروف على الأقل)":"Password (6 characters or more)","دوّر على لعبة":"Search for a game","اسم اللعبة أو اللاعب":"Game or player name","اكتب اسم صاحبك":"Type your friend's name","رأيك في اللعبة (اختياري)":"Your review (optional)","مثال: حفظة نهاية اللعبة":"Example: end of game save","فين بالظبط في اللعبة؟":"Where exactly in the game?","مثال: 42":"Example: 42","اكتب رسالة":"Write a message","اكتب هنا":"Type here","الاسم اللي الناس تشوفه":"The name people see","عنوان المنشور":"Post title","بتلعب إيه؟ عايز تسأل أو تنصح؟":"What are you playing? Want to ask or recommend something?","الاسم ده محجوز":"That name is taken","سجّل دخول تاني":"Sign in again","سجل دخول تاني":"Sign in again","حصلت مشكلة في الاتصال":"Connection problem","اسم المستخدم ده واخده حد. جرّب غيره":"That username is taken. Try another","افتح إيميلك وأكد الحساب الأول":"Open your email and confirm the account first","حصلت مشكلة":"Something went wrong","الحساب اتعمل. افتح إيميلك وأكد الحساب وبعدها سجّل دخول":"Account created. Confirm it from your email, then sign in","زجاجي":"Glass","منتصف الليل":"Midnight","غابة":"Forest","غروب":"Sunset","محيط":"Ocean","ورق":"Paper","جرافيت":"Graphite","نيون":"Neon","مختار":"Selected","ص":"AM","م":"PM","امبارح":"Yesterday ","الإيميل ده مسجل قبل كده":"That email is already registered","الإيميل مش صحيح":"Email is not valid","الباسورد ضعيف (6 حروف على الأقل)":"Weak password (6 characters or more)","الإيميل أو الباسورد غلط":"Wrong email or password","محاولات كتير، استنى شوية":"Too many attempts, wait a bit","مفيش صلاحية. اتأكد إنك شغّلت سكربت قاعدة البيانات في Supabase":"No permission. Make sure you ran the database script in Supabase","النت واقع، جرّب تاني":"You're offline, try again","محتاج فهرس (Index) في Firebase":"Needs an index in Firebase","حصل خطأ":"Something went wrong","الرابط اتنسخ ✅":"Link copied ✅","الصورة مش متاحة":"Image not available","الباسورد":"Password","نص المنشور":"Post text","اسم ملف الحفظ":"Save file name","وصف الملف":"File description","ساعات اللعب":"Play hours","نبذة عنك":"About you","اسم المستخدم للبحث":"Username to search","فلتر اللاعبين":"Filter players","رأيك في اللعبة":"Your review","سجّل":"Sign up","اكتب اسم المستخدم":"Type the username","الاسم أو كلمة السر غلط":"Wrong name or password","الاسم من ٣ لـ ٢٠ حرف، حروف أو أرقام أو _ بس":"Name must be 3-20 characters, letters, numbers or _ only","الباسورد ٦ حروف على الأقل":"Password must be at least 6 characters","رجع النت ✅":"Back online ✅","لحد 6 ميجا":"Up to 6 MB","تقدر تشوف المقدمة والجولة تاني من الإعدادات":"You can replay the intro and tour from Settings","المنشورات":"Posts","هنا تكتب رأيك في لعبة، أو تسأل عن حاجة. جرّب تكتب أول منشور.":"Write your take on a game, or ask something. Try posting first.","من هنا تختار لعبة: ترفع ملف حفظها، تقيّمها، أو تعلّم إنك خلصتها.":"Pick a game here: upload its save, rate it, or mark it finished.","اضغط هنا واختار ملف الحفظ. لحد 6 ميجا.":"Tap here and choose the save file. Up to 6 MB.","كل لعبة واللاعبين اللي بيدوروا على حد يلعب معاهم، ووسائل التواصل بتاعتهم.":"Each game with the players looking for someone to play with, and their contacts.","وسيلة تواصل":"Contact method","ضيف ديسكورد أو واتساب أو أي حاجة، عشان الناس توصلك من صفحة اللاعبين.":"Add Discord, WhatsApp or anything, so people can reach you from the players page.","الثيم":"Theme","فيه 10 ثيمات، منهم الزجاجي والورق. اختار اللي يريحك.":"There are 10 themes, including glass and paper. Pick what suits you.","خلصنا":"Done","تقدر تشوف الجولة تاني من الإعدادات":"You can replay the tour from Settings","عرض المزيد (":"Show more (","أضف لقائمة الأمنيات":"Add to wishlist","✓ في قائمة الأمنيات":"✓ On the wishlist","✓ خلصتها (اضغط للإلغاء)":"✓ Finished (tap to undo)","✓ بلعبها دلوقتي":"✓ I'm playing it now","✓ بدور على جروب":"✓ Looking for a group","شوف لعبة":"Check out the game ","على نقطة حفظ:":" on Checkpoint:","رسالتك اتبعتت":"Your message was sent","رسالتك اتحفظت، بس الإيميل ما اتبعتش":"Your message was saved, but the email did not go out","استنى شوية قبل ما تبعت تاني":"Wait a bit before sending again","مساحتك (100 ميجا) خلصت. امسح ملفات قديمة":"Your space (100 MB) is full. Delete old files","الملف أكبر من 6 ميجا":"File is bigger than 6 MB","مش مسموحلك":"Not allowed","حصلت مشكلة في الرفع، جرّب تاني":"Upload failed, try again","جديد":"New","للجميع":"Everyone","تنزيل":"Download","مشاركة":"Share","استرجاع":"Restore","أرشفة":"Archive","حذف":"Delete","لسه ما رفعتش حاجة":"You haven't uploaded anything yet","نسخ قديمة (":"Older versions (","الملف أكبر من 6 ميجا بعد التجهيز":"File is bigger than 6 MB after packing","الطلب اتسجل قبل كده":"That request was already made","الطلب اتحفظ، بس الإيميل ما اتبعتش":"Request saved, but the email did not go out","استنى شوية قبل ما تبعت طلب تاني":"Wait a bit before sending another request","اختار الملف الأول":"Choose the file first","بيجهّز…":"Preparing…","الملف أكبر من 30 ميجا بعد التجهيز":"File is bigger than 30 MB after packing","بيرفع…":"Uploading…","بيرفع":"Uploading ","اترفع ✅":"Uploaded ✅","الملف اتمسح":"File deleted","تحذف الملف ده؟":"Delete this file?","لسه مفيش ملفات. ارفع من صفحة أي لعبة.":"No files yet. Upload from any game page.","بيحدّث…":"Updating…","اتحدّث ✅":"Updated ✅","لسه مفيش آراء":"No reviews yet","ديسكورد / واتساب / أي حاجة":"Discord / WhatsApp / anything","الاسم أو الرقم أو الرابط":"Name, number or link","امسح":"Remove","تواصل":"Contact","الحد الأقصى 6 وسائل":"Maximum 6 methods","مفيش حد بيدور دلوقتي.":"Nobody is looking right now.","لسه محطش وسيلة تواصل":"No contact method yet","مقدرتش أجيب القائمة. جرّب تاني.":"Couldn't load the list. Try again.","مفيش لاعب بالاسم ده":"No player with that name","ده انت":"That's you","قبول":"Accept","رفض":"Decline","(مستني الرد)":"(waiting for a reply)","إلغاء":"Cancel","متأكد؟":"Are you sure?","محدش بيدور على جروب دلوقتي":"Nobody is looking for a group right now","لا أحد":"Nobody","بجهز الصورة...":"Preparing the image...","🖼 صورة جاهزة (":"🖼 Image ready (","الملف أكبر من 25 ميجا":"File is bigger than 25 MB","الملف أكبر من 200 كيلوبايت":"File is bigger than 200 KB","مقدرتش أجهز الصورة":"Couldn't prepare the image","اكتب حاجة الأول":"Write something first","اتنشر":"Posted","نشر":"Post","تصويت لأعلى":"Upvote","تصويت لأسفل":"Downvote","🖼 عرض الصورة":"🖼 View image","اكتب تعليق":"Write a comment","(من غير نص)":"(no text)","المنشور اتشال.":"Post removed.","رد على التعليق":"Reply to the comment","تحذف المنشور؟":"Delete the post?","اللاعب مش موجود":"Player not found","مفيش منشورات":"No posts","مفيش ملفات حفظ متاحة":"No save files available","مش متاح":"Not available","ألعاب خلّصتها":"Games finished","ألعاب خلصتها":"Games finished","بداية":"Start","علّم ألعاب إنها خلصت من صفحة أي لعبة.":"Mark games as finished from any game page.","أول ملف":"First file","جامع":"Collector","خبير":"Expert","ارفع ملف حفظ من صفحة اللعبة.":"Upload a save file from the game page.","وقت اللعب":"Playtime","مبتدئ":"Beginner","هاوي":"Amateur","مخلص":"Dedicated","جاد":"Serious","سجّل وقت لعبك بالبرنامج على الكمبيوتر.":"Log your playtime with the app on your PC.","بادي":"Starter","حالم":"Dreamer","طامع":"Greedy","شارس":"Fierce","ضيف ألعاب لقائمة الأمنيات.":"Add games to your wishlist.","صاحب":"Buddy","معارف":"Acquaintances","شلة":"Crew","صحاب":"Pals","دايرة":"Circle","عيلة":"Family","ضيف أصحابك من تاب الأصدقاء.":"Add your friends from the Friends tab.","بيلعب دلوقتي":"Playing now","نشيط":"Active","متفاعل":"Engaged","علّم اللعبة اللي بتلعبها دلوقتي.":"Mark the game you're playing now.","شاراتك":"Your badges","اللاعب":"Player","واخدها":"Earned","لسه بتتفتح":"Still locked","لسه مفتوحتش":"Not unlocked yet","مش معروف":"Unknown","وصلت لآخر مستوى":"You've reached the last level","رجوع":"Back","الصورة كبيرة":"Image is too big","الصورة جاهزة، اضغط حفظ":"Image ready, tap save","مش قادر أجهز الصورة":"Can't prepare the image","بيرفع الغلاف...":"Uploading the cover...","الغلاف اتغير":"Cover updated","مفيش غلاف":"No cover","الغلاف اتشال":"Cover removed","مساحة الملفات":"File space","حالات لعب":"Play states","علّم ألعاب خلصتها عشان تشوف الأنواع المفضلة":"Mark finished games to see your favourite genres","مفيش إشعارات جديدة":"No new notifications","حمّلت":"Loaded ","مفيش صور اتحملت لحد دلوقتي":"No images loaded yet","موفر البيانات شغال":"Data saver on","موفر البيانات اتوقف":"Data saver off","هيمسح الإعدادات والكاش المحلي (مش بياناتك على السيرفر)":"This clears settings and local cache (not your data on the server)","أنا:":"Me: ","ابدأ محادثة":"Start a conversation","لسه مفيش أصدقاء.":"No friends yet.","بنحمّل…":"Loading…","مفيش رسائل. ابدأ انت.":"No messages. Start it yourself.","كلاسيك":"Classic","كتابة":"Mono","عريض":"Bold","أقل من دقيقة":"Less than a minute","مش قادر أجيب وقت اللعب دلوقتي. جرّب تحديث الصفحة.":"Can't load playtime right now. Try refreshing the page.","لسه مفيش وقت متسجل.":"No time logged yet.","إجمالي وقت اللعب":"Total playtime","لعبة متسجلة":"Games logged","وقت لعبك:":"Your playtime: ","اللاعبين هنا:":"Players here: ","المفتاح بتاعك":"Your key","حطه في البرنامج على الكمبيوتر.":"Put it in the app on your PC.","نسخ المفتاح":"Copy key","اضغط «مفتاح جديد» وانسخه للبرنامج.":"Tap «New key» and copy it into the app.","اتقفل":"Revoked","تقفل المفتاح ده؟ البرنامج هيفضل شغال بس مش هيقدر يرفع وقت.":"Revoke this key? The app keeps running but cannot upload playtime.","المفتاح اتقفل":"Key revoked","خالد":"Khaled","لاعب":"player","مدمن":"Addict","أسطورة":"Legend","دخول":"Sign in","فلتر":"Filter","ملفات الحفظ":"Save files","لعبة":"game","بيدور":"is looking","ساعة":"hour","أضف صديق":"Add friend","ارمي أول منشور وابدأ انت.":"throw in the first post and start.","اقبل":"Accept","رد":"Reply","صديقك":"your friend","لسه مفيش حاجة هنا.":"Nothing here yet.","من ":"from "," د":"m"," س":"h","و":"and","اللغة":"Language","البيانات":"Data","البرنامج":"App","الصور":"Images","على الشاشة الرئيسية":"Home screen","الجولة":"Tour","المقدمة":"Intro","الكاش المحلي":"Local cache","⬇️ تحميل (19 م.ب)":"⬇️ Download (19 MB)","نقطة حفظ | خزنة الألعاب":"Checkpoint | Game Vault","المؤرشفة":"Archived","إغلاق":"Close","لعبتها":"Played it","اتفرجت عليها":"Watched it","لقطات اللاعبين":"Player clips","ارفع لقطة":"Add a clip","لسه مفيش لقطات. ارفع أول واحدة.":"No clips yet. Add the first one.","انشر رأيي":"Post my review","حدّث رأيي":"Update my review","اكتب رأيك (اختياري)":"Your review (optional)","اللقطة أكبر من 25 ميجا":"Clip is bigger than 25 MB","الآراء":"Reviews","لعبها":"played","اتفرج عليها":"watched","تقييم":"rating","اللقطة":"Clip","امسح اللقطة":"Delete the clip","تحذف اللقطة دي؟":"Delete this clip?","اللقطة اتمسحت":"Clip deleted","مفيش لقطات متاحة":"No clips available","اكتب رأيك":"Write your review"};
 const ENSUB=[["🖼 صورة (~","🖼 Image (~"],[" ك.ب) اضغط للتحميل"," KB) tap to download"],[" صورة بنفسك"," images yourself"],["🤝 طلب صداقة من ","🤝 Friend request from "],[" · انت في المستوى "," · You are level "],[" للمستوى الجاي"," to the next level"],[" · آخر اتصال "," · Last seen "],[" · لسه مجربش"," · never used"],[" · أونلاين"," · Online"],["⏱ وقت اللعب: ","⏱ Playtime: "],["وقت لعبك: ","Your playtime: "],["اللاعبين هنا: ","Players here: "],["أنا: ","Me: "],["شوف لعبة ","Check out the game "],[" على نقطة حفظ:"," on Checkpoint:"],["عرض المزيد (","Show more ("],["نسخ قديمة (","Older versions ("],["ملف حفظ ","Save file "],["حمّلت ","Loaded "],["شارات ","Badges of "],[" لاعب)"," players)"],[" لعبة)"," games)"],[" تعليق"," comments"],[" ساعة"," hours"],[" دقيقة"," min"],[" يوم"," days"],[" شهر"," months"],[" بدل "," instead of "],[" · خصم "," · off "],["فاضل ","left "],[" من "," of "],[" بيدور"," is looking"],["مفيش نتايج","No results"],["امبارح","Yesterday"],["خالد","Khaled"],["شغال","On"],["اتقفل","Revoked"],["دلوقتي","now"],[" و "," and "]];
 const ENRX=[["(\\d+) إعجاب جديد على منشورك","$1 new likes on your post"],["(\\d+) ساعة و(\\d+) د","$1h $2m"],["(\\d+) ساعة","$1 hours"],["(\\d+) دقيقة","$1 min"],["(\\d+) يوم","$1 days"],["(\\d+) شهر","$1 months"],["(\\d{1,2}:\\d{2}) م","$1 PM"],["(\\d{1,2}:\\d{2}) ص","$1 AM"],["(\\d+) د$","$1m"],["(\\d+) س$","$1h"],["^من (\\d+)","$1"]];
 function tr(s){
@@ -1053,6 +1092,8 @@ const SB_KEY = "sb_publishable_wgIEwaNhrXsoyaeP0nuQUw_gXSPJhB4";
 
 let GAMES=[];
 const COVER_V='4';
+const STEAM_CDN='https://cdn.cloudflare.steamstatic.com/steam/apps/';
+function steamImg(g,file){return g&&g.steamId?STEAM_CDN+g.steamId+'/'+file:''}
 window.fillPickers=function fillPickers(){
  const pg=document.getElementById('pg');if(pg){pg.innerHTML='<option value="0">من غير لعبة</option>';
   GAMES.forEach(g=>{const o=document.createElement('option');o.value=g.id;o.textContent=g.title;pg.appendChild(o)})}
@@ -1145,6 +1186,7 @@ function parsePath(path){
  if(a==='friendships'){if(n===1)return{t:'friendships'};if(n===2)return{t:'friendships',id:b};return null}
  if(a==='gameStatus'){if(n===1)return{t:'game_status'};if(n===2)return{t:'game_status',id:b};return null}
  if(a==='games'&&c==='reviews')return n===3?{t:'reviews',parent:b}:(n===4?{t:'reviews',parent:b,id:d}:null);
+ if(a==='games'&&c==='clips')return n===3?{t:'clips',parent:b}:(n===4?{t:'clips',parent:b,id:d}:null);
  if(a==='posts'){
   if(n===1)return{t:'posts'};
   if(n===2)return{t:'posts',id:b};
@@ -1561,10 +1603,46 @@ function tileCss(g){
  if(g.s==null||g.c==null||g.r==null)return '';
  return 'background-image:url(cv'+g.s+'.webp?v='+COVER_V+');background-size:1000% 1000%;background-position:'+(g.c*100/9).toFixed(3)+'% '+(g.r*100/9).toFixed(3)+'%';
 }
-function cover(g){
+function spriteCover(g){
  const t=tileCss(g);
  if(t)return '<div class="cov" style="'+t+'"></div>';
  return '<div class="covph"><b>'+esc((g.title||'?').slice(0,1))+'</b><i>'+esc(g.title||'')+'</i></div>';
+}
+function cover(g){
+ if(g&&g.steamId&&!S.saver)return '<img class="cvim" data-g="'+g.id+'" loading="lazy" decoding="async" alt="" src="'+steamImg(g,'capsule_616x353.jpg')+'">';
+ return spriteCover(g);
+}
+document.addEventListener('error',function(e){
+ const im=e.target;
+ if(!im||im.tagName!=='IMG'||!im.classList||!im.classList.contains('cvim'))return;
+ const g=GMAP[+im.dataset.g];
+ if(im.dataset.step!=='1'&&g&&g.steamId){im.dataset.step='1';im.src=steamImg(g,'header.jpg');return}
+ const d=document.createElement('div');d.className='cov';const t=tileCss(g||{});if(t)d.setAttribute('style',t);
+ im.replaceWith(d);
+},true);
+function setGameCover(g){
+ const im=$('gbig'),sp=$('gbigs');
+ if(!im||!sp)return;
+ im.onerror=null;im.classList.add('hide');im.classList.remove('wide');
+ sp.classList.add('hide');sp.removeAttribute('style');
+ if(S.saver)return;
+ if(g.steamId){
+  im.dataset.g=g.id;im.dataset.step='0';
+  im.onerror=function(){heroCoverErr(g)};
+  im.src=steamImg(g,'library_hero.jpg');
+  im.classList.add('wide');im.classList.remove('hide');
+  im.onclick=function(){openViewer(im.src)};
+  return;
+ }
+ const t=tileCss(g);
+ if(t){sp.setAttribute('style',t);sp.classList.remove('hide');sp.onclick=function(){openGameCover(g)}}
+}
+function heroCoverErr(g){
+ const im=$('gbig'),steps=['capsule_616x353.jpg','header.jpg'],n=+(im.dataset.step||0);
+ if(n<steps.length){im.dataset.step=String(n+1);if(n===0)im.classList.remove('wide');im.src=steamImg(g,steps[n]);return}
+ im.onerror=null;im.classList.add('hide');
+ const t=tileCss(g);
+ if(t){const sp=$('gbigs');sp.setAttribute('style',t);sp.classList.remove('hide');sp.onclick=function(){openGameCover(g)}}
 }
 function avHtml(u){u=u||{};const p=safePhoto(u.photo);
  if(p&&!S.saver)return '<img class="av" src="'+esc(p)+'" alt="">';
@@ -1963,22 +2041,18 @@ async function openGame(id){
  curGame=g;showModal('gm');
  $('gt').textContent=g.title;
  $('gi').textContent=g.genre+(g.year?' · '+g.year:'')+(g.multiplayer?' · أونلاين':'');
- const gb=$('gbig');const tc=tileCss(g);
- if(tc&&!S.saver){gb.setAttribute('style',tc);gb.classList.remove('hide');gb.onclick=function(){openGameCover(g)};gb.setAttribute('role','button');gb.setAttribute('tabindex','0')}else{gb.classList.add('hide')}
+ setGameCover(g);
  const st=$('gsteam');
  st.classList.toggle('hide',!g.steamId);
  st.onclick=()=>{if(g.steamId)window.open('https://store.steampowered.com/app/'+g.steamId+'/','_blank')};
  refreshGameBtns();
  $('mysaves').innerHTML='';$('archw').classList.add('hide');$('archs').innerHTML='';
- if(!isOnlineGame(g))loadSaves();loadRevs();paintGamePlaytime(g);
+ if(!isOnlineGame(g))loadSaves();loadRevs();loadClips();paintGamePlaytime(g);
 }
 function refreshGameBtns(){
  const g=curGame;
  $('gwish').textContent=wish.has(g.id)?'✓ في قائمة الأمنيات':'أضف لقائمة الأمنيات';
  $('gwish').className=wish.has(g.id)?'ok':'g';
- $('gdone').textContent=done.has(g.id)?'✓ خلصتها (اضغط للإلغاء)':'علّم إني خلصتها';
- $('gdone').className=done.has(g.id)?'ok':'';
- $('gdone').classList.toggle('hide',isOnlineGame(g));
  const gsv=$('gsave');if(gsv)gsv.classList.toggle('hide',isOnlineGame(g));
  $('gplay').classList.toggle('hide',!g.multiplayer);
  $('glfg').classList.toggle('hide',!g.multiplayer);
@@ -1987,12 +2061,14 @@ function refreshGameBtns(){
  $('gplay').textContent=stat[g.id]==='playing'?'✓ بلعبها دلوقتي':'أنا بلعبها دلوقتي';
  $('glfg').textContent=stat[g.id]==='lfg'?'✓ بدور على جروب':'بدور على جروب';
 }
-$('gdone').onclick=async()=>{
- const g=curGame,ref=db.doc('users/'+me.uid+'/completions/'+g.id);
- try{if(done.has(g.id)){await ref.delete();done.delete(g.id)}else{await ref.set({at:TS()});done.add(g.id)}}
+async function setDone(v){
+ const g=curGame;if(!g||!me)return;
+ const ref=db.doc('users/'+me.uid+'/completions/'+g.id);
+ try{if(v){if(!done.has(g.id)){await ref.set({at:TS()});done.add(g.id)}}
+  else{if(done.has(g.id)){await ref.delete();done.delete(g.id)}}}
  catch(e){return toast(errMsg(e))}
  refreshGameBtns();renderGames();checkBadges();
-};
+}
 async function setStat(s){
  const g=curGame,ref=db.doc('gameStatus/'+me.uid+'_'+g.id);
  try{
@@ -2319,27 +2395,161 @@ function refreshSaves(){
 }
 
 /* ================= التقييمات ================= */
+let MYREV=null;
 async function loadRevs(){
- const g=curGame;$('revs').textContent='...';$('gavg').textContent='';
+ const g=curGame;if(!g)return;
+ $('revs').textContent='...';$('gavg').textContent='—';$('gcnt').textContent='';$('grevc').textContent='';
  try{
   const r=await db.collection('games/'+g.id+'/reviews').get();
   let l=r.docs.map(d=>d.data());
   try{await ensureAuthors(l.map(x=>x.uid));}catch(e){}
   l=l.filter(x=>authAlive(x.uid));
-  if(l.length){const a=l.reduce((s,x)=>s+(+x.stars||0),0)/l.length;$('gavg').textContent='★ '+a.toFixed(1)+' ('+l.length+')'}
-  const mineR=l.find(x=>x.uid===me.uid);
-  if(mineR){$('rs').value=mineR.stars;$('rt').value=mineR.text||''}else{$('rs').value='5';$('rt').value=''}
-  $('revs').innerHTML=l.filter(x=>x.text).sort((a,b)=>((b.at&&b.at.seconds)||0)-((a.at&&a.at.seconds)||0)).map(x=>'<div class="li"><span class="f"><a href="#" data-u="'+esc(x.uid)+'">'+esc(x.username)+'</a> <span class="mu">★'+esc(x.stars)+'</span><br>'+esc(x.text)+'</span></div>').join('')||'<p class="mu">لسه مفيش آراء</p>';
+  const rated=l.filter(x=>(+x.stars||0)>0);
+  const avg=rated.length?rated.reduce((s,x)=>s+(+x.stars||0),0)/rated.length:0;
+  $('gavg').textContent=rated.length?avg.toFixed(1):'—';
+  const pl=l.filter(x=>x.played).length,wt=l.filter(x=>x.watched).length;
+  const bits=[];
+  if(rated.length)bits.push(rated.length+' تقييم');
+  if(pl)bits.push('لعبها '+pl);
+  if(wt)bits.push('اتفرج عليها '+wt);
+  $('gcnt').textContent=bits.join(' · ');
+  MYREV=l.find(x=>x.uid===me.uid)||null;
+  paintStars();paintSeen();
+  $('rt').value=MYREV?(MYREV.text||''):'';
+  $('rgo').textContent=(MYREV&&MYREV.text)?'حدّث رأيي':'انشر رأيي';
+  const list=l.filter(x=>x.text);
+  $('grevc').textContent=list.length?'('+list.length+')':'';
+  $('revs').innerHTML=list.sort((a,b)=>((b.at&&b.at.seconds)||0)-((a.at&&a.at.seconds)||0)).map(function(x){
+   const stars=(+x.stars||0)>0?'<span class="rvs">'+'★'.repeat(+x.stars)+'</span>':'';
+   const st=x.played?'لعبتها':(x.watched?'اتفرجت عليها':'');
+   return '<div class="rv"><span class="av">'+esc((x.username||'?').slice(0,1).toUpperCase())+'</span><div class="rvb"><a href="#" class="rvn" data-u="'+esc(x.uid)+'">'+esc(x.username)+'</a> '+stars+(st?' <span class="rvm">'+st+'</span>':'')+'<div class="rvt">'+esc(x.text)+'</div></div></div>';
+  }).join('')||'<p class="mu">لسه مفيش آراء</p>';
  }catch(e){$('revs').textContent=''}
 }
+function paintStars(){
+ const box=$('gstars');if(!box)return;
+ const n=MYREV?(+MYREV.stars||0):0;
+ box.innerHTML=[1,2,3,4,5].map(function(i){return '<button data-star="'+i+'" class="'+(i<=n?'on':'')+'" aria-label="'+i+' نجوم">★</button>'}).join('');
+}
+function paintSeen(){
+ const box=$('gseen');if(!box)return;
+ const p=!!(MYREV&&MYREV.played),w=!!(MYREV&&MYREV.watched);
+ Array.prototype.forEach.call(box.children,function(b){b.classList.toggle('on',(b.dataset.s==='played'&&p)||(b.dataset.s==='watched'&&w))});
+}
+async function saveRev(patch){
+ const g=curGame;if(!g||!me)return;
+ const next=Object.assign({uid:me.uid,username:me.username,stars:0,text:'',played:false,watched:false},MYREV||{},patch,{at:TS()});
+ try{await db.doc('games/'+g.id+'/reviews/'+me.uid).set(next)}
+ catch(e){toast(errMsg(e));return}
+ MYREV=next;
+ await loadRevs();
+}
+$('gstars').onclick=function(e){
+ const b=e.target.closest('[data-star]');if(!b)return;
+ const n=+b.dataset.star,cur=MYREV?(+MYREV.stars||0):0;
+ saveRev({stars:cur===n?0:n});
+};
+$('gseen').onclick=function(e){
+ const b=e.target.closest('[data-s]');if(!b)return;
+ const s=b.dataset.s,on=!!(MYREV&&MYREV[s]);
+ saveRev({played:s==='played'?!on:false,watched:s==='watched'?!on:false});
+ setDone(s==='played'?!on:(MYREV?!!MYREV.played:false));
+};
 $('rgo').onclick=async()=>{
- const g=curGame;
- try{
-  await db.doc('games/'+g.id+'/reviews/'+me.uid).set({uid:me.uid,username:me.username,stars:+$('rs').value,text:$('rt').value.trim().slice(0,300),at:TS()});
-  toast('اتحفظ');loadRevs();
- }catch(e){toast(errMsg(e))}
+ const g=curGame;if(!g||!me)return;
+ const t=$('rt').value.trim().slice(0,300);
+ if(!MYREV&&!t)return toast('اكتب حاجة الأول');
+ await saveRev({text:t});
+ toast('اتحفظ');
 };
 $('revs').onclick=e=>{const u=e.target.dataset.u;if(u){e.preventDefault();openUser(u)}};
+
+/* ================= لقطات اللاعبين ================= */
+const MAX_CLIP=25*1024*1024;
+let CLIPS=[],curClip=null;
+async function loadClips(){
+ const g=curGame,box=$('clips');if(!g||!box)return;
+ box.innerHTML='<p class="mu">...</p>';$('clipc').textContent='';
+ try{
+  const r=await db.collection('games/'+g.id+'/clips').get();
+  let l=r.docs.map(function(d){return Object.assign({id:d.id},d.data())});
+  try{await ensureAuthors(l.map(x=>x.uid));}catch(e){}
+  l=l.filter(x=>authAlive(x.uid));
+  CLIPS=l.sort((a,b)=>((b.at&&b.at.seconds)||0)-((a.at&&a.at.seconds)||0));
+  paintClips();
+ }catch(e){box.innerHTML='<p class="mu">مفيش لقطات متاحة</p>'}
+}
+function paintClips(){
+ const box=$('clips');if(!box)return;
+ $('clipc').textContent=CLIPS.length?'('+CLIPS.length+')':'';
+ box.innerHTML=CLIPS.map(function(c){
+  return '<div class="clip" data-clip="'+esc(c.id)+'">'+(c.poster?'<img loading="lazy" alt="" src="'+esc(c.poster)+'">':'')+'<span class="pl">▶</span><span class="cn">'+esc(c.username||'')+'</span></div>';
+ }).join('')||'<p class="mu">لسه مفيش لقطات. ارفع أول واحدة.</p>';
+}
+function clipPoster(file){
+ return new Promise(function(res){
+  let done=false,url='';
+  const fin=function(x){if(done)return;done=true;try{URL.revokeObjectURL(url)}catch(e){};res(x||'')};
+  try{
+   const v=document.createElement('video');v.preload='metadata';v.muted=true;v.playsInline=true;
+   url=URL.createObjectURL(file);
+   const tm=setTimeout(function(){fin('')},9000);
+   v.onloadeddata=function(){try{v.currentTime=Math.min(.4,(v.duration||1)/3)}catch(e){fin('')}};
+   v.onseeked=function(){
+    try{
+     const w=270,h=Math.max(1,Math.round(w*((v.videoHeight||9)/(v.videoWidth||16))));
+     const c=document.createElement('canvas');c.width=w;c.height=h;
+     c.getContext('2d').drawImage(v,0,0,w,h);
+     clearTimeout(tm);fin(c.toDataURL('image/jpeg',.6));
+    }catch(e){clearTimeout(tm);fin('')}
+   };
+   v.onerror=function(){clearTimeout(tm);fin('')};
+   v.src=url;
+  }catch(e){fin('')}
+ });
+}
+$('clipfile').onchange=async function(e){
+ const f=e.target.files[0];e.target.value='';
+ if(!f||!curGame||!me)return;
+ if(f.size>MAX_CLIP)return toast('اللقطة أكبر من 25 ميجا');
+ const g=curGame,id=uuid();
+ toast('بيرفع…');
+ try{
+  const ext=(String(f.name).match(/\.[A-Za-z0-9]+$/)||['.mp4'])[0].toLowerCase();
+  const path=me.uid+'/clips/'+id+ext;
+  const poster=await clipPoster(f);
+  await sbUp(path,f);
+  await db.doc('games/'+g.id+'/clips/'+id).set({uid:me.uid,username:me.username,gameId:g.id,path:path,size:f.size,poster:poster,at:TS()});
+  toast('اترفعت ✅');
+  if(curGame&&curGame.id===g.id)loadClips();
+ }catch(er){toast(typeof er==='string'?wErr(er):errMsg(er))}
+};
+$('clips').onclick=function(e){const t=e.target.closest('[data-clip]');if(t)openClip(t.dataset.clip)};
+async function openClip(id){
+ const c=CLIPS.filter(x=>x.id===id)[0];if(!c)return;
+ curClip=c;
+ $('cvmt').textContent=(c.username||'')+(c.size?' · '+fmt(c.size):'');
+ $('cvme').textContent='';
+ $('cvmdel').classList.toggle('hide',!me||c.uid!==me.uid);
+ $('cvmv').removeAttribute('src');
+ showModal('cvm');
+ try{
+  const url=await sbUrl(c.path);
+  $('cvmv').src=url;$('cvmv').play().catch(function(){});
+ }catch(e){$('cvme').textContent='اللقطة مش متاحة'}
+}
+$('cvmx').onclick=function(){closeClip()};
+$('cvm').onclick=function(e){if(e.target===$('cvm'))closeClip()};
+function closeClip(){try{$('cvmv').pause()}catch(e){}$('cvmv').removeAttribute('src');$('cvm').classList.remove('on');curClip=null}
+$('cvmdel').onclick=async function(){
+ const c=curClip;if(!c||!me||c.uid!==me.uid)return;
+ if(!confirm('تحذف اللقطة دي؟'))return;
+ try{
+  await db.doc('games/'+c.gameId+'/clips/'+c.id).delete();
+  if(c.path)sbDel(c.path).catch(function(){});
+  closeClip();loadClips();toast('اللقطة اتمسحت');
+ }catch(e){toast(errMsg(e))}
+};
 
 
 /* ================= وسائل التواصل ================= */
