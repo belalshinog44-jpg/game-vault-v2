@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-22-2";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-22-3";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -525,7 +525,9 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
      اللي ينفع نتأكد منه فعلاً: (١) جلسة شغالة على جهاز بيخصه، (٢) إنه يقرأ رسالة بتوصل على العنوان القديم
      اللي كان على الحساب قبل التحويل، (٣) أي حاجة في حسابه نفسه مفيش حد تاني يشوفها.
      لو مفيش حاجة منهم، الإجابة الصادقة: حساب جديد. الشاشة مش بتوعد بإعادة تعيين. -->
-</div></div>
+</div>
+<p style="text-align:center;margin-top:14px"><a href="about.html" style="font-size:.85rem">عن الموقع</a></p>
+</div>
 
 <div id="app" class="wrap hide">
 <header class="appbar"><div class="in">
@@ -619,7 +621,7 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 </div>
 </section>
 
-<div class="foot">اتعمل بإيد واحدة في <b>المنصورة</b> · نقطة حفظ ٢٠٢٦<br>لسه بيتا، فلو لقيت حاجة مكسورة قولّي</div>
+<div class="foot">اتعمل بإيد واحدة في <b>المنصورة</b> · نقطة حفظ ٢٠٢٦<br>لسه بيتا، فلو لقيت حاجة مكسورة قولّي · <a href="about.html" style="font-size:.8rem">عن الموقع</a></div>
 </main>
 
 <button id="fab" aria-label="اكتب منشور">＋</button>
@@ -706,7 +708,7 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 <div class="h4">التطبيق على الشاشة الرئيسية</div>
 <button class="g" id="instBtn">إزاي أضيفه؟</button>
 <div class="h4">عن الموقع</div>
-<button class="g" id="abOpen" style="width:100%">ℹ️ عن الموقع والخصوصية</button>
+<a class="g" href="about.html" style="display:flex;align-items:center;justify-content:center;width:100%;min-height:38px;border-radius:10px;font-weight:600;color:var(--tx);background:var(--b2)">عن الموقع والخصوصية</a>
 <div class="h4">مساعدة</div>
 <div class="row" style="margin-top:6px"><button class="g" id="tourAgain">🎓 شوف الجولة تاني</button><button class="g" id="welAgain">▶️ شوف المقدمة</button></div>
 <div class="h4">تصفير</div>
@@ -753,19 +755,6 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 <div id="pd" class="modal"><div class="box">
 <div class="row"><h3 class="f">المنشور</h3><button class="g" id="pdx">✕</button></div>
 <div id="pdb" style="margin-top:8px"></div>
-</div></div>
-
-<div id="abm" class="modal"><div class="box">
-<div class="row"><h3 class="f">عن الموقع والخصوصية</h3><button class="g" id="abx">✕</button></div>
-<div class="abody" style="margin-top:10px">
-<p><b>نقطة حفظ</b> مكان ترفع فيه ملف حفظ لعبتك، تعلّم الألعاب اللي خلصتها، وتلاقي ناس تلعب معاك. مجاني بالكامل ومفيش إعلانات.</p>
-<p><b>اللي بنحفظه:</b> إيميلك واسم المستخدم، والألعاب اللي علّمتها أو قيّمتها، ووسائل التواصل اللي تحطها بنفسك، وملفات الحفظ اللي ترفعها.</p>
-<p><b>مين يشوف ملفاتك:</b> انت بس. لو خليت الملف «لأصدقائي بس» يبقى أصدقاؤك المقبولون بس هما اللي ينزّلوه، ولو خليته «لأي حد» أي حد يقدر ينزّله.</p>
-<p><b>فين البيانات:</b> الحساب والمنشورات على Supabase، وملفات الحفظ الكبيرة على Backblaze. مفيش تتبع ولا إعلانات ولا بيع بيانات.</p>
-<p><b>عايز تمسح حاجة:</b> أي ملف حفظ تمسحه من صفحة اللعبة، ولو عايز تمسح حسابك كله اطلبها من صاحب الموقع.</p>
-<p class="mu" style="margin-top:10px">آخر تحديث: ديسمبر 2026</p>
-</div>
-<button class="wide" id="abok" style="width:100%;margin-top:12px">تمام</button>
 </div></div>
 
 <div id="thm" class="modal"><div class="box">
@@ -1274,7 +1263,7 @@ function smartFilter(list,q,textOf){
  return keep;
 }
 
-const MODALS=['gm','upm','um','nm','sm','thm','gfm','dm','im','abm','cp','pd','epm','bgm'];
+const MODALS=['gm','upm','um','nm','sm','thm','gfm','dm','im','cp','pd','epm','bgm'];
 function closeModals(except){
  MODALS.forEach(function(m){if(m===except)return;const el=$(m);if(el)el.classList.remove('on')});
 }
@@ -2727,10 +2716,6 @@ $('pdx').onclick=()=>{$('pd').classList.remove('on');PD_ID=null};
 $('pd').onclick=e=>{if(e.target===$('pd')){$('pd').classList.remove('on');PD_ID=null}};
 $('feed').addEventListener('click',e=>{const c=e.target.closest('[data-open]');if(c&&!e.target.closest('[data-u]'))openPost(c.dataset.open)});
 $('pdb').onclick=e=>feedClick(e,()=>loadFeed(true));
-$('abOpen').onclick=()=>showModal('abm');
-$('abx').onclick=()=>$('abm').classList.remove('on');
-$('abok').onclick=()=>$('abm').classList.remove('on');
-$('abm').onclick=e=>{if(e.target===$('abm'))$('abm').classList.remove('on')};
 $('thx').onclick=()=>$('thm').classList.remove('on');
 $('thm').onclick=e=>{if(e.target===$('thm'))$('thm').classList.remove('on')};
 $('thlist').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;
