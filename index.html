@@ -2,11 +2,13 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<style>html.tr-wait body{visibility:hidden}</style>
+<script>(function(){try{if(localStorage.getItem("gv_lang")==="en"){var h=document.documentElement;h.setAttribute("dir","ltr");h.setAttribute("lang","en");h.className="tr-wait"}}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-22-6";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-22-7";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -505,6 +507,36 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 .pavwrap .pfade{animation-delay:.06s}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.tin.a,.tin.b,.tin.c{animation:fadeIn .15s linear both!important}.tin .st{animation:fadeIn .15s linear both!important;animation-delay:calc(var(--i,0)*50ms)!important}.pfade{animation:fadeIn .15s linear both!important}button,.iconbtn,.pbtn,.chip,.seg button,.thr,.gc,.pc,.li,.qb,.vb,.nav button,.tab,.filebtn,.tag,.sw,.fch{transition-duration:.13s!important}}
+/* ===== نافذة الإعدادات: زي إعدادات برنامج كبير ===== */
+.modal .setwin{max-width:660px;padding:0;overflow:hidden;display:flex;flex-direction:column;max-height:88vh}
+.sethead{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line);background:var(--in)}
+.sethead h3{margin:0;flex:1}
+.setwrap{display:grid;grid-template-columns:170px 1fr;min-height:330px;flex:1 1 auto;min-height:0}
+.setnav{display:flex;flex-direction:column;gap:2px;padding:10px;background:var(--in);border-inline-end:1px solid var(--line)}
+.settab{background:transparent;color:var(--mu);display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;font-weight:600;font-size:.9rem;min-height:40px;justify-content:flex-start;text-align:start;white-space:nowrap}
+.settab i{font-style:normal;font-size:1rem;line-height:1}
+.settab.on{background:var(--card);color:var(--tx);box-shadow:inset 0 0 0 1px var(--line)}
+.setbody{padding:6px 16px 16px;min-width:0;overflow:auto;min-height:0}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.srow:last-child{border-bottom:0}
+.sl{font-weight:600;font-size:.92rem}
+.sctl{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px}
+.seg.langseg{margin:0;width:auto;display:inline-flex;padding:3px}
+.seg.langseg button{min-height:34px;padding:6px 14px;font-size:.85rem;flex:0 0 auto}
+.sblock{padding:12px 0;border-bottom:1px solid var(--line)}
+.sblock .sl{display:block;margin-bottom:8px}
+@media(max-width:560px){
+ .setwin{max-width:100%}
+ .setwrap{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);min-height:0}
+ .setnav{flex-direction:row;flex-wrap:wrap;border-inline-end:0;border-bottom:1px solid var(--line);padding:8px;gap:6px}
+ .setnav::-webkit-scrollbar{display:none}
+ .settab{border-radius:20px;background:var(--b2);padding:7px 12px;font-size:.82rem;flex:0 0 auto}
+ .settab.on{background:var(--p);color:#fff;box-shadow:none}
+ .setbody{padding:4px 14px 14px}
+}
+.langrow{display:flex;justify-content:flex-end;margin:0 0 2px}
+.langbtn{background:var(--b2);color:var(--tx);font-size:.8rem;font-weight:700;padding:6px 12px;min-height:34px;border-radius:20px}
+
 </style>
 </head>
 <body>
@@ -517,6 +549,7 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 </div></div>
 
 <div id="auth" class="auth hide">
+<div class="langrow"><button class="langbtn" id="langAuth">English</button></div>
 <h1>💾 نقطة حفظ</h1>
 <p class="authsub">خزنة ألعابك وملفات حفظك، ومكان تلاقي فيه ناس تلعب معاك.</p>
 <div class="box">
@@ -695,32 +728,47 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 <h4 style="margin-top:12px">ملفات حفظه</h4><div id="usaves" class="mu">...</div>
 </div></div>
 
-<div id="sm" class="modal"><div class="box">
-<div class="row"><h3 class="f">الإعدادات</h3><button class="g" id="sx">✕</button></div>
-<div class="h4">الشكل</div>
-<button class="g" id="thOpen" style="width:100%;display:flex;align-items:center;justify-content:space-between"><span>🎨 الثيم</span><span id="thNow" class="mu">غامق</span></button>
-<div class="h4">حجم الخط</div>
-<div class="row"><button class="g" id="fs1">عادي</button><button class="g" id="fs2">كبير</button></div>
-<div class="h4">⏱ تتبع وقت اللعب</div>
-<p class="mu" style="margin-bottom:8px">نزّل البرنامج، شغّله على الكمبيوتر، والصق المفتاح فيه.</p>
-<a class="pbtn primary" id="ptDl" href="https://github.com/belalshinog44-jpg/game-vault-v2/releases/latest/download/GameLockerTracker.exe" rel="noopener">⬇️ تحميل البرنامج (19 م.ب)</a>
+<div id="sm" class="modal"><div class="box setwin">
+<div class="sethead"><h3>الإعدادات</h3><button class="g" id="sx">✕</button></div>
+<div class="setwrap">
+<div class="setnav" id="setnav">
+<button class="settab on" data-st="general"><i>⚙️</i><span>عام</span></button>
+<button class="settab" data-st="play"><i>⏱</i><span>وقت اللعب</span></button>
+<button class="settab" data-st="data"><i>📦</i><span>البيانات</span></button>
+<button class="settab" data-st="help"><i>💬</i><span>مساعدة</span></button>
+<button class="settab" data-st="reset"><i>🧹</i><span>تصفير</span></button>
+</div>
+<div class="setbody">
+<div class="setpane" data-sp="general">
+<div class="srow"><span class="sl">اللغة</span><div class="seg langseg" id="langSeg"><button data-l="ar">العربية</button><button data-l="en">English</button></div></div>
+<div class="srow"><span class="sl">الثيم</span><button class="g sctl" id="thOpen"><span id="thNow">غامق</span> ›</button></div>
+<div class="srow"><span class="sl">حجم الخط</span><div class="seg langseg" id="fsSeg"><button id="fs1">عادي</button><button id="fs2">كبير</button></div></div>
+</div>
+<div class="setpane hide" data-sp="play">
+<div class="srow"><span class="sl">البرنامج</span><a class="pbtn primary sctl" id="ptDl" href="https://github.com/belalshinog44-jpg/game-vault-v2/releases/latest/download/GameLockerTracker.exe" rel="noopener">⬇️ تحميل (19 م.ب)</a></div>
+<div id="ptlist" style="margin-top:6px"></div>
 <div id="ptnew" class="hide" style="margin-top:10px"></div>
-<div id="ptlist" style="margin-top:10px"></div>
-<button class="g wide" id="ptNew" style="margin-top:10px">+ مفتاح جديد للكمبيوتر</button>
-<div class="h4">موفر البيانات</div>
-<p class="mu">الصور مش بتتحمل غير لما تضغط عليها.</p>
-<div class="row" style="margin-top:8px"><button class="g" id="saverBtn">تشغيل</button><span id="saverStat" class="mu"></span></div>
-<div class="h4">التطبيق على الشاشة الرئيسية</div>
-<button class="g" id="instBtn">إزاي أضيفه؟</button>
-<form id="cpFeedback" style="margin-top:14px">
-<label class="h4" for="cpFeedbackText" style="display:block">اقتراح أو شكوى</label>
+<button class="g wide" id="ptNew" style="margin-top:12px">+ مفتاح جديد للكمبيوتر</button>
+</div>
+<div class="setpane hide" data-sp="data">
+<div class="srow"><span class="sl">موفر البيانات</span><button class="g sctl" id="saverBtn">تشغيل</button></div>
+<div class="srow"><span class="sl">الصور</span><span class="mu" id="saverStat"></span></div>
+<div class="srow"><span class="sl">على الشاشة الرئيسية</span><button class="g sctl" id="instBtn">إزاي أضيفه؟</button></div>
+</div>
+<div class="setpane hide" data-sp="help">
+<div class="sblock"><span class="sl">اقتراح أو شكوى</span>
+<form id="cpFeedback">
 <textarea id="cpFeedbackText" rows="3" maxlength="1000" required placeholder="اكتب هنا"></textarea>
-<button class="pbtn primary" id="cpFeedbackSend" type="submit">إرسال</button>
-</form>
-<div class="h4">مساعدة</div>
-<div class="row" style="margin-top:6px"><button class="g" id="tourAgain">🎓 شوف الجولة تاني</button><button class="g" id="welAgain">▶️ شوف المقدمة</button></div>
-<div class="h4">تصفير</div>
-<button class="g" id="clrBtn">امسح الكاش المحلي</button>
+<button class="pbtn primary" id="cpFeedbackSend" type="submit" style="margin-top:8px;width:100%">إرسال</button>
+</form></div>
+<div class="srow"><span class="sl">الجولة</span><button class="g sctl" id="tourAgain">🎓 شوف الجولة تاني</button></div>
+<div class="srow"><span class="sl">المقدمة</span><button class="g sctl" id="welAgain">▶️ شوف المقدمة</button></div>
+</div>
+<div class="setpane hide" data-sp="reset">
+<div class="srow"><span class="sl">الكاش المحلي</span><button class="g sctl" id="clrBtn">امسح الكاش المحلي</button></div>
+</div>
+</div>
+</div>
 </div></div>
 
 <div id="bgm" class="modal"><div class="box">
@@ -830,6 +878,61 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
+
+/* ================= اللغة: عربي / English ================= */
+const LANG=(function(){try{return localStorage.getItem('gv_lang')==='en'?'en':'ar'}catch(e){return 'ar'}})();
+const ARRX=/[\u0600-\u06FF]/;
+const EN={"دلوقتي":"now","الملف مش موجود":"File not found","مسار غير معروف، اتجاهل":"Unknown path, ignored","الطلب اتبعت":"Request sent","دور على لاعبين":"Find players","تعديل البروفايل":"Edit profile","الملف":"Profile","إحصائياتي":"My stats","أصدقائي":"My friends","تحديث":"Refresh","مفيش":"None","الألعاب":"Games","علّم إني خلصتها":"Mark as finished","أنا بلعبها دلوقتي":"I'm playing it now","بدور على جروب":"Looking for a group","أمنيات":"Wishlist","ارفع ملف حفظ":"Upload a save file","ارفع":"Upload","اطلب رفع الملف":"Request the upload","الإعدادات":"Settings","عام":"General","غامق":"Dark","فاتح":"Light","عادي":"Normal","تشغيل":"On","إيقاف":"Off","خلاص":"Done","اكتب منشور":"New post","تخطي":"Skip","التالي":"Next","السابق":"Back","الإشعارات":"Notifications","اسم المستخدم":"Username","فلتر باسم اللعبة":"Filter by game","اتنسخ ✅":"Copied ✅","انسخ بنفسك":"Copy it yourself","الاسم ده محجوز، جرّب حاجة تانية":"That name is taken, try another","نوع الملف مش مسموح":"File type not allowed","بنزّل...":"Downloading...","اتحفظ":"Saved","بقيتوا أصدقاء":"You are friends now","ملف":"file","شوف بروفايلي على نقطة حفظ:":"Check out my profile on Checkpoint:","محترف":"Pro","قائمة الأمنيات":"Wishlist","أصدقاء":"Friends","شغال":"On","اسمك":"Your name","⏱ وقت اللعب:":"⏱ Playtime: ","كمبيوتر":"PC","تخطَّ إلى المحتوى":"Skip to content","مفيش نت — بتشوف آخر حاجة محفوظة على جهازك":"No connection — showing what's saved on your device","الموقع محتاج إعداد Firebase":"The site needs setup","افتح ملف index.html وحط رابط مشروع Supabase والمفتاح العام (sb_publishable) في أول السكربت.":"Open index.html and put the Supabase project URL and public key (sb_publishable) at the top of the script.","💾 نقطة حفظ":"💾 Checkpoint","خزنة ألعابك وملفات حفظك، ومكان تلاقي فيه ناس تلعب معاك.":"Your game vault and save files, and a place to find people to play with.","حساب جديد":"Sign up","نسيت كلمة السر؟ مفيش استرجاع تلقائي. كلّمني وأنا بشوف لو ينفع نتأكد إنه حسابك، وإلا الطريق هو حساب جديد.":"Forgot your password? There is no automatic reset. Message me and I will see if we can confirm the account is yours; otherwise the way is a new account.","💾 نقطة":"💾 Check","حفظ":"point","بيتا":"beta","الأحدث":"Newest","الأفضل":"Top","شوف منشورات أقدم":"Show older posts","الشات":"Chat","جروبات":"Groups","＋ أضف صديق":"＋ Add friend","اللاعبين اللي بيدوروا على جروب":"Players looking for a group","الحالات الأقدم من 3 ساعات بتتشال لوحدها.":"Statuses older than 3 hours clear on their own.","بيلعبوا دلوقتي":"Playing now","⚙️ الإعدادات":"⚙️ Settings","ملفاتي":"My files","أكتر أنواع بتحبها":"Your top genres","🔗 شارك بروفايلي":"🔗 Share my profile","عايز تخرج من الحساب؟":"Want to sign out?","خروج":"Sign out","⏱ وقت اللعب":"⏱ Playtime","طلبات صداقة":"Friend requests","اتعمل بإيد واحدة في":"Made by one hand in","المنصورة":"Mansoura","· نقطة حفظ ٢٠٢٦":"· Checkpoint 2026","لسه بيتا، فلو لقيت حاجة مكسورة قولّي":"Still beta, so tell me if you find something broken","البوستات":"Posts","لاعبين":"Players","أنا":"Me","🔗 شارك":"🔗 Share","ستيم":"Steam","التقييمات":"Reviews","تقييم":"Rate","نسخ قديمة":"Older versions","رفع ملف حفظ":"Upload save file","اسم الملف":"File name","وصف (اختياري)":"Description (optional)","ساعات اللعب (اختياري)":"Play hours (optional)","مين يقدر ينزّله؟":"Who can download it?","أصدقائي بس":"My friends only","أي حد":"Anyone","اختار الملف":"Choose file","يلا":"Go","🔗 شارك البروفايل":"🔗 Share profile","منشوراته":"Their posts","ملفات حفظه":"Their save files","الشكل":"Appearance","🎨 الثيم":"🎨 Theme","حجم الخط":"Font size","كبير":"Large","⏱ تتبع وقت اللعب":"⏱ Playtime tracking","نزّل البرنامج، شغّله على الكمبيوتر، والصق المفتاح فيه.":"Download the app, run it on your PC, and paste the key in it.","⬇️ تحميل البرنامج (19 م.ب)":"⬇️ Download the app (19 MB)","تحميل (19 م.ب)":"Download (19 MB)","+ مفتاح جديد للكمبيوتر":"+ New PC key","موفر البيانات":"Data saver","الصور مش بتتحمل غير لما تضغط عليها.":"Images only load when you tap them.","التطبيق على الشاشة الرئيسية":"App on home screen","إزاي أضيفه؟":"How do I add it?","اقتراح أو شكوى":"Suggestion or complaint","إرسال":"Send","مساعدة":"Help","🎓 شوف الجولة تاني":"🎓 Replay the tour","▶️ شوف المقدمة":"▶️ Replay the intro","تصفير":"Reset","امسح الكاش المحلي":"Clear local cache","الشارات":"Badges","صورة الغلاف":"Cover image","اختار صورة غلاف":"Choose a cover image","شيل الغلاف":"Remove cover","الصورة الشخصية":"Profile picture","اختار صورة":"Choose a picture","الاسم الظاهر":"Display name","اسم المستخدم:":"Username:","· ثابت مش بيتغير":"· fixed, cannot change","نبذة عنك (150 حرف)":"About you (150 characters)","لون اسمك":"Your name colour","شكل اسمك":"Your name style","معاينة":"Preview","وسائل التواصل":"Contact methods","+ أضف وسيلة تواصل":"+ Add a contact method","من غير لعبة":"No game","📎 صورة/ملف":"📎 Image/file","انشر":"Post","المنشور":"Post","اختار الثيم":"Choose a theme","كل الأنواع":"All genres","الكل":"All","خلصتها":"Finished","لسه":"Not yet","أونلاين":"Online","أهلاً بيك في نقطة حفظ":"Welcome to Checkpoint","خزنة ألعابك وملفات حفظك، والناس اللي بيلعبوا زييك.":"Your game vault and save files, and the people who play like you.","ارفع ملف حفظك، وأصحابك ينزّلوه لما يحتاجوه.":"Upload your save file, and your friends download it when they need it.","علّم اللي خلصته وقيّم الألعاب اللي لعبتها.":"Mark what you finished and rate the games you played.","لاقي ناس تلعب معاك، وكلّمهم على ديسكورد أو واتساب.":"Find people to play with, and talk to them on Discord or WhatsApp.","يلا بينا 👋":"Let's go 👋","أضف نقطة حفظ للشاشة الرئيسية":"Add Checkpoint to your home screen","أندرويد (كروم):":"Android (Chrome):","اضغط على التلات نقط فوق ← \"إضافة إلى الشاشة الرئيسية\".":"Tap the three dots at the top ← \"Add to home screen\".","آيفون (سفاري):":"iPhone (Safari):","اضغط زر المشاركة ← \"إضافة إلى الشاشة الرئيسية\".":"Tap the share button ← \"Add to Home Screen\".","بعد كده هتفتح زي تطبيق عادي، والنت الضعيف مش هيوقف الشغل لأن آخر بيانات محفوظة على جهازك.":"After that it opens like a normal app, and a weak connection won't stop you because the last data is saved on your device.","الباسورد (6 حروف على الأقل)":"Password (6 characters or more)","دوّر على لعبة":"Search for a game","اسم اللعبة أو اللاعب":"Game or player name","اكتب اسم صاحبك":"Type your friend's name","رأيك في اللعبة (اختياري)":"Your review (optional)","مثال: حفظة نهاية اللعبة":"Example: end of game save","فين بالظبط في اللعبة؟":"Where exactly in the game?","مثال: 42":"Example: 42","اكتب رسالة":"Write a message","اكتب هنا":"Type here","الاسم اللي الناس تشوفه":"The name people see","عنوان المنشور":"Post title","بتلعب إيه؟ عايز تسأل أو تنصح؟":"What are you playing? Want to ask or recommend something?","الاسم ده محجوز":"That name is taken","سجّل دخول تاني":"Sign in again","سجل دخول تاني":"Sign in again","حصلت مشكلة في الاتصال":"Connection problem","اسم المستخدم ده واخده حد. جرّب غيره":"That username is taken. Try another","افتح إيميلك وأكد الحساب الأول":"Open your email and confirm the account first","حصلت مشكلة":"Something went wrong","الحساب اتعمل. افتح إيميلك وأكد الحساب وبعدها سجّل دخول":"Account created. Confirm it from your email, then sign in","زجاجي":"Glass","منتصف الليل":"Midnight","غابة":"Forest","غروب":"Sunset","محيط":"Ocean","ورق":"Paper","جرافيت":"Graphite","نيون":"Neon","مختار":"Selected","ص":"AM","م":"PM","امبارح":"Yesterday ","الإيميل ده مسجل قبل كده":"That email is already registered","الإيميل مش صحيح":"Email is not valid","الباسورد ضعيف (6 حروف على الأقل)":"Weak password (6 characters or more)","الإيميل أو الباسورد غلط":"Wrong email or password","محاولات كتير، استنى شوية":"Too many attempts, wait a bit","مفيش صلاحية. اتأكد إنك شغّلت سكربت قاعدة البيانات في Supabase":"No permission. Make sure you ran the database script in Supabase","النت واقع، جرّب تاني":"You're offline, try again","محتاج فهرس (Index) في Firebase":"Needs an index in Firebase","حصل خطأ":"Something went wrong","الرابط اتنسخ ✅":"Link copied ✅","الصورة مش متاحة":"Image not available","الباسورد":"Password","نص المنشور":"Post text","اسم ملف الحفظ":"Save file name","وصف الملف":"File description","ساعات اللعب":"Play hours","نبذة عنك":"About you","اسم المستخدم للبحث":"Username to search","فلتر اللاعبين":"Filter players","رأيك في اللعبة":"Your review","سجّل":"Sign up","اكتب اسم المستخدم":"Type the username","الاسم أو كلمة السر غلط":"Wrong name or password","الاسم من ٣ لـ ٢٠ حرف، حروف أو أرقام أو _ بس":"Name must be 3-20 characters, letters, numbers or _ only","الباسورد ٦ حروف على الأقل":"Password must be at least 6 characters","رجع النت ✅":"Back online ✅","لحد 6 ميجا":"Up to 6 MB","تقدر تشوف المقدمة والجولة تاني من الإعدادات":"You can replay the intro and tour from Settings","المنشورات":"Posts","هنا تكتب رأيك في لعبة، أو تسأل عن حاجة. جرّب تكتب أول منشور.":"Write your take on a game, or ask something. Try posting first.","من هنا تختار لعبة: ترفع ملف حفظها، تقيّمها، أو تعلّم إنك خلصتها.":"Pick a game here: upload its save, rate it, or mark it finished.","اضغط هنا واختار ملف الحفظ. لحد 6 ميجا.":"Tap here and choose the save file. Up to 6 MB.","كل لعبة واللاعبين اللي بيدوروا على حد يلعب معاهم، ووسائل التواصل بتاعتهم.":"Each game with the players looking for someone to play with, and their contacts.","وسيلة تواصل":"Contact method","ضيف ديسكورد أو واتساب أو أي حاجة، عشان الناس توصلك من صفحة اللاعبين.":"Add Discord, WhatsApp or anything, so people can reach you from the players page.","الثيم":"Theme","فيه 10 ثيمات، منهم الزجاجي والورق. اختار اللي يريحك.":"There are 10 themes, including glass and paper. Pick what suits you.","خلصنا":"Done","تقدر تشوف الجولة تاني من الإعدادات":"You can replay the tour from Settings","عرض المزيد (":"Show more (","أضف لقائمة الأمنيات":"Add to wishlist","✓ في قائمة الأمنيات":"✓ On the wishlist","✓ خلصتها (اضغط للإلغاء)":"✓ Finished (tap to undo)","✓ بلعبها دلوقتي":"✓ I'm playing it now","✓ بدور على جروب":"✓ Looking for a group","شوف لعبة":"Check out the game ","على نقطة حفظ:":" on Checkpoint:","رسالتك اتبعتت":"Your message was sent","رسالتك اتحفظت، بس الإيميل ما اتبعتش":"Your message was saved, but the email did not go out","استنى شوية قبل ما تبعت تاني":"Wait a bit before sending again","مساحتك (100 ميجا) خلصت. امسح ملفات قديمة":"Your space (100 MB) is full. Delete old files","الملف أكبر من 6 ميجا":"File is bigger than 6 MB","مش مسموحلك":"Not allowed","حصلت مشكلة في الرفع، جرّب تاني":"Upload failed, try again","جديد":"New","للجميع":"Everyone","تنزيل":"Download","مشاركة":"Share","استرجاع":"Restore","أرشفة":"Archive","حذف":"Delete","لسه ما رفعتش حاجة":"You haven't uploaded anything yet","نسخ قديمة (":"Older versions (","الملف أكبر من 6 ميجا بعد التجهيز":"File is bigger than 6 MB after packing","الطلب اتسجل قبل كده":"That request was already made","الطلب اتحفظ، بس الإيميل ما اتبعتش":"Request saved, but the email did not go out","استنى شوية قبل ما تبعت طلب تاني":"Wait a bit before sending another request","اختار الملف الأول":"Choose the file first","بيجهّز…":"Preparing…","الملف أكبر من 30 ميجا بعد التجهيز":"File is bigger than 30 MB after packing","بيرفع…":"Uploading…","بيرفع":"Uploading ","اترفع ✅":"Uploaded ✅","الملف اتمسح":"File deleted","تحذف الملف ده؟":"Delete this file?","لسه مفيش ملفات. ارفع من صفحة أي لعبة.":"No files yet. Upload from any game page.","بيحدّث…":"Updating…","اتحدّث ✅":"Updated ✅","لسه مفيش آراء":"No reviews yet","ديسكورد / واتساب / أي حاجة":"Discord / WhatsApp / anything","الاسم أو الرقم أو الرابط":"Name, number or link","امسح":"Remove","تواصل":"Contact","الحد الأقصى 6 وسائل":"Maximum 6 methods","مفيش حد بيدور دلوقتي.":"Nobody is looking right now.","لسه محطش وسيلة تواصل":"No contact method yet","مقدرتش أجيب القائمة. جرّب تاني.":"Couldn't load the list. Try again.","مفيش لاعب بالاسم ده":"No player with that name","ده انت":"That's you","قبول":"Accept","رفض":"Decline","(مستني الرد)":"(waiting for a reply)","إلغاء":"Cancel","متأكد؟":"Are you sure?","محدش بيدور على جروب دلوقتي":"Nobody is looking for a group right now","لا أحد":"Nobody","بجهز الصورة...":"Preparing the image...","🖼 صورة جاهزة (":"🖼 Image ready (","الملف أكبر من 25 ميجا":"File is bigger than 25 MB","الملف أكبر من 200 كيلوبايت":"File is bigger than 200 KB","مقدرتش أجهز الصورة":"Couldn't prepare the image","اكتب حاجة الأول":"Write something first","اتنشر":"Posted","نشر":"Post","تصويت لأعلى":"Upvote","تصويت لأسفل":"Downvote","🖼 عرض الصورة":"🖼 View image","اكتب تعليق":"Write a comment","(من غير نص)":"(no text)","المنشور اتشال.":"Post removed.","رد على التعليق":"Reply to the comment","تحذف المنشور؟":"Delete the post?","اللاعب مش موجود":"Player not found","مفيش منشورات":"No posts","مفيش ملفات حفظ متاحة":"No save files available","مش متاح":"Not available","ألعاب خلّصتها":"Games finished","ألعاب خلصتها":"Games finished","بداية":"Start","علّم ألعاب إنها خلصت من صفحة أي لعبة.":"Mark games as finished from any game page.","أول ملف":"First file","جامع":"Collector","خبير":"Expert","ارفع ملف حفظ من صفحة اللعبة.":"Upload a save file from the game page.","وقت اللعب":"Playtime","مبتدئ":"Beginner","هاوي":"Amateur","مخلص":"Dedicated","جاد":"Serious","سجّل وقت لعبك بالبرنامج على الكمبيوتر.":"Log your playtime with the app on your PC.","بادي":"Starter","حالم":"Dreamer","طامع":"Greedy","شارس":"Fierce","ضيف ألعاب لقائمة الأمنيات.":"Add games to your wishlist.","صاحب":"Buddy","معارف":"Acquaintances","شلة":"Crew","صحاب":"Pals","دايرة":"Circle","عيلة":"Family","ضيف أصحابك من تاب الأصدقاء.":"Add your friends from the Friends tab.","بيلعب دلوقتي":"Playing now","نشيط":"Active","متفاعل":"Engaged","علّم اللعبة اللي بتلعبها دلوقتي.":"Mark the game you're playing now.","شاراتك":"Your badges","اللاعب":"Player","واخدها":"Earned","لسه بتتفتح":"Still locked","لسه مفتوحتش":"Not unlocked yet","مش معروف":"Unknown","وصلت لآخر مستوى":"You've reached the last level","رجوع":"Back","الصورة كبيرة":"Image is too big","الصورة جاهزة، اضغط حفظ":"Image ready, tap save","مش قادر أجهز الصورة":"Can't prepare the image","بيرفع الغلاف...":"Uploading the cover...","الغلاف اتغير":"Cover updated","مفيش غلاف":"No cover","الغلاف اتشال":"Cover removed","مساحة الملفات":"File space","حالات لعب":"Play states","علّم ألعاب خلصتها عشان تشوف الأنواع المفضلة":"Mark finished games to see your favourite genres","مفيش إشعارات جديدة":"No new notifications","حمّلت":"Loaded ","مفيش صور اتحملت لحد دلوقتي":"No images loaded yet","موفر البيانات شغال":"Data saver on","موفر البيانات اتوقف":"Data saver off","هيمسح الإعدادات والكاش المحلي (مش بياناتك على السيرفر)":"This clears settings and local cache (not your data on the server)","أنا:":"Me: ","ابدأ محادثة":"Start a conversation","لسه مفيش أصدقاء.":"No friends yet.","بنحمّل…":"Loading…","مفيش رسائل. ابدأ انت.":"No messages. Start it yourself.","كلاسيك":"Classic","كتابة":"Mono","عريض":"Bold","أقل من دقيقة":"Less than a minute","مش قادر أجيب وقت اللعب دلوقتي. جرّب تحديث الصفحة.":"Can't load playtime right now. Try refreshing the page.","لسه مفيش وقت متسجل.":"No time logged yet.","إجمالي وقت اللعب":"Total playtime","لعبة متسجلة":"Games logged","وقت لعبك:":"Your playtime: ","اللاعبين هنا:":"Players here: ","المفتاح بتاعك":"Your key","حطه في البرنامج على الكمبيوتر.":"Put it in the app on your PC.","نسخ المفتاح":"Copy key","اضغط «مفتاح جديد» وانسخه للبرنامج.":"Tap «New key» and copy it into the app.","اتقفل":"Revoked","تقفل المفتاح ده؟ البرنامج هيفضل شغال بس مش هيقدر يرفع وقت.":"Revoke this key? The app keeps running but cannot upload playtime.","المفتاح اتقفل":"Key revoked","خالد":"Khaled","لاعب":"player","مدمن":"Addict","أسطورة":"Legend","دخول":"Sign in","فلتر":"Filter","ملفات الحفظ":"Save files","لعبة":"game","بيدور":"is looking","ساعة":"hour","أضف صديق":"Add friend","ارمي أول منشور وابدأ انت.":"throw in the first post and start.","اقبل":"Accept","رد":"Reply","صديقك":"your friend","لسه مفيش حاجة هنا.":"Nothing here yet.","من ":"from "," د":"m"," س":"h","و":"and","اللغة":"Language","البيانات":"Data","البرنامج":"App","الصور":"Images","على الشاشة الرئيسية":"Home screen","الجولة":"Tour","المقدمة":"Intro","الكاش المحلي":"Local cache"};const ENSUB=[["🖼 صورة (~","🖼 Image (~"],[" ك.ب) اضغط للتحميل"," KB) tap to download"],[" صورة بنفسك"," images yourself"],["🤝 طلب صداقة من ","🤝 Friend request from "],[" إعجاب جديد على منشورك"," new like on your post"],[" · انت في المستوى "," · You are level "],[" للمستوى الجاي"," to the next level"],[" · آخر اتصال "," · Last seen "],[" · لسه مجربش"," · never used"],[" · أونلاين"," · Online"],["ملف حفظ ","Save file "],[" لاعب)"," players)"],[" لعبة)"," games)"],[" تعليق"," comments"],[" ساعة"," hours"],[" دقيقة"," min"],[" يوم"," days"],[" شهر"," months"],[" بدل "," instead of "],[" · خصم "," · off "],["شارات ","Badges of "],["فاضل ","left "],[" من "," of "],[" بيدور"," is looking"],["مفيش نتايج","No results"],[" و"," and "]];
+const ENRX=[["^من (\\d+) دقيقة$","$1 min ago"],["^من (\\d+) ساعة$","$1 hours ago"],["^من (\\d+) يوم$","$1 days ago"],["^من (\\d+) شهر$","$1 months ago"],["^(\\d+) ساعة و(\\d+) د$","$1h $2m"],["^(\\d+) ساعة$","$1 hours"],["^(\\d+) د$","$1m"],["^(\\d+) س$","$1h"],["^(\\d+) و(\\d+)$","$1 and $2"]];
+function tr(s){
+ if(LANG!=='en'||s==null)return s;
+ s=String(s);
+ if(!ARRX.test(s))return s;
+ const k=s.trim();
+ if(Object.prototype.hasOwnProperty.call(EN,k)){const i=s.indexOf(k);return s.slice(0,i)+EN[k]+s.slice(i+k.length)}
+ for(let i=0;i<ENRX.length;i++){const re=new RegExp(ENRX[i][0]);if(re.test(k)){const rep=k.replace(re,ENRX[i][1]);const j=s.indexOf(k);return s.slice(0,j)+rep+s.slice(j+k.length)}}
+ let o=s;
+ for(let i=0;i<ENSUB.length;i++){const a=ENSUB[i][0];if(a&&o.indexOf(a)>=0)o=o.split(a).join(ENSUB[i][1])}
+ return o;
+}
+const TATTR=['placeholder','aria-label','title','alt'];
+function trEl(n){
+ if(LANG!=='en'||!n)return;
+ if(n.nodeType===3){const p=n.parentNode;if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'||p.tagName==='TEXTAREA'))return;
+  const v=n.nodeValue,t=tr(v);if(t!==v)n.nodeValue=t;return}
+ if(n.nodeType!==1)return;
+ if(n.tagName==='SCRIPT'||n.tagName==='STYLE')return;
+ for(let i=0;i<TATTR.length;i++){const a=TATTR[i];if(n.hasAttribute(a)){const v=n.getAttribute(a),t=tr(v);if(t!==v)n.setAttribute(a,t)}}
+ const w=document.createTreeWalker(n,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,null,false);
+ let x;
+ while((x=w.nextNode())){
+  if(x.nodeType===3){const p=x.parentNode;if(p&&(p.tagName==='SCRIPT'||p.tagName==='STYLE'||p.tagName==='TEXTAREA'))continue;
+   const v=x.nodeValue,t=tr(v);if(t!==v)x.nodeValue=t}
+  else{for(let i=0;i<TATTR.length;i++){const a=TATTR[i];if(x.hasAttribute(a)){const v=x.getAttribute(a),t=tr(v);if(t!==v)x.setAttribute(a,t)}}}
+ }
+}
+function setLang(l){try{localStorage.setItem('gv_lang',l==='en'?'en':'ar')}catch(e){};location.reload()}
+if(LANG==='en'){
+ const _cf=window.confirm.bind(window),_al=window.alert.bind(window),_pr=window.prompt.bind(window);
+ window.confirm=function(m){return _cf(tr(m))};
+ window.alert=function(m){return _al(tr(m))};
+ window.prompt=function(m,d){return _pr(tr(m),d)};
+}
+(function i18nBoot(){
+ function start(){
+  if(LANG!=='en'){document.documentElement.classList.remove('tr-wait');return}
+  try{document.title=tr(document.title)}catch(e){}
+  trEl(document.body);
+  try{new MutationObserver(function(ms){
+   for(let i=0;i<ms.length;i++){const m=ms[i];
+    if(m.type==='characterData'){trEl(m.target)}
+    else{for(let j=0;j<m.addedNodes.length;j++)trEl(m.addedNodes[j])}}
+  }).observe(document.body,{subtree:true,childList:true,characterData:true})}catch(e){}
+  document.documentElement.classList.remove('tr-wait');
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+ setTimeout(function(){document.documentElement.classList.remove('tr-wait')},2500);
+})();
 const SB_URL = "https://ffwwdpjdbbfpcbkvnblw.supabase.co";
 const SB_KEY = "sb_publishable_wgIEwaNhrXsoyaeP0nuQUw_gXSPJhB4";
 
@@ -2817,15 +2920,34 @@ $('nlist').onclick=e=>{
 };
 
 /* ================= الإعدادات ================= */
+function setSetTab(k){
+ const nav=$('setnav');if(!nav)return;
+ [...nav.querySelectorAll('[data-st]')].forEach(b=>b.classList.toggle('on',b.dataset.st===k));
+ [...document.querySelectorAll('#sm .setpane')].forEach(p=>p.classList.toggle('hide',p.dataset.sp!==k));
+ const body=document.querySelector('#sm .setbody');if(body)body.scrollTop=0;
+}
+function syncSettings(){
+ const b=$('saverBtn');
+ if(b){b.textContent=S.saver?'إيقاف':'تشغيل';b.className=S.saver?'ok sctl':'g sctl'}
+ const st=$('saverStat');
+ if(st)st.textContent=(S.loaded||0)?('حمّلت '+(S.loaded)+' صورة بنفسك'):'مفيش صور اتحملت لحد دلوقتي';
+ paintThemes();
+ const f1=$('fs1'),f2=$('fs2');
+ if(f1)f1.classList.toggle('on',+S.fs!==2);
+ if(f2)f2.classList.toggle('on',+S.fs===2);
+ const seg=$('langSeg');
+ if(seg)[...seg.querySelectorAll('[data-l]')].forEach(x=>x.classList.toggle('on',x.dataset.l===LANG));
+}
 function openSettings(){
  try{paintDevices()}catch(e){}
  showModal('sm');
- $('saverBtn').textContent=S.saver?'إيقاف':'تشغيل';
- $('saverBtn').className=S.saver?'ok':'g';
- $('saverStat').textContent=(S.loaded||0)?('حمّلت '+(S.loaded)+' صورة بنفسك'):'مفيش صور اتحملت لحد دلوقتي';
- paintThemes();
- $('fs1').classList.toggle('on',+S.fs!==2);$('fs2').classList.toggle('on',+S.fs===2);
+ setSetTab('general');
+ syncSettings();
 }
+if($('setnav'))$('setnav').onclick=e=>{const b=e.target.closest('[data-st]');if(b)setSetTab(b.dataset.st)};
+if($('langSeg'))$('langSeg').onclick=e=>{const b=e.target.closest('[data-l]');if(!b||b.dataset.l===LANG)return;setLang(b.dataset.l)};
+if($('langAuth')){ $('langAuth').onclick=()=>setLang(LANG==='en'?'ar':'en');
+ $('langAuth').textContent=LANG==='en'?'العربية':'English'; }
 $('thOpen').onclick=()=>{paintThemes();showModal('thm')};
 $('fab').onclick=()=>{showModal('cp');setTimeout(()=>$('pt').focus(),200)};
 $('pEdit').onclick=()=>{renderProfile();showModal('epm')};
@@ -2858,8 +2980,8 @@ $('thm').onclick=e=>{if(e.target===$('thm'))$('thm').classList.remove('on')};
 $('thlist').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;
  S.theme=b.dataset.th;saveS();applyLook();paintThemes();
  setTimeout(()=>$('thm').classList.remove('on'),400)};
-$('fs1').onclick=()=>{S.fs=1;saveS();applyLook();openSettings()};
-$('fs2').onclick=()=>{S.fs=2;saveS();applyLook();openSettings()};
+$('fs1').onclick=()=>{S.fs=1;saveS();applyLook();syncSettings()};
+$('fs2').onclick=()=>{S.fs=2;saveS();applyLook();syncSettings()};
 $('saverBtn').onclick=()=>{
  S.saver=!S.saver;S.touched=true;saveS();
  openSettings();
