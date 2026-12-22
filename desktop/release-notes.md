@@ -1,3 +1,10 @@
+# Version 2.4.2: your saves go up again, and only when they change
+
+- The save folder is uploaded after a session again, through the site's own save storage: it is signed with your PC key, stored with the rest of your saves, and shows on the game page like a save uploaded from the browser.
+- It only uploads when something in the folder actually changed. If the game did not write a new save, nothing is sent, so it costs you nothing in data.
+- If the site refuses the key (you revoked it, for example), the program says so once and stops trying with it.
+- Revoking a PC key on the site now really stops it: the site used to keep accepting a revoked key for saves and for the green dot.
+
 # Version 2.4.1: counting that holds up, and an updater that comes back
 
 - The updater opened the new build too early, while the old one was still running. Windows could then turn the new one away as "already running" and you were left with nothing open. The new build now waits for the old one to close, then starts.
