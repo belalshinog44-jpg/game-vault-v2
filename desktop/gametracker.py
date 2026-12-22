@@ -2362,6 +2362,7 @@ class App(object):
             pass
         self._build()
         self.fit_window()
+        self.root.after(200, self.fit_window)
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         if "--min" in sys.argv and not demo:
             try:
@@ -2397,6 +2398,7 @@ class App(object):
 
         cv.bind("<Configure>", paint)
         box.bind("<Configure>", lambda e: self.root.after_idle(paint))
+        self.root.after_idle(paint)
         return box
 
     def _small_link(self, parent, text, cmd, side="right", pad=0):
@@ -2696,7 +2698,7 @@ class App(object):
             outer.pack(fill="x", pady=(0, 6))
             inner = tk.Frame(outer, bg=PANEL)
             inner.pack(fill="x", padx=12, pady=7)
-            tk.Label(inner, text=title, bg=PANEL, fg=MUTED, font=("Segoe UI", 9),
+            tk.Label(inner, text=title, bg=PANEL, fg=MUTED, font=(FONT_FAMILY, 9),
                      anchor="e").pack(fill="x")
             return inner
 
@@ -2731,32 +2733,32 @@ class App(object):
             if n:
                 rows.append("%s · %d لعبة" % (label, n))
         tk.Label(c1, text="\n".join(rows) if rows else "مفيش مكتبات — هعتمد على أسماء الألعاب المعروفة",
-                 bg=PANEL, fg=TEXT, font=("Segoe UI", 9), anchor="e", justify="right").pack(fill="x", pady=(3, 0))
+                 bg=PANEL, fg=TEXT, font=(FONT_FAMILY, 9), anchor="e", justify="right").pack(fill="x", pady=(3, 0))
 
         c2 = card(body, "إزاي بعرف إن البرنامج لعبة")
         tk.Label(c2, text="١) جوّه مكتبة لانشر معروفة  ٢) ملف exe لعبة معروف\n"
                           "٣) علامات محرك لعبة (يونتي، أنريل، ستيم)  —  ملء الشاشة لوحده مش كفاية\n"
                           "ألعاب معروفة عندي: %d" % total_games,
-                 bg=PANEL, fg=TEXT, font=("Segoe UI", 9), anchor="e", justify="right").pack(fill="x", pady=(3, 0))
+                 bg=PANEL, fg=TEXT, font=(FONT_FAMILY, 9), anchor="e", justify="right").pack(fill="x", pady=(3, 0))
 
         c3 = card(body, "مجلد الحفظ")
         if demo:
-            tk.Label(c3, text=found, bg=PANEL, fg=TEXT, font=("Consolas", 8), anchor="e",
+            tk.Label(c3, text=found, bg=PANEL, fg=TEXT, font=(FONT_MONO, 8), anchor="e",
                      wraplength=380, justify="right").pack(fill="x", pady=(3, 2))
             tk.Label(c3, text="لقيتها لوحدي · بتترفع بعد كل جلسة", bg=PANEL, fg=OKC,
-                     font=("Segoe UI", 8), anchor="e").pack(fill="x")
+                     font=(FONT_FAMILY, 8), anchor="e").pack(fill="x")
         elif game and found:
-            tk.Label(c3, text=found, bg=PANEL, fg=TEXT, font=("Consolas", 8), anchor="e",
+            tk.Label(c3, text=found, bg=PANEL, fg=TEXT, font=(FONT_MONO, 8), anchor="e",
                      wraplength=380, justify="right").pack(fill="x", pady=(3, 2))
             tk.Label(c3, text="لقيتها لوحدي", bg=PANEL, fg=OKC,
-                     font=("Segoe UI", 8), anchor="e").pack(fill="x")
+                     font=(FONT_FAMILY, 8), anchor="e").pack(fill="x")
         elif game:
             tk.Label(c3, text="مش لاقي فولدر لـ " + game + " — اختاره بإيدك من النافذة الرئيسية",
-                     bg=PANEL, fg=MUTED, font=("Segoe UI", 9), anchor="e", justify="right",
+                     bg=PANEL, fg=MUTED, font=(FONT_FAMILY, 9), anchor="e", justify="right",
                      wraplength=380).pack(fill="x", pady=(3, 0))
         else:
             tk.Label(c3, text="افتح لعبة الأول، وأنا هدور على فولدر حفظها", bg=PANEL, fg=MUTED,
-                     font=("Segoe UI", 9), anchor="e").pack(fill="x", pady=(3, 0))
+                     font=(FONT_FAMILY, 9), anchor="e").pack(fill="x", pady=(3, 0))
 
         c4 = card(body, "خيارات")
         loose = tk.BooleanVar(value=bool(self.cfg.get("loose_detect")))
@@ -2772,18 +2774,18 @@ class App(object):
 
         tk.Checkbutton(c4, text="احسب أي برنامج ملء الشاشة كلعبة", variable=loose,
                        command=on_loose, bg=PANEL, fg=TEXT, activebackground=PANEL,
-                       activeforeground=TEXT, selectcolor=INPUT_BG, font=("Segoe UI", 9),
+                       activeforeground=TEXT, selectcolor=INPUT_BG, font=(FONT_FAMILY, 9),
                        anchor="w", highlightthickness=0, bd=0).pack(fill="x", pady=(2, 0))
         tk.Label(c4, text="مقفول أحسن: الفيديو والبلاير اللي ملء الشاشة مش ألعاب",
-                 bg=PANEL, fg=MUTED, font=("Segoe UI", 8), anchor="e").pack(fill="x")
+                 bg=PANEL, fg=MUTED, font=(FONT_FAMILY, 8), anchor="e").pack(fill="x")
 
         btns = tk.Frame(body, bg=BG)
         btns.pack(fill="x", pady=(2, 0))
         tk.Button(btns, text="دوّر تاني", command=lambda: (discover_libraries(force=True), win.destroy(), self.open_detect(demo)),
-                  bg=BTN, fg=TEXT, relief="flat", font=("Segoe UI", 9), cursor="hand2",
+                  bg=BTN, fg=TEXT, relief="flat", font=(FONT_FAMILY, 9), cursor="hand2",
                   padx=12, pady=5).pack(side="right")
         tk.Button(btns, text="اقفل", command=win.destroy, bg=ACCENT, fg=ON_ACCENT,
-                  relief="flat", font=("Segoe UI", 9, "bold"), cursor="hand2",
+                  relief="flat", font=(FONT_FAMILY, 9, "bold"), cursor="hand2",
                   padx=16, pady=5).pack(side="right", padx=(0, 8))
         # قدّ النافذة على اللي فيها بالظبط
         try:
@@ -3812,10 +3814,13 @@ def demo_shot(path, theme="dark"):
                                         "exe": "eldenring.exe", "start": now - 1525, "pid": [1]}}
     app.flash("اترفع 1 جلسة للموقع", OKC, 60)
     app.refresh()
+    app.root.update_idletasks()
+    app.root.update()
+    time.sleep(0.4)
     app.fit_window()
     app.root.update_idletasks()
     app.root.update()
-    time.sleep(1.2)
+    time.sleep(0.8)
     app.root.update()
     ok = False
     try:
