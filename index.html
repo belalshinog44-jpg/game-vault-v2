@@ -43,7 +43,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-22-17";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-22-18";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -572,6 +572,62 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 .langrow{display:flex;justify-content:flex-end;margin:0 0 2px}
 .langbtn{background:var(--b2);color:var(--tx);font-size:.8rem;font-weight:700;padding:6px 12px;min-height:34px;border-radius:20px}
 
+
+/* ===== المنشورات: الشكل الجديد ===== */
+#feed .prow{display:flex;gap:10px;align-items:flex-start;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+#feed .prow:last-child{border-bottom:0}
+#feed .pvote{display:flex;flex-direction:column;align-items:center;gap:1px;width:26px;flex:0 0 26px;padding-top:1px}
+#feed .pvote button{background:0;border:0;padding:2px 3px;min-height:20px;font-size:.66rem;line-height:1;color:var(--mu)}
+#feed .pvote button.on{color:var(--p)}
+#feed .pvote .sc{font-size:.74rem;font-weight:700;direction:ltr;unicode-bidi:isolate;color:var(--mu)}
+#feed .pvote .sc.on{color:var(--p)}
+#feed .pmain{flex:1 1 auto;min-width:0}
+#feed .ptitle2{font-size:.95rem;font-weight:700;line-height:1.32;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--tx)}
+#feed .pmeta2{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:.7rem;color:var(--mu);flex-wrap:wrap;white-space:nowrap}
+#feed .pmeta2 a{color:var(--mu);font-weight:600}
+#feed .pmeta2 .sep{opacity:.45}
+#feed .pmeta2 .gchip{background:var(--in);border-radius:999px;padding:0 7px;font-size:.66rem;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#feed .pthumb{width:54px;height:54px;border-radius:9px;overflow:hidden;background:var(--b2);display:grid;place-items:center;flex:0 0 54px;font-size:1rem;color:var(--mu)}
+#feed .pthumb img{width:100%;height:100%;object-fit:cover;display:block}
+#feed .pempty{padding:26px 8px;text-align:center;color:var(--mu);font-size:.86rem}
+
+/* صفحة المنشور */
+#pd .box{padding:0}
+.pdtop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.pdwrap{padding:12px 14px 14px;max-height:70vh;overflow:auto}
+.pdgame{display:inline-flex;align-items:center;gap:5px;background:var(--in);border-radius:999px;padding:2px 9px;font-size:.7rem;color:var(--mu);margin-bottom:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdtitle{font-size:1.06rem;font-weight:800;line-height:1.42;margin:2px 0 6px;word-break:break-word}
+.pdauthor{display:flex;align-items:center;gap:7px;font-size:.74rem;color:var(--mu)}
+.pdauthor a{color:var(--tx);font-weight:700}
+.pddel{margin-inline-start:auto;background:0;border:0;padding:0;min-height:0;font-size:.72rem;color:var(--mu);font-weight:600}
+.pdbody{font-size:.92rem;line-height:1.8;margin:11px 0 4px;white-space:pre-wrap;word-break:break-word;color:var(--tx)}
+.pdmedia{width:100%;border-radius:12px;overflow:hidden;background:var(--b2);margin:11px 0;display:block;padding:0;border:0}
+.pdmedia img{width:100%;display:block;min-height:120px;object-fit:cover}
+.pdacts{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);margin-top:12px}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:var(--in);border-radius:999px;padding:5px 11px;font-size:.78rem;font-weight:600;color:var(--mu);min-height:32px}
+.pill.on{background:rgba(124,92,255,.18);color:var(--tx)}
+.pdcount{font-size:.78rem;color:var(--mu)}
+.pdcmts{margin-top:4px}
+.cmt{padding:9px 0;border-bottom:1px solid var(--line)}
+.cmt:last-child{border-bottom:0}
+.cmt .ch{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--mu);flex-wrap:nowrap}
+.cmt .ct{font-size:.88rem;line-height:1.65;margin-top:2px;word-break:break-word;white-space:pre-wrap}
+.cmt .cacts{display:flex;align-items:center;gap:14px;margin-top:4px;font-size:.7rem;white-space:nowrap}
+.cmt .cacts button{background:0;border:0;padding:0;min-height:0;font-size:.7rem;color:var(--mu);font-weight:600;white-space:nowrap}
+.cmt.kid{margin-inline-start:14px;border-inline-start:2px solid var(--line);padding-inline-start:10px;border-bottom:0}
+.cmbox{display:flex;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+
+/* ورقة منشور جديد */
+#cp .box{padding:0}
+.cphead{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--line)}
+.cpbody{padding:12px 14px 14px}
+.cpbody #ptitle{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:4px 0 10px;font-size:1.02rem;font-weight:700}
+.cpbody #pt{background:transparent;border:0;border-radius:0;padding:10px 0 4px;resize:none;line-height:1.65;min-height:88px}
+.cprow{display:flex;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.cprow select{background:var(--in);border-radius:999px;padding:7px 12px;font-size:.8rem;min-height:34px}
+.cpatt{display:inline-flex;align-items:center;gap:5px;background:var(--b2);border-radius:999px;padding:7px 12px;font-size:.8rem;font-weight:600;cursor:pointer;min-height:34px;flex:0 0 auto}
+#pfi{margin:6px 0 0;font-size:.72rem;color:var(--mu)}
+#pgo{width:100%;margin-top:12px;min-height:46px;font-size:.95rem;border-radius:12px}
 </style>
 </head>
 <body>
@@ -757,7 +813,6 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 <div class="bgs" id="ubadges"></div>
 <div id="uplay" class="mu" style="margin-top:8px"></div>
 <div id="uact" class="row" style="margin-top:10px"></div>
-<div class="row" style="margin-top:10px"><button class="g" id="ushare">🔗 شارك البروفايل</button></div>
 <h4 style="margin-top:12px">منشوراته</h4><div id="uposts"></div>
 <h4 style="margin-top:12px">ملفات حفظه</h4><div id="usaves" class="mu">...</div>
 </div></div>
@@ -835,17 +890,18 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 </div></div>
 
 <div id="cp" class="modal"><div class="box">
-<div class="row"><h3 class="f">اكتب منشور</h3><button class="g" id="cpx">✕</button></div>
-<input id="ptitle" maxlength="90" placeholder="عنوان المنشور" style="margin:8px 0 0;font-weight:700">
-<textarea id="pt" rows="3" maxlength="500" placeholder="بتلعب إيه؟ عايز تسأل أو تنصح؟" style="margin:8px 0"></textarea>
-<div class="row"><select id="pg" class="f"><option value="0">من غير لعبة</option></select><label class="g" style="border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600;color:var(--tx)">📎 صورة/ملف<input id="pf" type="file" class="hide" accept="image/*,.txt,.pdf,.zip,.rar,.7z,.sav,.save,.json,.ini,.cfg,.dat,.log"></label></div>
-<p id="pfi" class="mu" style="margin-top:6px"></p>
-<button id="pgo" style="width:100%;margin-top:10px">انشر</button>
-</div></div>
+<div class="cphead"><h3 style="margin:0">اكتب منشور</h3><button class="g" id="cpx" style="min-height:34px;padding:0 12px">✕</button></div>
+<div class="cpbody">
+<input id="ptitle" maxlength="90" placeholder="عنوان المنشور">
+<textarea id="pt" rows="3" maxlength="500" placeholder="بتلعب إيه؟ عايز تسأل أو تنصح؟"></textarea>
+<div class="cprow"><select id="pg" class="f"><option value="0">من غير لعبة</option></select><label class="cpatt">📎 صورة<input id="pf" type="file" class="hide" accept="image/*,.txt,.pdf,.zip,.rar,.7z,.sav,.save,.json,.ini,.cfg,.dat,.log"></label></div>
+<p id="pfi"></p>
+<button id="pgo">انشر</button>
+</div></div></div>
 
 <div id="pd" class="modal"><div class="box">
-<div class="row"><h3 class="f">المنشور</h3><button class="g" id="pdx">✕</button></div>
-<div id="pdb" style="margin-top:8px"></div>
+<div class="pdtop"><h3 class="f" style="margin:0">المنشور</h3><button class="g" id="pdx" style="min-height:34px;padding:0 12px">✕</button></div>
+<div id="pdb" class="pdwrap"></div>
 </div></div>
 
 <div id="thm" class="modal"><div class="box">
@@ -2570,14 +2626,27 @@ function postCard(post,data){
  const tree=cmtTree(data.comments.filter(c=>c.parent===id),data.cvotes);
  const thread=renderThread(id,tree,'',0,[],data.cvotes);
  const total=data.comments.filter(c=>c.parent===id).length;
- return '<div class="box" data-p="'+id+'"><div class="row"><a href="#" data-u="'+esc(p.uid)+'" class="f">'+esc(p.username)+'</a><span class="mu">'+ago(p.at)+'</span>'+(p.uid===me.uid?'<button class="rd" data-dp="'+id+'">حذف</button>':'')+'</div>'
- +(g?'<span class="tag ltr">🎮 '+esc(g.title)+'</span>':'')
- +(p.title?'<div class="ptitle">'+esc(p.title)+'</div>':'')
- +(p.text?'<p style="margin:8px 0;white-space:pre-wrap;word-break:break-word">'+esc(p.text)+'</p>':'')
- +(p.attKind?'<button class="g" data-md="'+id+'" data-k="'+esc(p.attKind)+'"'+(p.attKey?' data-key="'+esc(p.attKey)+'"':'')+' data-n="'+esc(p.attName||'file')+'">'+(p.attKind==='image'?'🖼 عرض الصورة':'📎 '+esc(p.attName||'ملف'))+(p.attSize>0?' ('+iso(fmt(p.attSize))+')':'')+'</button>':'')
- +'<div class="row" style="margin-top:8px">'+voteRow('p',id,score,mine)+'<span class="mu">'+(total?total+' تعليق':'')+'</span></div>'
- +(thread.length?'<div style="margin-top:8px">'+thread.join('')+'</div>':'')
- +'<div class="row" style="margin-top:8px"><input class="f" maxlength="300" placeholder="اكتب تعليق" data-ci="'+id+'"><button data-cs="'+id+'">رد</button></div></div>';
+ const media=p.attKind
+  ?'<button class="pdmedia" data-md="'+id+'" data-k="'+esc(p.attKind)+'"'+(p.attKey?' data-key="'+esc(p.attKey)+'"':'')+' data-n="'+esc(p.attName||'file')+'">'
+    +(p.attKind==='image'?'<img alt="" src="">':'<div style="padding:26px;text-align:center;font-size:1.4rem">📎</div>')
+    +'</button>'
+  :'';
+ return '<div data-p="'+id+'">'
+ +(g?'<div class="pdgame ltr">🎮 '+esc(g.title)+'</div>':'')
+ +(p.title?'<div class="pdtitle">'+esc(p.title)+'</div>':'')
+ +'<div class="pdauthor"><a href="#" data-u="'+esc(p.uid)+'">'+esc(p.username)+'</a><span>·</span><span>'+esc(ago(p.at))+'</span>'
+   +(p.uid===me.uid?'<button class="pddel" data-dp="'+id+'">حذف</button>':'')
+ +'</div>'
+ +(p.text?'<div class="pdbody">'+esc(p.text)+'</div>':'')
+ +media
+ +'<div class="pdacts">'
+   +'<button class="pill'+(mine===1?' on':'')+'" data-vote="'+id+'" data-k="p" data-v="1"><span class="ltr">▲ '+iso(score)+'</span></button>'
+   +'<button class="pill'+(mine===-1?' on':'')+'" data-vote="'+id+'" data-k="p" data-v="-1"><span class="ltr">▼</span></button>'
+   +'<span class="pdcount">💬 '+total+'</span>'
+ +'</div>'
+ +'<div class="pdcmts">'+(thread.length?thread.join(''):'')+'</div>'
+ +'<div class="cmbox"><input class="f" maxlength="300" placeholder="اكتب تعليق" data-ci="'+id+'"><button data-cs="'+id+'">رد</button></div>'
+ +'</div>';
 }
 /* ---------- المحتوى بتاع حساب متمسوح مايظهرش ---------- */
 const AUTHOK=new Map();
@@ -2628,21 +2697,22 @@ function compactCard(post,data){
  const score=voteScore(data.votes,id);
  const mine=myVoteP(data.votes,id);
  const n=data.comments.filter(c=>c.parent===id).length;
- const first=String(p.title||String(p.text||'').split('\n')[0]).slice(0,110);
+ const first=String(p.title||String(p.text||'').split('\n')[0]).slice(0,140);
  const thumb=p.attKind==='image'
-  ?'<div class="pcrthumb" data-th="'+esc(id)+'" data-key="'+esc(p.attKey||'')+'">🖼</div>'
-  :(p.attKind?'<div class="pcrthumb">📎</div>':'');
- return '<div class="box pc pcr" data-open="'+id+'">'
-  +'<div class="pcrrow">'
-  +'<div class="pcrv">'
+  ?'<div class="pthumb" data-th="'+esc(id)+'" data-key="'+esc(p.attKey||'')+'"></div>'
+  :(p.attKind?'<div class="pthumb">📎</div>':'');
+ return '<div class="prow" data-open="'+id+'">'
+  +'<div class="pvote">'
   +'<button data-vote="'+id+'" data-k="p" data-v="1" aria-label="تصويت لأعلى" class="'+(mine===1?'on':'')+'">▲</button>'
-  +'<span class="sc ltr">'+iso(score)+'</span>'
+  +'<span class="sc'+(mine?' on':'')+'">'+iso(score)+'</span>'
   +'<button data-vote="'+id+'" data-k="p" data-v="-1" aria-label="تصويت لأسفل" class="'+(mine===-1?'on':'')+'">▼</button>'
   +'</div>'
-  +'<div class="pcrmain">'
-  +'<div class="ptitle">'+esc(first||'(من غير نص)')+'</div>'
-  +'<div class="pmeta pcrmeta"><a href="#" data-u="'+esc(p.uid)+'">'+esc(p.username)+'</a><span class="mu"> · '+iso(ago(p.at))+'</span><span class="mu"> · 💬 '+n+'</span>'+(g?'<span class="tag ltr" style="margin-inline-start:6px">🎮 '+esc(g.title)+'</span>':'')+'</div>'
-  +'</div>'+thumb+'</div></div>';
+  +'<div class="pmain">'
+  +'<div class="ptitle2">'+esc(first||'(من غير نص)')+'</div>'
+  +'<div class="pmeta2"><a href="#" data-u="'+esc(p.uid)+'">'+esc(p.username)+'</a><span class="sep">·</span><span>'+iso(ago(p.at))+'</span>'
+  +(n?'<span class="sep">·</span><span>💬 '+n+'</span>':'')
+  +(g?'<span class="gchip ltr">🎮 '+esc(g.title)+'</span>':'')
+  +'</div></div>'+thumb+'</div>';
 }
 function loadThumbs(){
  const els=[...document.querySelectorAll('.pcrthumb[data-th]')].filter(e=>!e.dataset.done);
@@ -2825,7 +2895,6 @@ $('uact').onclick=async e=>{
   if(d.add||d.acc){await loadFriends();renderChat();openUser(viewUid)}
  }catch(er){toast(errMsg(er))}
 };
-$('ushare').onclick=()=>{const u=location.origin+location.pathname+'?u='+viewUid;shareLink('شوف بروفايلي على نقطة حفظ:',u)};
 
 /* ================= بروفايلي ================= */
 let newPhoto=null;
@@ -3146,7 +3215,7 @@ $('thx').onclick=()=>$('thm').classList.remove('on');
 $('thm').onclick=e=>{if(e.target===$('thm'))$('thm').classList.remove('on')};
 $('thlist').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;
  S.theme=b.dataset.th;saveS();applyLook();paintThemes();
- setTimeout(()=>$('thm').classList.remove('on'),400)};
+ $('thm').classList.remove('on')};
 $('fs1').onclick=()=>{S.fs=1;saveS();applyLook();syncSettings()};
 $('fs2').onclick=()=>{S.fs=2;saveS();applyLook();syncSettings()};
 $('saverBtn').onclick=()=>{

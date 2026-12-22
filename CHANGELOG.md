@@ -4,6 +4,11 @@ Every change to the site is logged here with its date, newest at the top. Dates 
 
 ## 2026-12-22 (Tuesday)
 
+- Posts have a new shape: one calm list with a hairline between posts, the vote column on the side, a two-line title and one quiet line of details under it. A small picture shows only when the post has one.
+- The post page is rebuilt the same way: title, author, body, picture, one action row, then the comments with a single box at the bottom.
+- The new-post sheet is three things: a title, a body, and one row with the game picker and the picture button, then one button to publish.
+- The share-profile button on other people's profiles is gone.
+- Picking a theme now changes the page straight away instead of after the sheet closes.
 - A profile link now opens the right profile: a link with a username in it looks the name up first, instead of opening an empty profile page.
 - File sizes read the right way round everywhere now: the image and file preview in the new-post sheet, the file line on the upload sheet, the attachment button on a post and the file space row all show «6 KB» instead of «KB 6».
 - The feed row got tight: it is only as tall as the post needs, the vote arrows and the score sit together inside the card with room from the edge, the score shows its sign in the right place, and the author, age and comment count read as one small line instead of floating pills. A post with a picture gets a fixed small thumbnail on the side.
