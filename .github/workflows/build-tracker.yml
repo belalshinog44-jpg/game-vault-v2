@@ -50,18 +50,6 @@ jobs:
             selftest.txt
             selftest-out.txt
 
-      - name: Publish selftest log
-        if: always()
-        shell: bash
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if [ -f selftest-out.txt ]; then
-            gh release view build-log >/dev/null 2>&1 || gh release create build-log --target main --title "سجل الاختبار" --notes "log" || true
-            gh release upload build-log selftest-out.txt --clobber || true
-          fi
-
       - name: Keep the selftest log in the repo when it fails
         if: failure()
         shell: bash
@@ -143,7 +131,7 @@ jobs:
               "version": ver,
               "size": len(blob),
               "sha256": hashlib.sha256(blob).hexdigest(),
-              "notes": open("desktop/release-notes-ar.txt", encoding="utf-8").read()[:1500],
+              "notes": open("desktop/release-notes.md", encoding="utf-8").read()[:1500],
           }
           open("version.json", "w", encoding="utf-8").write(json.dumps(data, ensure_ascii=False, indent=1))
           print("version.json:", data["version"], data["size"])
@@ -158,9 +146,9 @@ jobs:
           TAG=tracker-v2
           TITLE="نقطة حفظ — متتبع وقت اللعب 2.3.1"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "$TITLE" --notes-file desktop/release-notes-ar.txt
+            gh release edit "$TAG" --title "$TITLE" --notes-file desktop/release-notes.md
           else
-            gh release create "$TAG" --title "$TITLE" --notes-file desktop/release-notes-ar.txt --target "$GITHUB_SHA"
+            gh release create "$TAG" --title "$TITLE" --notes-file desktop/release-notes.md --target "$GITHUB_SHA"
           fi
           gh release upload "$TAG" dist/GameLockerTracker.exe desktop/readme-ar.txt version.json --clobber
           if [ -f shot.png ]; then gh release upload "$TAG" shot.png --clobber; fi
