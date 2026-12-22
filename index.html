@@ -43,7 +43,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-22-21";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-22-22";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1834,12 +1834,19 @@ $('tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)go(b.datas
 /* ===== الفوتر يلزق في آخر الشاشة لو الصفحة أقصر من الشاشة ===== */
 function fitFoot(){
  try{
-  var m=$('main'); if(!m)return;
-  var app=$('app'), bar=document.querySelector('.appbar'), nav=$('tabs');
+  var m=$('main'), app=$('app'), bar=document.querySelector('.appbar'), nav=$('tabs');
+  if(!m||!app)return;
   var bh=bar?bar.getBoundingClientRect().height:0;
   var nh=nav?nav.getBoundingClientRect().height:0;
-  var pb=app?parseFloat(getComputedStyle(app).paddingBottom)||0:0;
-  m.style.minHeight=Math.max(0,Math.round(window.innerHeight-bh-nh-pb))+'px';
+  m.style.minHeight='0px';
+  var content=bh+m.scrollHeight, avail=window.innerHeight-nh;
+  if(content<=avail){
+   app.style.paddingBottom=nh+'px';
+   m.style.minHeight=Math.max(0,Math.round(avail-bh))+'px';
+  }else{
+   app.style.paddingBottom='';
+   m.style.minHeight='0px';
+  }
  }catch(e){}
 }
 window.addEventListener('resize',fitFoot);
@@ -1856,6 +1863,7 @@ function go(t){
  else if(t==='profile'){renderProfile();renderStats();renderMySaves();renderPlaytime();setTimeout(function(){const cb=document.querySelector('#ptabs [data-pt].on');ptIn($('pt'+(cb?cb.dataset.pt:'main')));if(!$('ptmain').classList.contains('hide'))fillBars()},60)}
  $('fab').classList.toggle('hide',t!=='feed');
  animIn($('p-'+t));
+ fitFoot();
 }
 let tabN=0;
 function animIn(p){
