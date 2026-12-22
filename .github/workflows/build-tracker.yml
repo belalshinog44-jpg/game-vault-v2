@@ -144,7 +144,8 @@ jobs:
         run: |
           set -e
           TAG=tracker-v2
-          TITLE="نقطة حفظ — متتبع وقت اللعب 2.3.1"
+          VER=$(python -c "import re;print(re.search(r'VERSION = \"([^\"]+)\"', open('desktop/gametracker.py', encoding='utf-8').read()).group(1))")
+          TITLE="نقطة حفظ — متتبع وقت اللعب $VER"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "$TITLE" --notes-file desktop/release-notes.md
           else

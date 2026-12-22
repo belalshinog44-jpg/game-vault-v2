@@ -23,7 +23,7 @@ import uuid
 
 APP_NAME = "GameLockerPlaytime"
 APP_TITLE = "نقطة حفظ — وقت اللعب"
-VERSION = "2.3.1"
+VERSION = "2.4.0"
 SITE = "https://belalshinog44-jpg.github.io/game-vault-v2/"
 LOCK_PORT = 50177
 
@@ -44,6 +44,7 @@ DEFAULT_CFG = {
     "game_roots": [],           # فولدرات زيادة فيها ألعاب
     "ignore_exe": [],           # برامج زيادة تتجاهل
     "last_ok": "",
+    "presence_seconds": 120,   # كل قد إيه يبعت «بيلعب دلوقتي» واللعبة شغالة
 }
 
 
@@ -1212,6 +1213,30 @@ def upload(cfg, rows):
     return True, res
 
 
+def presence_ping(cfg, game, state):
+    """نبضة «بيلعب دلوقتي» للموقع: state = play أو stop."""
+    tok = (cfg.get("token") or "").strip()
+    if not tok:
+        return False, "no_token"
+    url = cfg["supabase_url"].rstrip("/") + "/rest/v1/rpc/presence_ping"
+    headers = {"apikey": cfg.get("supabase_key") or ""}
+    payload = {"p_token": tok, "p_game": game or "", "p_state": state or "play"}
+    status, body = http_post_json(url, payload, headers, timeout=8)
+    if status == 0:
+        return False, "net"
+    if status == 404:
+        return False, "no_presence"      # الموقع لسه مش نازل فيه الحاجة دي
+    if status != 200:
+        return False, "http_%s" % status
+    try:
+        res = json.loads(body)
+    except ValueError:
+        return False, "bad_reply"
+    if isinstance(res, dict) and res.get("ok"):
+        return True, res
+    return False, str((res or {}).get("error") or "rejected")
+
+
 def iso(ts):
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ts))
 
@@ -1510,6 +1535,7 @@ class Tracker(object):
         self.save_looking = {}
         self.last_send = 0.0
         self.backoff = 0
+        self.live = {"state": None, "at": 0.0, "try": 0.0, "game": "", "backoff": 0}
         self.on_event = on_event or (lambda kind, data: None)
 
     def _new_session(self, key, info, start):
@@ -1572,6 +1598,7 @@ class Tracker(object):
             self.maybe_save_upload(s["game"])
         self._persist(now)
         self.flush(now)
+        self.presence(now)
 
     def flush(self, now, force=False):
         if not self.queue:
@@ -1614,6 +1641,37 @@ class Tracker(object):
             except OSError:
                 pass
             self.on_event("fail", {"msg": err_ar(info), "code": info})
+
+    def current_game(self):
+        """اللعبة اللي شغالة دلوقتي (لو فيه أكتر من واحدة، الأحدث)."""
+        best = None
+        for s in self.active.values():
+            if best is None or float(s.get("start") or 0) > float(best.get("start") or 0):
+                best = s
+        return (best or {}).get("game") or ""
+
+    def presence(self, now, game=None, force=False):
+        """«بيلعب دلوقتي»: نبضة أول ما اللعبة تفتح، وكل presence_seconds،
+        و«وقفت» لما اللعبة تقفل. لو النت قطع بترجع تجرب لوحدها."""
+        if not (self.cfg.get("token") or "").strip():
+            return
+        game = game if game is not None else self.current_game()
+        state = "play" if game else "stop"
+        interval = max(30.0, float(self.cfg.get("presence_seconds") or 120))
+        if not force:
+            wait = min(15.0 * (2 ** int(self.live.get("backoff") or 0)), 300.0)
+            if now - float(self.live.get("try") or 0) < wait:
+                return
+            if state == self.live.get("state") and now - float(self.live.get("at") or 0) < interval:
+                return
+        self.live["try"] = now
+        ok, info = presence_ping(self.cfg, game, state)
+        if ok:
+            self.live.update({"state": state, "at": now, "game": game, "backoff": 0})
+            self.on_event("live", {"game": game, "state": state})
+        else:
+            self.live["backoff"] = min(int(self.live.get("backoff") or 0) + 1, 5)
+            log("presence %s failed: %s" % (state, info))
 
     def save_dir_for(self, game):
         dirs = self.cfg.get("save_dirs") or {}
@@ -1716,6 +1774,7 @@ class Tracker(object):
         if self.queue:
             self.backoff = 0
             self.flush(now, force=True)
+        self.presence(now, "", force=True)
 
 
 # ------------------------------------------------------------------ فتح مع ويندوز
@@ -3010,6 +3069,41 @@ def selftest(out_path=None):
         nokey["token"] = ""
         okk, info = upload(nokey, [row])
         ok("upload without key") if (okk is False and info == "no_token") else bad("upload without key", str(info))
+
+        # 8ب) نبضة «بيلعب دلوقتي»: الموقع بيرفض مفتاح غلط، ومن غير مفتاح مفيش نبضة
+        okk, info = presence_ping(dict(cfg, token="gl_" + "0" * 30), "Elden Ring", "play")
+        if okk is False and info in ("unknown_token", "bad_token", "net", "no_presence"):
+            ok("presence needs a real key", str(info))
+        else:
+            bad("presence needs a real key", "%r %r" % (okk, info))
+        okk, info = presence_ping(dict(cfg, token=""), "Elden Ring", "play")
+        ok("presence without key") if (okk is False and info == "no_token") else bad("presence without key", str(info))
+
+        # 8ج) منطق النبضة: بتبعت عند البدء، بتسكت في النص، وبتقول «وقفت» لما اللعبة تقفل
+        calls = []
+        real_ping = globals()["presence_ping"]
+        real_up = globals()["upload"]
+        globals()["presence_ping"] = lambda c, gm, st: (calls.append((gm, st)) or (True, {}))
+        globals()["upload"] = lambda c, rows: (True, {"ids": [r.get("id") for r in rows]})
+        try:
+            save_active({})
+            pc = dict(cfg, token="gl_" + "b" * 30, presence_seconds=120, min_seconds=1, merge_seconds=10)
+            t3 = Tracker(pc)
+            t3.queue = []
+            t3.tick(2000.0, g)
+            t3.tick(2050.0, g)
+            t3.tick(2130.0, g)
+            t3.tick(2140.0, {})
+            t3.tick(2150.0, {})
+            want = [("Elden Ring", "play"), ("Elden Ring", "play"), ("", "stop")]
+            ok("live heartbeat", repr(calls)) if calls == want else bad("live heartbeat", repr(calls))
+            t3.finish_all(2200.0)
+            ok("live stops on quit") if calls and calls[-1] == ("", "stop") else bad("live stops on quit", repr(calls))
+        except Exception as e:
+            bad("live heartbeat", repr(e))
+        finally:
+            globals()["presence_ping"] = real_ping
+            globals()["upload"] = real_up
 
         # 9) قفل النسخة الواحدة
         s1 = take_lock()

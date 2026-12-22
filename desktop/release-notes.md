@@ -1,3 +1,10 @@
+# Version 2.4: your friends see you are playing
+
+- While a game is running the program sends one short signal to the site, and one more when the game closes. The site shows a green dot next to your name with the game you are on, on your profile and on the players list.
+- The signal goes at most once every two minutes, so it costs almost nothing from your data.
+- If the program stops without saying goodbye (a crash, a closed laptop, a power cut), the dot disappears on its own three minutes after the last signal. Nobody stays green forever.
+- Everything else works the same: playtime, save uploads, the theme from your account, and the self-updater.
+
 # Version 2.3.1: the program updates itself
 
 - There is an update check inside the program now. It asks GitHub for the newest published version at most once every 30 minutes, and it does not touch the network when it does not need to.
