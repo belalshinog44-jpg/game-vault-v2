@@ -43,7 +43,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-22-20";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-22-21";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -642,8 +642,7 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 .pdwrap{scrollbar-width:thin}
 
 /* ===== الفوتر يلزق في آخر الشاشة لو الصفحة أقصر من الشاشة ===== */
-main#main{display:flex;flex-direction:column;min-height:calc(100vh - 70px);min-height:calc(100dvh - 70px)}
-main#main>.wrap{flex:1 0 auto}
+main#main{display:flex;flex-direction:column}
 main#main>.foot{margin-top:auto}
 </style>
 </head>
@@ -1654,7 +1653,7 @@ auth.onAuthStateChanged(async u=>{
  for(let i=0;i<8;i++){d=await db.doc('users/'+u.uid).get().catch(()=>null);if(d&&d.exists)break;await new Promise(r=>setTimeout(r,400))}
  if(!d||!d.exists)return;
  me={uid:u.uid,...d.data()};
- $('auth').classList.add('hide');$('app').classList.remove('hide');
+ $('auth').classList.add('hide');$('app').classList.remove('hide');fitFoot();
  applyLook();savenote();
  try{await loadAll()}catch(e){toast(errMsg(e))}
  render();
@@ -1832,6 +1831,18 @@ document.addEventListener('click',e=>{
 /* ================= التبويبات ================= */
 const TABS=['feed','games','players','profile','chat'];
 $('tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)go(b.dataset.t)};
+/* ===== الفوتر يلزق في آخر الشاشة لو الصفحة أقصر من الشاشة ===== */
+function fitFoot(){
+ try{
+  var m=$('main'); if(!m)return;
+  var app=$('app'), bar=document.querySelector('.appbar'), nav=$('tabs');
+  var bh=bar?bar.getBoundingClientRect().height:0;
+  var nh=nav?nav.getBoundingClientRect().height:0;
+  var pb=app?parseFloat(getComputedStyle(app).paddingBottom)||0:0;
+  m.style.minHeight=Math.max(0,Math.round(window.innerHeight-bh-nh-pb))+'px';
+ }catch(e){}
+}
+window.addEventListener('resize',fitFoot);
 function go(t){
  closeModals();
  if(tourOn&&!tourBusy)tourEnd(true);
