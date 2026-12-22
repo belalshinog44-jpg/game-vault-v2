@@ -43,7 +43,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-22-18";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-22-19";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -628,6 +628,18 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 .cpatt{display:inline-flex;align-items:center;gap:5px;background:var(--b2);border-radius:999px;padding:7px 12px;font-size:.8rem;font-weight:600;cursor:pointer;min-height:34px;flex:0 0 auto}
 #pfi{margin:6px 0 0;font-size:.72rem;color:var(--mu)}
 #pgo{width:100%;margin-top:12px;min-height:46px;font-size:.95rem;border-radius:12px}
+
+/* تعليقات صفحة المنشور */
+#pd .cmt .row{gap:6px;flex-wrap:nowrap;align-items:center}
+#pd .cmt .row .f{flex:1 1 auto;min-width:0;font-size:.76rem;font-weight:700;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pd .cmt .row .mu{font-size:.7rem;color:var(--mu);flex:0 0 auto}
+#pd .cmt .ctext{font-size:.88rem;line-height:1.65;margin-top:2px;white-space:pre-wrap;word-break:break-word}
+#pd .cmt button{min-height:0;padding:0;background:0;border:0;color:var(--mu);font-size:.72rem;font-weight:600;line-height:1.6}
+#pd .cmt button.on{color:var(--p)}
+#pd .cmt .qb{font-size:.72rem;color:var(--mu)}
+#pd .cmt .row:last-child{gap:10px;margin-top:3px}
+#pd .cmt .row:last-child span{font-size:.72rem}
+.pdwrap{scrollbar-width:thin}
 </style>
 </head>
 <body>
