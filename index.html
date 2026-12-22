@@ -62,8 +62,10 @@ input,select,textarea{background:var(--in);border:1px solid var(--line);border-r
 .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .gc{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;position:relative}
-.gc .im{aspect-ratio:231/87;background:var(--ph);display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;font-weight:700;font-size:.85rem;overflow:hidden}
+.gc .im{aspect-ratio:176/66;background:var(--ph);display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;font-weight:700;font-size:.85rem;overflow:hidden}
 .gc img{width:100%;height:100%;object-fit:cover;display:block}
+.cov{width:100%;height:100%;background-repeat:no-repeat;background-color:var(--ph)}
+.gbig{width:100%;max-width:231px;margin:0 auto 8px;aspect-ratio:176/66;border-radius:12px;background-repeat:no-repeat;background-color:var(--ph)}
 .gc .t{padding:6px 8px;font-size:.78rem;color:var(--mu);direction:ltr;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gc.done{border-color:var(--ok)}.gc .b{position:absolute;top:6px;left:6px;background:var(--ok);color:#06240f;border-radius:8px;padding:1px 7px;font-size:.75rem;font-weight:700}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -548,7 +550,6 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 <input id="q" class="f ltr" placeholder="دوّر على لعبة">
 <button class="g" id="gflt" aria-label="فلتر">فلتر<span id="gfltn" class="pill hide" style="margin-inline-start:6px"></span></button>
 </div>
-<div class="mu" id="prog" style="margin-top:8px"></div>
 </div>
 <div class="grid" id="grid"></div>
 <button id="gmore" class="g hide" style="width:100%;margin-top:10px"></button>
@@ -632,7 +633,7 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 
 <div id="gm" class="modal"><div class="box">
 <div class="hero">
-<img id="gbig" class="hide" alt="">
+<div id="gbig" class="gbig hide"></div>
 <button class="close" id="gx">✕</button>
 <div class="htxt"><h3 id="gt" class="ltr"></h3><p id="gi"></p><p id="gptime" class="mu hide" style="margin-top:4px"></p></div>
 </div>
@@ -647,7 +648,7 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 <h4>التقييمات <span id="gavg" class="mu"></span></h4>
 <div class="row" style="margin:8px 0"><select id="rs" style="width:90px"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select><input id="rt" class="f" maxlength="300" placeholder="رأيك في اللعبة (اختياري)"><button id="rgo">تقييم</button></div>
 <div id="revs" style="margin-bottom:10px"></div>
-<div class="savecard">
+<div class="savecard" id="gsave">
 <div class="svh"><span>💾</span><b>ملفات الحفظ</b><span class="mu" id="savenote"></span></div>
 <div id="mysaves" class="svlist"></div>
 <button id="upbtn" class="wide svup">ارفع ملف حفظ</button>
@@ -847,9 +848,9 @@ function setGames(list){
  try{if(typeof window.__gamesHook==='function')window.__gamesHook(GAMES)}catch(e){}
 }
 function loadGames(){
- try{const c=JSON.parse(localStorage.getItem('gamesCache')||'null');if(c&&c.list&&c.list.length)setGames(c.list)}catch(e){}
- return fetch('games.json').then(function(r){return r.json()}).then(function(list){
-  if(Array.isArray(list)&&list.length){setGames(list);try{localStorage.setItem('gamesCache',JSON.stringify({at:Date.now(),list:list}))}catch(e){}}
+ try{const c=JSON.parse(localStorage.getItem('gamesCache'+COVER_V)||'null');if(c&&c.list&&c.list.length)setGames(c.list)}catch(e){}
+ return fetch('games.json?v='+COVER_V).then(function(r){return r.json()}).then(function(list){
+  if(Array.isArray(list)&&list.length){setGames(list);try{localStorage.setItem('gamesCache'+COVER_V,JSON.stringify({at:Date.now(),list:list}))}catch(e){}}
  }).catch(function(){});
 }
 const WORKER_URL = "https://ffwwdpjdbbfpcbkvnblw.supabase.co/functions/v1/save-files";
@@ -1329,9 +1330,15 @@ document.addEventListener('click',e=>{
  b.replaceWith(im);
  S.loaded=(S.loaded||0)+1;saveS();
 });
+const COVER_V='4';
+function tileCss(g){
+ if(g.s==null||g.c==null||g.r==null)return '';
+ return 'background-image:url(covers-'+g.s+'.webp?v='+COVER_V+');background-size:1000% 1000%;background-position:'+(g.c*100/9).toFixed(3)+'% '+(g.r*100/9).toFixed(3)+'%';
+}
 function cover(g){
- if(!g.steamId)return '<div class="covph"><b>'+esc((g.title||'?').slice(0,1))+'</b><i>'+esc(g.title||'')+'</i></div>';
- return imgTag('https://cdn.akamai.steamstatic.com/steam/apps/'+g.steamId+'/capsule_231x87.jpg',g.title);
+ const t=tileCss(g);
+ if(t)return '<div class="cov" style="'+t+'"></div>';
+ return '<div class="covph"><b>'+esc((g.title||'?').slice(0,1))+'</b><i>'+esc(g.title||'')+'</i></div>';
 }
 function avHtml(u){u=u||{};const p=safePhoto(u.photo);
  if(p&&!S.saver)return '<img class="av" src="'+esc(p)+'" alt="">';
@@ -1658,9 +1665,7 @@ function renderGames(){
  $('gmore').classList.toggle('hide',list.length<=shown);
  $('gmore').textContent='عرض المزيد ('+Math.max(0,list.length-shown)+' لعبة)';
  const SC=saveCounts();
- $('grid').innerHTML=list.slice(0,shown).map(g=>'<div class="gc'+(done.has(g.id)?' done':'')+'" data-id="'+g.id+'">'+(done.has(g.id)?'<span class="b">✓</span>':'')+(SC[g.id]?'<span class="sc"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M4 4h11l5 5v11H4z"/><path d="M8 4v6h8"/></svg> '+SC[g.id]+'</span>':'')+'<div class="im">'+cover(g)+'</div><div class="t">'+esc(g.title)+'</div></div>').join('')||'<p class="mu">مفيش نتايج</p>';
- const n=done.size;
- $('prog').textContent=n?('علّمت '+n+' لعبة إنك خلصتها'):'';
+ $('grid').innerHTML=list.slice(0,shown).map(g=>'<div class="gc'+((done.has(g.id)&&!g.online)?' done':'')+'" data-id="'+g.id+'">'+((done.has(g.id)&&!g.online)?'<span class="b">✓</span>':'')+(SC[g.id]?'<span class="sc"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M4 4h11l5 5v11H4z"/><path d="M8 4v6h8"/></svg> '+SC[g.id]+'</span>':'')+'<div class="im">'+cover(g)+'</div><div class="t">'+esc(g.title)+'</div></div>').join('')||'<p class="mu">مفيش نتايج</p>';
 }
 $('grid').onclick=e=>{const c=e.target.closest('.gc');if(c)openGame(+c.dataset.id)};
 $('gx').onclick=()=>$('gm').classList.remove('on');
@@ -1671,14 +1676,14 @@ async function openGame(id){
  curGame=g;showModal('gm');
  $('gt').textContent=g.title;
  $('gi').textContent=g.genre+(g.year?' · '+g.year:'')+(g.multiplayer?' · أونلاين':'');
- const gb=$('gbig');gb.classList.add('hide');
- if(g.steamId&&!S.saver){gb.onload=()=>gb.classList.remove('hide');gb.onerror=()=>gb.classList.add('hide');gb.src='https://cdn.akamai.steamstatic.com/steam/apps/'+g.steamId+'/header.jpg'}
+ const gb=$('gbig');const tc=tileCss(g);
+ if(tc&&!S.saver){gb.setAttribute('style',tc);gb.classList.remove('hide')}else{gb.classList.add('hide')}
  const st=$('gsteam');
  st.classList.toggle('hide',!g.steamId);
  st.onclick=()=>{if(g.steamId)window.open('https://store.steampowered.com/app/'+g.steamId+'/','_blank')};
  refreshGameBtns();
  $('mysaves').innerHTML='';$('archw').classList.add('hide');$('archs').innerHTML='';
- loadSaves();loadRevs();paintGamePlaytime(g);
+ if(!g.online)loadSaves();loadRevs();paintGamePlaytime(g);
 }
 function refreshGameBtns(){
  const g=curGame;
@@ -1686,6 +1691,8 @@ function refreshGameBtns(){
  $('gwish').className=wish.has(g.id)?'ok':'g';
  $('gdone').textContent=done.has(g.id)?'✓ خلصتها (اضغط للإلغاء)':'علّم إني خلصتها';
  $('gdone').className=done.has(g.id)?'ok':'';
+ $('gdone').classList.toggle('hide',!!g.online);
+ const gsv=$('gsave');if(gsv)gsv.classList.toggle('hide',!!g.online);
  $('gplay').classList.toggle('hide',!g.multiplayer);
  $('glfg').classList.toggle('hide',!g.multiplayer);
  $('gplay').className=stat[g.id]==='playing'?'ok':'g';
