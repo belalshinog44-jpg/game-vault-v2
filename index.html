@@ -43,7 +43,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-23-08";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-23-09";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -704,6 +704,11 @@ main#main>.foot{margin-top:auto}
 #pd .chead .mu{font-size:.72rem;color:var(--mu);flex:0 0 auto}
 #pd .ctext{display:block;font-size:.9rem;line-height:1.75;margin:7px 0 9px;color:var(--tx);white-space:pre-wrap;word-break:break-word}
 #pd .cacts{display:flex;align-items:center;gap:8px;margin:0;flex-wrap:nowrap}
+#pd .qstrip{display:flex;align-items:center;gap:7px;width:100%;text-align:start;border:1px solid var(--line);border-inline-start:3px solid var(--p);border-radius:9px;background:var(--b2);padding:6px 9px;margin:0 0 9px;font-size:.72rem;color:var(--mu);cursor:pointer;overflow:hidden}
+#pd .qstrip .qwho{flex:0 0 auto;color:var(--mu);font-weight:600}
+#pd .qstrip .qwho b{color:var(--tx);font-weight:800}
+#pd .qstrip .qcut{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}
+#pd .cmt.flash{border-color:var(--p);background:rgba(124,92,255,.12)}
 
 /* مربع التعليق والرد */
 #pd .cmbox{display:block;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
@@ -2805,10 +2810,10 @@ function voteRow(kind,id,score,mine){
   +'<button class="vb'+(mine===-1?' on dn':'')+'" data-vote="'+id+'" data-k="'+kind+'" data-v="-1" aria-label="تصويت لأسفل">▼</button></div>';
 }
 function cmtTree(comments,cvotes){
- const byParent={},score={};
- comments.forEach(c=>{const pid=(c.d.pid||'');(byParent[pid]=byParent[pid]||[]).push(c)});
+ const byParent={},score={},byId={};
+ comments.forEach(c=>{const pid=(c.d.pid||'');(byParent[pid]=byParent[pid]||[]).push(c);byId[c.id]=c});
  cvotes.forEach(v=>{score[v.parent]=(score[v.parent]||0)+(+v.d.v||1)});
- return {byParent:byParent,score:score};
+ return {byParent:byParent,score:score,byId:byId};
 }
 function renderThread(postId,tree,parentId,depth,out,cvotes){
  let list=(tree.byParent[parentId]||[]).slice();
@@ -2819,7 +2824,18 @@ function renderThread(postId,tree,parentId,depth,out,cvotes){
   const collapsed=!!COLLAPSED[c.id];
   const mine=c.d.uid===me.uid;
   const mv=myVoteC(cvotes,c.id);
-  out.push('<div class="cmt" style="margin-inline-start:'+(Math.min(depth,3)*14)+'px">'
+  const par=c.d.pid?tree.byId[c.d.pid]:null;
+  let strip='';
+  if(par){
+   const cut=String(par.d.text||'').replace(/\s+/g,' ').trim().slice(0,60);
+   strip='<button class="qstrip" data-jump="'+par.id+'">'
+    +'<span class="qwho">رد على <b>'+esc(par.d.username||'لاعب')+'</b></span>'
+    +(cut?'<span class="qcut">'+esc(cut)+'</span>':'')
+    +'</button>';
+  }
+  const ind=(depth>0?14:0);
+  out.push('<div class="cmt" data-cid="'+c.id+'" style="margin-inline-start:'+ind+'px">'
+   +strip
    +'<div class="chead">'
     +'<a class="pav" href="#" data-u="'+esc(c.d.uid)+'">'+avHtml(users[c.d.uid]||{uid:c.d.uid,username:c.d.username})+'</a>'
     +'<a class="cuser" href="#" data-u="'+esc(c.d.uid)+'">'+esc(c.d.username||'لاعب')+'</a>'
@@ -2827,9 +2843,9 @@ function renderThread(postId,tree,parentId,depth,out,cvotes){
    +'</div>'
    +'<div class="ctext">'+esc(c.d.text)+'</div>'
    +'<div class="cacts">'
-    +'<button class="fb sm" data-vote="'+c.id+'" data-k="c" data-v="1" aria-label="تصويت لأعلى" class="fb sm'+(mv===1?' on':'')+'">▲</button>'
+    +'<button class="fb sm'+(mv===1?' on':'')+'" data-vote="'+c.id+'" data-k="c" data-v="1" aria-label="تصويت لأعلى">▲</button>'
     +'<span class="vn sm'+(mv?' on':'')+'">'+iso(tree.score[c.id]||0)+'</span>'
-    +'<button class="fb sm" data-vote="'+c.id+'" data-k="c" data-v="-1" aria-label="تصويت لأسفل" class="fb sm'+(mv===-1?' on':'')+'">▼</button>'
+    +'<button class="fb sm'+(mv===-1?' on':'')+'" data-vote="'+c.id+'" data-k="c" data-v="-1" aria-label="تصويت لأسفل">▼</button>'
     +'<button class="fb sm" data-rc="'+c.id+'" data-rcn="'+esc(c.d.username||'لاعب')+'" aria-label="رد على التعليق">→</button>'
     +(kids?'<button class="fb sm" data-col="'+c.id+'">'+(collapsed?'+'+kids:'−')+'</button>':'')
     +(mine?'<button class="fb sm" data-dc="'+postId+'/'+c.id+'" aria-label="حذف التعليق">✕</button>':'')
@@ -3048,6 +3064,12 @@ async function feedClick(e,after){
    return;
   }
   if(d.rx){RT=null;paintPost();return;}
+  if(d.jump){
+   const t=document.querySelector('#pd [data-cid="'+d.jump+'"]');
+   if(t){try{t.scrollIntoView({block:'center',behavior:'smooth'})}catch(err){t.scrollIntoView()}
+    t.classList.add('flash');setTimeout(function(){t.classList.remove('flash')},1500)}
+   return;
+  }
   if(d.col){COLLAPSED[d.col]=!COLLAPSED[d.col];paintFeed();return}
   if(d.dc){
    const cid=d.dc.split('/')[1];

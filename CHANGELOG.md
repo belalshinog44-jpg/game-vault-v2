@@ -4,6 +4,8 @@ Every change to the site is logged here with its date, newest at the top. Dates 
 
 ## 2026-12-23 (Wednesday)
 
+- A reply now shows who it answers: it sits under that comment, indented one level, with a small strip at its top saying «رد على فلان» and a cut of what they wrote. Tapping the strip takes you to the original comment.
+- Replies stay one level deep: a reply to a reply keeps the same indent, and its strip names the person it actually answers.
 - The up and down arrows are two separate buttons with a gap between them, instead of one joined unit, on the post list and on a post.
 - The buttons under a comment are smaller now, so the comment text stays the loudest thing in the row.
 - Every post in the list and every comment now sits in its own rounded frame instead of being split by a thin line.
