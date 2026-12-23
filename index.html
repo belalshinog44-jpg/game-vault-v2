@@ -43,7 +43,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-23-09";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-23-10";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2756,6 +2756,12 @@ function closeViewer(){
  document.documentElement.style.overflow='';
 }
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeViewer()});
+function mref(pid){return db.doc('posts/'+pid+'/media/'+pid)}
+async function mget(pid){
+ let m=await mref(pid).get();
+ if(!m.exists){try{const o=await db.doc('posts/'+pid+'/media/m').get();if(o.exists&&o.data&&o.data().data)m=o}catch(e){}}
+ return m;
+}
 async function showMedia(pid,btn){
  try{
   if(btn.dataset.key){
@@ -2764,7 +2770,7 @@ async function showMedia(pid,btn){
    else saveBlob(btn.dataset.n,bl);
    return;
   }
-  const m=await db.doc('posts/'+pid+'/media/m').get();
+  const m=await mget(pid);
   if(!m.exists)return toast('الملف مش موجود');
   const d=m.data().data;
   if(btn.dataset.k==='image'){openViewer('data:image/jpeg;base64,'+d);return}
@@ -2789,7 +2795,7 @@ $('pgo').onclick=async()=>{
   try{ref=await db.collection('posts').add(doc)}
   catch(e1){if(bkey)wDel(bkey).catch(()=>{});throw e1}
   if(att&&!att.blob){
-   try{await db.doc('posts/'+ref.id+'/media/m').set({data:att.data})}
+   try{await mref(ref.id).set({data:att.data})}
    catch(e2){await ref.delete().catch(()=>{});throw e2}
   }
   $('pt').value='';if($('ptitle'))$('ptitle').value='';att=null;$('pf').value='';$('pfi').textContent='';LS.del('draft');LS.del('draftT');
@@ -2973,7 +2979,7 @@ function loadThumbs(){
    try{
     let url='';
     if(key){const bl=await wGet(key);url=URL.createObjectURL(bl)}
-    else{const m=await db.doc('posts/'+id+'/media/m').get();if(m.exists)url='data:image/jpeg;base64,'+m.data().data}
+    else{const m=await mget(id);if(m.exists)url='data:image/jpeg;base64,'+m.data().data}
     if(url)el.innerHTML='<img alt="" src="'+url+'">';
    }catch(e){}
   })();
@@ -3081,6 +3087,7 @@ async function feedClick(e,after){
    if(!confirm('تحذف المنشور؟'))return;
    const pd=await db.doc('posts/'+d.dp).get();
    if(pd.exists&&pd.data().attKey)await wDel(pd.data().attKey);
+   await mref(d.dp).delete().catch(()=>{});
    await db.doc('posts/'+d.dp+'/media/m').delete().catch(()=>{});
    await db.doc('posts/'+d.dp).delete();
    if(PD_ID===d.dp){PD_ID=null;$('pd').classList.remove('on');$('pdb').innerHTML=''}
