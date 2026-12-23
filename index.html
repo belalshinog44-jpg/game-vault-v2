@@ -43,7 +43,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-23-01";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-23-02";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -676,23 +676,24 @@ main#main>.foot{margin-top:auto}
 #feed .pav{flex:0 0 auto;display:block;text-decoration:none}
 #feed .pav .av{width:28px;height:28px;font-size:.78rem}
 #feed .pmain{flex:1 1 auto;min-width:0}
-#feed .ptitle2{font-size:1.02rem;font-weight:700;line-height:1.35;margin:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx)}
+#feed .ptitle2{font-size:1.08rem;font-weight:700;line-height:1.35;margin:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx)}
 #feed .pbody1{font-size:.76rem;color:var(--mu);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #feed .pbot{display:flex;align-items:center;gap:10px;margin-top:7px;font-size:.72rem;color:var(--mu);min-width:0}
-#feed .pv{display:flex;align-items:center;gap:5px;flex:0 0 auto}
-#feed .pv button{background:0;border:0;padding:0 2px;min-height:0;font-size:.82rem;line-height:1;color:var(--mu)}
-#feed .pv button.on{color:var(--p)}
-#feed .pv .sc{font-size:.74rem;font-weight:700;color:var(--mu);direction:ltr;unicode-bidi:isolate}
-#feed .pv .sc.on{color:var(--p)}
+#feed .pvote2{display:flex;align-items:center;gap:5px;flex:0 0 auto;border:0;background:0;padding:0;margin:0}
+#feed .pvote2 button{background:0;border:0;padding:0 2px;min-height:0;font-size:.88rem;line-height:1;color:var(--mu)}
+#feed .pvote2 button.on{color:var(--p)}
+#feed .pvote2 .sc{font-size:.74rem;font-weight:700;color:var(--mu);direction:ltr;unicode-bidi:isolate}
+#feed .pvote2 .sc.on{color:var(--p)}
 #feed .pemo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}
 
+#pd .pdtitle{font-size:1.2rem;line-height:1.42;margin:0 0 8px;font-weight:800}
 #pd .pdhead{display:flex;align-items:center;gap:7px;margin-bottom:9px}
 #pd .pdhead .av{width:26px;height:26px;font-size:.75rem}
 #pd .pduser{font-size:.76rem;font-weight:600;color:var(--tx);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pd .pddel{margin-inline-start:auto;font-size:.74rem;min-height:28px;padding:0 10px;background:var(--b2);color:var(--tx)}
 #pd .pdsep{height:1px;background:var(--line);margin:12px 0 0}
 #pd .pdacts{display:flex;align-items:center;gap:8px;padding:8px 0 0;border-top:0;margin-top:0}
-#pd .pdvb{background:var(--b2);border:0;border-radius:8px;min-height:28px;min-width:30px;padding:0 8px;font-size:.72rem;line-height:1;color:var(--mu)}
+#pd .pdvb{background:0;border:0;border-radius:0;min-height:0;min-width:0;padding:0 3px;font-size:.78rem;line-height:1;color:var(--mu)}
 #pd .pdvb.on{color:var(--p)}
 #pd .pdscore{font-size:.74rem;font-weight:700;color:var(--mu);direction:ltr;unicode-bidi:isolate}
 
@@ -708,7 +709,7 @@ main#main>.foot{margin-top:auto}
 #pd .cacts .vb{background:0;border:0;padding:0 2px;min-height:0;font-size:.74rem;line-height:1;color:var(--mu)}
 #pd .cacts .vb.on{color:var(--p)}
 #pd .cacts .vsc{font-size:.74rem;font-weight:700;color:var(--mu)}
-#pd .creply{background:0;border:0;padding:0 2px;min-height:0;font-size:1rem;line-height:1;color:var(--mu)}
+#pd .creply{background:0;border:0;padding:0 3px;min-height:0;font-size:1.15rem;line-height:1;color:var(--mu)}
 </style>
 </head>
 <body>
@@ -2921,7 +2922,7 @@ function compactCard(post,data){
   +'<div class="ptitle2">'+esc(title)+'</div>'
   +(body1?'<div class="pbody1">'+esc(body1)+'</div>':'')
   +'<div class="pbot">'
-   +'<div class="pv">'
+   +'<div class="pvote2">'
     +'<button data-vote="'+id+'" data-k="p" data-v="1" aria-label="تصويت لأعلى" class="'+(mine===1?'on':'')+'">▲</button>'
     +'<span class="sc'+(mine?' on':'')+'">'+iso(score)+'</span>'
     +'<button data-vote="'+id+'" data-k="p" data-v="-1" aria-label="تصويت لأسفل" class="'+(mine===-1?'on':'')+'">▼</button>'
