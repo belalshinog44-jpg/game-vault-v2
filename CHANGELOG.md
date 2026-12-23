@@ -4,6 +4,9 @@ Every change to the site is logged here with its date, newest at the top. Dates 
 
 ## 2026-12-23 (Wednesday)
 
+- Buttons on a post and its comments now share one frame: the up and down arrows, the reply arrow, the comment count and the delete X all look the same, in the same size, everywhere on the site.
+- Replying to a comment happens in the one writing box under the post: it tells you which comment you are replying to, and you can cancel the reply from the same box. No second box opens inside the comments.
+- The post page and its comments are laid out again: the post text shows under the title, and each comment is one tidy block, with the picture, name and date on one line, the comment under it, and one row for the vote and the reply.
 - The posts list is laid out the way you asked: the poster's small picture at the top right, the title in a big line next to it (cut off if it runs longer), the first line of the post under it in small type, then the up and down arrows with the comment count beside them.
 - A post page opens with the poster's picture and exact name in small type at the top right, the title big, the post text in a middle size, a thin line where the text ends, and the up and down buttons under that line a little smaller than the ones on the list.
 - Each comment shows the picture and exact name small at the top right, the comment in a clear font, the up and down arrows, and an arrow button that opens the reply box.
