@@ -4,6 +4,7 @@ Every change to the site is logged here with its date, newest at the top. Dates 
 
 ## 2026-12-23 (Wednesday)
 
+- The game tag on a post sits inside the card under the title now, instead of hanging off the left edge.
 - A picture in a post shows up now: it appears on the post page and as a small thumbnail on the card in the list, instead of an empty grey box.
 - Posting a picture works again: a post with a picture was being refused with a permission error, because every picture was saved under the same key in the database, so the second one collided with the first and the database turned it down. Each post now keeps its picture under its own key.
 - A reply now shows who it answers: it sits under that comment, indented one level, with a small strip at its top saying «رد على فلان» and a cut of what they wrote. Tapping the strip takes you to the original comment.

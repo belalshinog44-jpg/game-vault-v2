@@ -43,7 +43,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-23-11";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-23-12";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -620,7 +620,7 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 #pd .box{padding:0}
 .pdtop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line)}
 .pdwrap{padding:12px 14px 14px;max-height:70vh;overflow:auto}
-.pdgame{display:inline-flex;align-items:center;gap:5px;background:var(--in);border-radius:999px;padding:2px 9px;font-size:.7rem;color:var(--mu);margin-bottom:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdgame{display:inline-flex;align-items:center;gap:5px;background:var(--in);border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:.7rem;color:var(--mu);margin:0 0 8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:flex-start}
 .pdtitle{font-size:1.06rem;font-weight:800;line-height:1.42;margin:2px 0 6px;word-break:break-word}
 .pdauthor{display:flex;align-items:center;gap:7px;font-size:.74rem;color:var(--mu)}
 .pdauthor a{color:var(--tx);font-weight:700}
@@ -680,6 +680,8 @@ main#main>.foot{margin-top:auto}
 #feed .ptitle2{display:block;font-size:1.08rem;font-weight:700;line-height:1.35;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx)}
 #feed .pbody1{display:block;font-size:.78rem;line-height:1.5;color:var(--mu);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #feed .pbot{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:nowrap;min-width:0}
+#feed .pgame{display:inline-flex;align-items:center;max-width:100%;margin-top:6px;padding:2px 8px;border-radius:999px;background:var(--in);border:1px solid var(--line);font-size:.68rem;color:var(--mu);overflow:hidden}
+#feed .pgame span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 
 /* صفحة المنشور */
 #pd .pdhead{display:flex;align-items:center;gap:8px;margin:0 0 11px;min-width:0}
@@ -2959,13 +2961,13 @@ function compactCard(post,data){
   +'<div class="pmain">'
   +'<div class="ptitle2">'+esc(title)+'</div>'
   +(body1?'<div class="pbody1">'+esc(body1)+'</div>':'')
+  +(g?'<div class="pgame ltr"><span>🎮 '+esc(g.title)+'</span></div>':'')
   +'<div class="pbot">'
    +'<button class="fb" data-vote="'+id+'" data-k="p" data-v="1" aria-label="تصويت لأعلى" class="fb'+(mine===1?' on':'')+'">▲</button>'
    +'<span class="vn'+(mine?' on':'')+'">'+iso(score)+'</span>'
    +'<button class="fb" data-vote="'+id+'" data-k="p" data-v="-1" aria-label="تصويت لأسفل" class="fb'+(mine===-1?' on':'')+'">▼</button>'
    +'<span class="fb">💬 <b>'+n+'</b></span>'
    +(p.attKind&&p.attKind!=='image'?'<span class="fb">📎</span>':'')
-   +(g?'<span class="fb ltr" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;display:inline-flex">🎮 '+esc(g.title)+'</span>':'')
   +'</div></div>'
   +(p.attKind==='image'?'<div class="pthumb" data-th="'+id+'"'+(p.attKey?' data-key="'+esc(p.attKey)+'"':'')+'><span>🖼</span></div>':'')
   +'</div>';
