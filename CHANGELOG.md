@@ -2,6 +2,13 @@
 
 Every change to the site is logged here with its date, newest at the top. Dates are Cairo time. Things that don't make a difference to you as a visitor aren't listed, like reordering code files and cleaning up old file versions.
 
+## 2026-12-23 (Wednesday)
+
+- The posts list is laid out the way you asked: the poster's small picture at the top right, the title in a big line next to it (cut off if it runs longer), the first line of the post under it in small type, then the up and down arrows with the comment count beside them.
+- A post page opens with the poster's picture and exact name in small type at the top right, the title big, the post text in a middle size, a thin line where the text ends, and the up and down buttons under that line a little smaller than the ones on the list.
+- Each comment shows the picture and exact name small at the top right, the comment in a clear font, the up and down arrows, and an arrow button that opens the reply box.
+- The «البوستات» tab at the bottom has a posts icon instead of a house.
+
 ## 2026-12-22 (Tuesday)
 
 - A game page shows the first two reviews; tapping the «الآراء» header opens the rest and tapping it again closes them. The number stays on the header.

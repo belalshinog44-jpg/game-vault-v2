@@ -43,7 +43,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-22-27";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-23-01";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -669,6 +669,46 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 /* ===== الفوتر يلزق في آخر الشاشة لو الصفحة أقصر من الشاشة ===== */
 main#main{display:flex;flex-direction:column}
 main#main>.foot{margin-top:auto}
+
+/* ===== شكل البوستات: كارت، صفحة البوست، الكومنتات (٢٣ ديسمبر) ===== */
+#feed .prow{display:flex;gap:9px;align-items:flex-start;padding:12px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+#feed .prow:last-child{border-bottom:0}
+#feed .pav{flex:0 0 auto;display:block;text-decoration:none}
+#feed .pav .av{width:28px;height:28px;font-size:.78rem}
+#feed .pmain{flex:1 1 auto;min-width:0}
+#feed .ptitle2{font-size:1.02rem;font-weight:700;line-height:1.35;margin:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx)}
+#feed .pbody1{font-size:.76rem;color:var(--mu);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#feed .pbot{display:flex;align-items:center;gap:10px;margin-top:7px;font-size:.72rem;color:var(--mu);min-width:0}
+#feed .pv{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+#feed .pv button{background:0;border:0;padding:0 2px;min-height:0;font-size:.82rem;line-height:1;color:var(--mu)}
+#feed .pv button.on{color:var(--p)}
+#feed .pv .sc{font-size:.74rem;font-weight:700;color:var(--mu);direction:ltr;unicode-bidi:isolate}
+#feed .pv .sc.on{color:var(--p)}
+#feed .pemo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}
+
+#pd .pdhead{display:flex;align-items:center;gap:7px;margin-bottom:9px}
+#pd .pdhead .av{width:26px;height:26px;font-size:.75rem}
+#pd .pduser{font-size:.76rem;font-weight:600;color:var(--tx);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pd .pddel{margin-inline-start:auto;font-size:.74rem;min-height:28px;padding:0 10px;background:var(--b2);color:var(--tx)}
+#pd .pdsep{height:1px;background:var(--line);margin:12px 0 0}
+#pd .pdacts{display:flex;align-items:center;gap:8px;padding:8px 0 0;border-top:0;margin-top:0}
+#pd .pdvb{background:var(--b2);border:0;border-radius:8px;min-height:28px;min-width:30px;padding:0 8px;font-size:.72rem;line-height:1;color:var(--mu)}
+#pd .pdvb.on{color:var(--p)}
+#pd .pdscore{font-size:.74rem;font-weight:700;color:var(--mu);direction:ltr;unicode-bidi:isolate}
+
+#pd .cmt{padding:10px 0;border-bottom:1px solid var(--line);border-inline-start:0}
+#pd .cmt:last-child{border-bottom:0}
+#pd .chead{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--mu)}
+#pd .chead .av{width:24px;height:24px;font-size:.7rem}
+#pd .chead .pav{flex:0 0 auto;display:block;text-decoration:none}
+#pd .cuser{color:var(--tx);font-weight:600;font-size:.76rem;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pd .ctext{font-size:.9rem;line-height:1.7;margin:5px 0 6px;color:var(--tx);white-space:pre-wrap;word-break:break-word}
+#pd .cacts{display:flex;align-items:center;gap:12px;margin-top:2px}
+#pd .cacts .vrow{display:flex;align-items:center;gap:5px}
+#pd .cacts .vb{background:0;border:0;padding:0 2px;min-height:0;font-size:.74rem;line-height:1;color:var(--mu)}
+#pd .cacts .vb.on{color:var(--p)}
+#pd .cacts .vsc{font-size:.74rem;font-weight:700;color:var(--mu)}
+#pd .creply{background:0;border:0;padding:0 2px;min-height:0;font-size:1rem;line-height:1;color:var(--mu)}
 </style>
 </head>
 <body>
@@ -794,7 +834,7 @@ main#main>.foot{margin-top:auto}
 
 <button id="fab" aria-label="اكتب منشور">＋</button>
 <nav class="nav" id="tabs">
-<button data-t="feed" class="on"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>البوستات</span></button>
+<button data-t="feed" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3.2"/><path d="M7.2 9.2h6.4M7.2 12.6h9.6M7.2 16h4.6"/></svg><span>البوستات</span></button>
 <button data-t="games"><svg viewBox="0 0 24 24"><rect x="3" y="7.5" width="18" height="10" rx="5"/><path d="M8 10.8v3.4M6.3 12.5h3.4"/><circle cx="15.6" cy="11.8" r=".9"/><circle cx="18" cy="13.4" r=".9"/></svg><span>الألعاب</span></button>
 <button data-t="players"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.9 19.4c.6-3.2 3.1-5.2 6.1-5.2s5.5 2 6.1 5.2"/><circle cx="17.2" cy="9" r="2.4"/><path d="M15.9 14.4c2.6.2 4.5 2 5 4.6"/></svg><span>لاعبين</span></button>
 <button data-t="profile"><span id="me" class="navav"></span><span>أنا</span><span id="fbadge"></span></button>
@@ -2776,12 +2816,14 @@ function renderThread(postId,tree,parentId,depth,out,cvotes){
   const collapsed=!!COLLAPSED[c.id];
   const mine=c.d.uid===me.uid;
   out.push('<div class="cmt" style="margin-inline-start:'+(Math.min(depth,3)*14)+'px">'
-   +'<div class="row"><a href="#" data-u="'+esc(c.d.uid)+'" class="f">'+esc(c.d.username||'لاعب')+'</a><span class="mu">'+ago(c.d.at)+'</span>'
+   +'<div class="chead"><a class="pav" href="#" data-u="'+esc(c.d.uid)+'">'+avHtml(users[c.d.uid]||{uid:c.d.uid,username:c.d.username})+'</a>'
+   +'<a class="cuser" href="#" data-u="'+esc(c.d.uid)+'">'+esc(c.d.username||'لاعب')+'</a>'
+   +'<span class="mu">'+ago(c.d.at)+'</span>'
    +(kids?'<button class="qb" data-col="'+c.id+'">'+(collapsed?'+'+kids:'−')+'</button>':'')
    +(mine?'<button class="qb" data-dc="'+postId+'/'+c.id+'">✕</button>':'')+'</div>'
    +'<div class="ctext">'+esc(c.d.text)+'</div>'
-   +'<div class="row" style="gap:8px">'+voteRow('c',c.id,tree.score[c.id]||0,myVoteC(cvotes,c.id))
-   +'<button class="qb" data-rc="'+c.id+'">رد</button></div></div>');
+   +'<div class="cacts">'+voteRow('c',c.id,tree.score[c.id]||0,myVoteC(cvotes,c.id))
+   +'<button class="creply" data-rc="'+c.id+'" aria-label="رد على التعليق">→</button></div></div>');
   if(!collapsed&&kids&&depth<8)renderThread(postId,tree,c.id,depth+1,out,cvotes);
  });
  return out;
@@ -2793,22 +2835,27 @@ function postCard(post,data){
  const tree=cmtTree(data.comments.filter(c=>c.parent===id),data.cvotes);
  const thread=renderThread(id,tree,'',0,[],data.cvotes);
  const total=data.comments.filter(c=>c.parent===id).length;
+ const av=avHtml(users[p.uid]||{uid:p.uid,username:p.username});
  const media=p.attKind
   ?'<button class="pdmedia" data-md="'+id+'" data-k="'+esc(p.attKind)+'"'+(p.attKey?' data-key="'+esc(p.attKey)+'"':'')+' data-n="'+esc(p.attName||'file')+'">'
     +(p.attKind==='image'?'<img alt="" src="">':'<div style="padding:26px;text-align:center;font-size:1.4rem">📎</div>')
     +'</button>'
   :'';
  return '<div data-p="'+id+'">'
- +(g?'<div class="pdgame ltr">🎮 '+esc(g.title)+'</div>':'')
- +(p.title?'<div class="pdtitle">'+esc(p.title)+'</div>':'')
- +'<div class="pdauthor"><a href="#" data-u="'+esc(p.uid)+'">'+esc(p.username)+'</a><span>·</span><span>'+esc(ago(p.at))+'</span>'
+ +'<div class="pdhead">'
+   +'<a class="pav" href="#" data-u="'+esc(p.uid)+'">'+av+'</a>'
+   +'<a class="pduser" href="#" data-u="'+esc(p.uid)+'">'+esc(p.username)+'</a>'
    +(p.uid===me.uid?'<button class="pddel" data-dp="'+id+'">حذف</button>':'')
  +'</div>'
+ +(g?'<div class="pdgame ltr">🎮 '+esc(g.title)+'</div>':'')
+ +(p.title?'<div class="pdtitle">'+esc(p.title)+'</div>':'')
  +(p.text?'<div class="pdbody">'+esc(p.text)+'</div>':'')
  +media
+ +'<div class="pdsep"></div>'
  +'<div class="pdacts">'
-   +'<button class="pill'+(mine===1?' on':'')+'" data-vote="'+id+'" data-k="p" data-v="1"><span class="ltr">▲ '+iso(score)+'</span></button>'
-   +'<button class="pill'+(mine===-1?' on':'')+'" data-vote="'+id+'" data-k="p" data-v="-1"><span class="ltr">▼</span></button>'
+   +'<button class="pdvb'+(mine===1?' on':'')+'" data-vote="'+id+'" data-k="p" data-v="1" aria-label="تصويت لأعلى">▲</button>'
+   +'<span class="pdscore">'+iso(score)+'</span>'
+   +'<button class="pdvb'+(mine===-1?' on':'')+'" data-vote="'+id+'" data-k="p" data-v="-1" aria-label="تصويت لأسفل">▼</button>'
    +'<span class="pdcount">💬 '+total+'</span>'
  +'</div>'
  +'<div class="pdcmts">'+(thread.length?thread.join(''):'')+'</div>'
@@ -2825,6 +2872,7 @@ async function ensureAuthors(uids){
   try{
    const r=await db.collection('users').where('id','in',chunk).get();
    const found=new Set(r.docs.map(d=>d.id));
+   r.docs.forEach(function(d){if(!users[d.id])users[d.id]=Object.assign({uid:d.id},d.data()||{})});
    chunk.forEach(u=>AUTHOK.set(u,found.has(u)));
   }catch(e){chunk.forEach(u=>AUTHOK.set(u,true))}
  }
@@ -2864,22 +2912,24 @@ function compactCard(post,data){
  const score=voteScore(data.votes,id);
  const mine=myVoteP(data.votes,id);
  const n=data.comments.filter(c=>c.parent===id).length;
- const first=String(p.title||String(p.text||'').split('\n')[0]).slice(0,140);
- const thumb=p.attKind==='image'
-  ?'<div class="pthumb" data-th="'+esc(id)+'" data-key="'+esc(p.attKey||'')+'"></div>'
-  :(p.attKind?'<div class="pthumb">📎</div>':'');
+ const title=String(p.title||String(p.text||'').split('\n')[0]||'(من غير نص)');
+ const body1=String(p.text||'').split('\n')[0];
+ const av=avHtml(users[p.uid]||{uid:p.uid,username:p.username});
  return '<div class="prow" data-open="'+id+'">'
-  +'<div class="pvote">'
-  +'<button data-vote="'+id+'" data-k="p" data-v="1" aria-label="تصويت لأعلى" class="'+(mine===1?'on':'')+'">▲</button>'
-  +'<span class="sc'+(mine?' on':'')+'">'+iso(score)+'</span>'
-  +'<button data-vote="'+id+'" data-k="p" data-v="-1" aria-label="تصويت لأسفل" class="'+(mine===-1?'on':'')+'">▼</button>'
-  +'</div>'
+  +'<a class="pav" href="#" data-u="'+esc(p.uid)+'">'+av+'</a>'
   +'<div class="pmain">'
-  +'<div class="ptitle2">'+esc(first||'(من غير نص)')+'</div>'
-  +'<div class="pmeta2"><a href="#" data-u="'+esc(p.uid)+'">'+esc(p.username)+'</a><span class="sep">·</span><span>'+iso(ago(p.at))+'</span>'
-  +(n?'<span class="sep">·</span><span>💬 '+n+'</span>':'')
-  +(g?'<span class="gchip ltr">🎮 '+esc(g.title)+'</span>':'')
-  +'</div></div>'+thumb+'</div>';
+  +'<div class="ptitle2">'+esc(title)+'</div>'
+  +(body1?'<div class="pbody1">'+esc(body1)+'</div>':'')
+  +'<div class="pbot">'
+   +'<div class="pv">'
+    +'<button data-vote="'+id+'" data-k="p" data-v="1" aria-label="تصويت لأعلى" class="'+(mine===1?'on':'')+'">▲</button>'
+    +'<span class="sc'+(mine?' on':'')+'">'+iso(score)+'</span>'
+    +'<button data-vote="'+id+'" data-k="p" data-v="-1" aria-label="تصويت لأسفل" class="'+(mine===-1?'on':'')+'">▼</button>'
+   +'</div>'
+   +'<span class="pemo">💬 '+n+'</span>'
+   +(p.attKind==='image'?'<span class="pemo">🖼</span>':'')
+   +(g?'<span class="pemo ltr">🎮 '+esc(g.title)+'</span>':'')
+  +'</div></div></div>';
 }
 function loadThumbs(){
  const els=[...document.querySelectorAll('.pcrthumb[data-th]')].filter(e=>!e.dataset.done);
