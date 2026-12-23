@@ -43,7 +43,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-23-10";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-23-11";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -612,7 +612,7 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 #feed .pmeta2 a{color:var(--mu);font-weight:600}
 #feed .pmeta2 .sep{opacity:.45}
 #feed .pmeta2 .gchip{background:var(--in);border-radius:999px;padding:0 7px;font-size:.66rem;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#feed .pthumb{width:54px;height:54px;border-radius:9px;overflow:hidden;background:var(--b2);display:grid;place-items:center;flex:0 0 54px;font-size:1rem;color:var(--mu)}
+#feed .pthumb{width:58px;height:58px;border-radius:10px;overflow:hidden;background:var(--b2);display:grid;place-items:center;flex:0 0 58px;font-size:1rem;color:var(--mu);align-self:center}
 #feed .pthumb img{width:100%;height:100%;object-fit:cover;display:block}
 #feed .pempty{padding:26px 8px;text-align:center;color:var(--mu);font-size:.86rem}
 
@@ -627,7 +627,7 @@ body.glass .box .box,body.glass .savecard{background:rgba(255,255,255,.05);borde
 .pddel{margin-inline-start:auto;background:0;border:0;padding:0;min-height:0;font-size:.72rem;color:var(--mu);font-weight:600}
 .pdbody{font-size:.92rem;line-height:1.8;margin:11px 0 4px;white-space:pre-wrap;word-break:break-word;color:var(--tx)}
 .pdmedia{width:100%;border-radius:12px;overflow:hidden;background:var(--b2);margin:11px 0;display:block;padding:0;border:0}
-.pdmedia img{width:100%;display:block;min-height:120px;object-fit:cover}
+.pdmedia img{width:100%;display:block;min-height:120px;max-height:70vh;object-fit:cover}
 .pdacts{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);margin-top:12px}
 .pill{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:var(--in);border-radius:999px;padding:5px 11px;font-size:.78rem;font-weight:600;color:var(--mu);min-height:32px}
 .pill.on{background:rgba(124,92,255,.18);color:var(--tx)}
@@ -2964,23 +2964,32 @@ function compactCard(post,data){
    +'<span class="vn'+(mine?' on':'')+'">'+iso(score)+'</span>'
    +'<button class="fb" data-vote="'+id+'" data-k="p" data-v="-1" aria-label="تصويت لأسفل" class="fb'+(mine===-1?' on':'')+'">▼</button>'
    +'<span class="fb">💬 <b>'+n+'</b></span>'
-   +(p.attKind==='image'?'<span class="fb">🖼</span>':'')
+   +(p.attKind&&p.attKind!=='image'?'<span class="fb">📎</span>':'')
    +(g?'<span class="fb ltr" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;display:inline-flex">🎮 '+esc(g.title)+'</span>':'')
-  +'</div></div></div>';
+  +'</div></div>'
+  +(p.attKind==='image'?'<div class="pthumb" data-th="'+id+'"'+(p.attKey?' data-key="'+esc(p.attKey)+'"':'')+'><span>🖼</span></div>':'')
+  +'</div>';
 }
 function loadThumbs(){
- const els=[...document.querySelectorAll('.pcrthumb[data-th]')].filter(e=>!e.dataset.done);
+ const els=[...document.querySelectorAll('.pcrthumb[data-th],#feed .pthumb[data-th],#pd .pdmedia[data-md]')].filter(e=>!e.dataset.done);
  if(!els.length)return;
  const load=function(el){
   if(el.dataset.done)return;
   el.dataset.done='1';
-  const id=el.dataset.th,key=el.dataset.key;
+  const id=el.dataset.th||el.dataset.md,key=el.dataset.key;
   (async function(){
    try{
     let url='';
     if(key){const bl=await wGet(key);url=URL.createObjectURL(bl)}
-    else{const m=await mget(id);if(m.exists)url='data:image/jpeg;base64,'+m.data().data}
-    if(url)el.innerHTML='<img alt="" src="'+url+'">';
+    else{const m=await mget(id);if(m.exists&&m.data().data)url='data:image/jpeg;base64,'+m.data().data}
+    if(!url)return;
+    if(el.tagName==='BUTTON'){
+     let im=el.querySelector('img');
+     if(!im){im=document.createElement('img');im.alt='';el.appendChild(im)}
+     im.src=url;
+    }else{
+     el.innerHTML='<img alt="" src="'+url+'">';
+    }
    }catch(e){}
   })();
  };
@@ -3002,6 +3011,7 @@ function paintPost(){
  const post=FEED_DATA.posts.find(x=>x.id===PD_ID);
  if(!post||!authAlive(post.p.uid)){$('pdb').innerHTML='<p class="mu">المنشور اتشال.</p>';return}
  $('pdb').innerHTML=postCard(post,FEED_DATA);
+ try{loadThumbs()}catch(e){}
 }
 function openPost(id){PD_ID=id;paintPost();showModal('pd')}
 function refreshAll(){paintFeed();if(PD_ID&&$('pd').classList.contains('on'))paintPost()}
