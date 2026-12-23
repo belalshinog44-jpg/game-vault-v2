@@ -2152,7 +2152,7 @@ function wErr(x){const m={quota:'مساحتك (100 ميجا) خلصت. امسح 
 function wUpload(file,kind,name,onp){return new Promise(async(res,rej)=>{let t;try{t=await wTok()}catch(e){return rej('auth')}
  let j;try{const r=await fetch(WORKER_URL+'/sign-upload',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({name:name,size:file.size,type:file.type||''})});
   j=await r.json().catch(()=>({}));if(!r.ok||!j.url)return rej(j.error||'net')}catch(e){return rej('net')}
- const x=new XMLHttpRequest();x.open('PUT',j.url);
+ const x=new XMLHttpRequest();x.open('PUT',j.url);if(j.auth)x.setRequestHeader('Authorization','Bearer '+t);
  if(onp)x.upload.onprogress=e=>{if(e.lengthComputable)onp(Math.round(e.loaded/e.total*100))};
  x.onerror=()=>rej('net');
  x.onload=()=>{if(x.status>=200&&x.status<300)res({key:j.key,size:file.size});else rej('net')};
@@ -2160,7 +2160,7 @@ function wUpload(file,kind,name,onp){return new Promise(async(res,rej)=>{let t;t
 async function wGet(key){const r=await fetch(WORKER_URL+'/sign-download?key='+encodeURIComponent(key),{headers:{Authorization:'Bearer '+await wTok()}});
  let j={};try{j=await r.json()}catch(e){}
  if(!r.ok||!j.url)throw j.error||'net';
- const d=await fetch(j.url);if(!d.ok)throw 'net';return d.blob()}
+ const d=await fetch(j.url,j.auth?{headers:{Authorization:'Bearer '+await wTok()}}:undefined);if(!d.ok)throw 'net';return d.blob()}
 async function wDel(key){const r=await fetch(WORKER_URL+'/file?key='+encodeURIComponent(key),{method:'DELETE',headers:{Authorization:'Bearer '+await wTok()}});
  if(!r.ok&&r.status!==404)throw 'net'}
 async function sha256(file){
@@ -2191,7 +2191,7 @@ async function unPk(v,blob){
  if(!v||!v.gz)return blob;
  try{return await gunzipBlob(blob)}catch(e){return blob}
 }
-function delSave(k){if(!k)return;if(String(k).indexOf('b2/')===0)return wDel(k).catch(function(){});return sbDel(k)}
+function delSave(k){if(!k)return;if(String(k).indexOf('b2/')===0||String(k).indexOf('tg/')===0)return wDel(k).catch(function(){});return sbDel(k)}
 
 /* فهرس محلي لبيانات الملفات: عشان التطبيق ما ينزّلش محتوى الملفات كل مرة */
 function idxAll(){return LS.get('mySaves',[])}
