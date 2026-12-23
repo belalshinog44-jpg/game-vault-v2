@@ -4,6 +4,9 @@ Every change to the site is logged here with its date, newest at the top. Dates 
 
 ## 2026-12-23 (Wednesday)
 
+- The up and down arrows are two separate buttons with a gap between them, instead of one joined unit, on the post list and on a post.
+- The buttons under a comment are smaller now, so the comment text stays the loudest thing in the row.
+- Every post in the list and every comment now sits in its own rounded frame instead of being split by a thin line.
 - Buttons on a post and its comments now share one frame: the up and down arrows, the reply arrow, the comment count and the delete X all look the same, in the same size, everywhere on the site.
 - Replying to a comment happens in the one writing box under the post: it tells you which comment you are replying to, and you can cancel the reply from the same box. No second box opens inside the comments.
 - The post page and its comments are laid out again: the post text shows under the title, and each comment is one tidy block, with the picture, name and date on one line, the comment under it, and one row for the vote and the reply.

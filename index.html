@@ -43,7 +43,7 @@
 <meta name="theme-color" content="#0f1020">
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="expires" content="0">
-<script>const BUILD="2026-12-23-06";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
+<script>const BUILD="2026-12-23-08";(function(){try{if(sessionStorage.getItem("gv_bchk")===BUILD)return;sessionStorage.setItem("gv_bchk",BUILD);fetch(location.pathname+"?probe="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/const BUILD="([^"]+)"/);if(m&&m[1]!==BUILD){location.replace(location.pathname+"?b="+encodeURIComponent(m[1]))}}).catch(function(){})}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -666,19 +666,14 @@ main#main>.foot{margin-top:auto}
 .fb:active{background:var(--in)}
 .fb.on{color:var(--p);border-color:var(--p)}
 .fb b{font-weight:800;color:var(--tx)}
-.fbg{display:inline-flex;align-items:center;min-height:30px;border:1px solid var(--line);border-radius:10px;background:var(--b2);overflow:hidden;flex:0 0 auto}
-.fbg button{display:inline-flex;align-items:center;justify-content:center;min-height:28px;min-width:27px;padding:0 7px;border:0;background:0;color:var(--mu);font-size:.8rem;line-height:1;cursor:pointer}
-.fbg button.on{color:var(--p)}
-.fbg .n{min-width:17px;text-align:center;font-size:.76rem;font-weight:800;color:var(--mu);direction:ltr;unicode-bidi:isolate}
-.fbg .n.on{color:var(--p)}
-.fbg.sm{min-height:27px;border-radius:9px}
-.fbg.sm button{min-height:25px;min-width:25px;font-size:.74rem;padding:0 6px}
-.fbg.sm .n{font-size:.72rem}
-.fb.sm{min-height:27px;border-radius:9px;font-size:.74rem;padding:0 8px}
+.vn{min-width:18px;text-align:center;font-size:.78rem;font-weight:800;color:var(--mu);direction:ltr;unicode-bidi:isolate;flex:0 0 auto;line-height:1}
+.vn.on{color:var(--p)}
+.vn.sm{min-width:15px;font-size:.68rem}
+.fb.sm{min-height:23px;border-radius:7px;font-size:.68rem;padding:0 7px;min-width:23px;gap:3px}
 
 /* الكارت في الفيد */
-#feed .prow{display:flex;gap:9px;align-items:flex-start;padding:12px 2px;border-bottom:1px solid var(--line);cursor:pointer}
-#feed .prow:last-child{border-bottom:0}
+#feed .prow{display:flex;gap:10px;align-items:flex-start;padding:13px 13px;margin:9px 0;border:1px solid var(--line);border-radius:14px;background:var(--in);cursor:pointer}
+#feed .prow:last-child{margin-bottom:0}
 #feed .pav{flex:0 0 auto;display:block;text-decoration:none}
 #feed .pav .av{width:28px;height:28px;font-size:.78rem}
 #feed .pmain{flex:1 1 auto;min-width:0}
@@ -700,8 +695,8 @@ main#main>.foot{margin-top:auto}
 #pd .pdcmts{margin-top:8px}
 
 /* الكومنتات */
-#pd .cmt{display:block;margin:0;padding:12px 0;border-bottom:1px solid var(--line);border-inline-start:0;background:0}
-#pd .cmt:last-child{border-bottom:0}
+#pd .cmt{display:block;margin:9px 0;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--in);border-inline-start:1px solid var(--line)}
+#pd .cmt:last-child{margin-bottom:0}
 #pd .chead{display:flex;align-items:center;gap:6px;min-width:0;font-size:.72rem;color:var(--mu);white-space:nowrap}
 #pd .chead .pav{flex:0 0 auto;display:block;text-decoration:none}
 #pd .chead .av{width:24px;height:24px;font-size:.7rem}
@@ -2832,11 +2827,9 @@ function renderThread(postId,tree,parentId,depth,out,cvotes){
    +'</div>'
    +'<div class="ctext">'+esc(c.d.text)+'</div>'
    +'<div class="cacts">'
-    +'<div class="fbg sm">'
-     +'<button data-vote="'+c.id+'" data-k="c" data-v="1" aria-label="تصويت لأعلى" class="'+(mv===1?'on':'')+'">▲</button>'
-     +'<span class="n'+(mv?' on':'')+'">'+iso(tree.score[c.id]||0)+'</span>'
-     +'<button data-vote="'+c.id+'" data-k="c" data-v="-1" aria-label="تصويت لأسفل" class="'+(mv===-1?'on':'')+'">▼</button>'
-    +'</div>'
+    +'<button class="fb sm" data-vote="'+c.id+'" data-k="c" data-v="1" aria-label="تصويت لأعلى" class="fb sm'+(mv===1?' on':'')+'">▲</button>'
+    +'<span class="vn sm'+(mv?' on':'')+'">'+iso(tree.score[c.id]||0)+'</span>'
+    +'<button class="fb sm" data-vote="'+c.id+'" data-k="c" data-v="-1" aria-label="تصويت لأسفل" class="fb sm'+(mv===-1?' on':'')+'">▼</button>'
     +'<button class="fb sm" data-rc="'+c.id+'" data-rcn="'+esc(c.d.username||'لاعب')+'" aria-label="رد على التعليق">→</button>'
     +(kids?'<button class="fb sm" data-col="'+c.id+'">'+(collapsed?'+'+kids:'−')+'</button>':'')
     +(mine?'<button class="fb sm" data-dc="'+postId+'/'+c.id+'" aria-label="حذف التعليق">✕</button>':'')
@@ -2871,11 +2864,9 @@ function postCard(post,data){
  +media
  +'<div class="pdsep"></div>'
  +'<div class="pdacts">'
-   +'<div class="fbg">'
-    +'<button data-vote="'+id+'" data-k="p" data-v="1" aria-label="تصويت لأعلى" class="'+(mine===1?'on':'')+'">▲</button>'
-    +'<span class="n'+(mine?' on':'')+'">'+iso(score)+'</span>'
-    +'<button data-vote="'+id+'" data-k="p" data-v="-1" aria-label="تصويت لأسفل" class="'+(mine===-1?'on':'')+'">▼</button>'
-   +'</div>'
+   +'<button class="fb" data-vote="'+id+'" data-k="p" data-v="1" aria-label="تصويت لأعلى" class="fb'+(mine===1?' on':'')+'">▲</button>'
+   +'<span class="vn'+(mine?' on':'')+'">'+iso(score)+'</span>'
+   +'<button class="fb" data-vote="'+id+'" data-k="p" data-v="-1" aria-label="تصويت لأسفل" class="fb'+(mine===-1?' on':'')+'">▼</button>'
    +'<span class="fb">💬 <b>'+total+'</b></span>'
  +'</div>'
  +'<div class="pdcmts">'+(thread.length?thread.join(''):'')+'</div>'
@@ -2947,11 +2938,9 @@ function compactCard(post,data){
   +'<div class="ptitle2">'+esc(title)+'</div>'
   +(body1?'<div class="pbody1">'+esc(body1)+'</div>':'')
   +'<div class="pbot">'
-   +'<div class="fbg">'
-    +'<button data-vote="'+id+'" data-k="p" data-v="1" aria-label="تصويت لأعلى" class="'+(mine===1?'on':'')+'">▲</button>'
-    +'<span class="n'+(mine?' on':'')+'">'+iso(score)+'</span>'
-    +'<button data-vote="'+id+'" data-k="p" data-v="-1" aria-label="تصويت لأسفل" class="'+(mine===-1?'on':'')+'">▼</button>'
-   +'</div>'
+   +'<button class="fb" data-vote="'+id+'" data-k="p" data-v="1" aria-label="تصويت لأعلى" class="fb'+(mine===1?' on':'')+'">▲</button>'
+   +'<span class="vn'+(mine?' on':'')+'">'+iso(score)+'</span>'
+   +'<button class="fb" data-vote="'+id+'" data-k="p" data-v="-1" aria-label="تصويت لأسفل" class="fb'+(mine===-1?' on':'')+'">▼</button>'
    +'<span class="fb">💬 <b>'+n+'</b></span>'
    +(p.attKind==='image'?'<span class="fb">🖼</span>':'')
    +(g?'<span class="fb ltr" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;display:inline-flex">🎮 '+esc(g.title)+'</span>':'')
